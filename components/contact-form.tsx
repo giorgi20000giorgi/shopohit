@@ -3,15 +3,17 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useI18n } from "@/components/i18n-provider"
 
 export function ContactForm() {
+  const { t } = useI18n()
   const [sent, setSent] = useState(false)
 
   if (sent) {
     return (
       <div className="rounded-2xl bg-[#f4f4f5] px-6 py-10">
-        <p className="text-base font-medium">შეტყობინება გაიგზავნა.</p>
-        <p className="mt-2 text-sm text-neutral-600">მალე დაგიკავშირდებით იმ ელფოსტაზე, რომელიც მიუთითეთ.</p>
+        <p className="text-base font-medium">{t.contact.sentTitle}</p>
+        <p className="mt-2 text-sm text-neutral-600">{t.contact.sentBody}</p>
       </div>
     )
   }
@@ -24,10 +26,10 @@ export function ContactForm() {
         setSent(true)
       }}
     >
-      <Field label="სახელი" name="name" required />
-      <Field label="ელფოსტა" name="email" type="email" required />
+      <Field label={t.contact.name} name="name" required />
+      <Field label={t.contact.email} name="email" type="email" required />
       <label className="block text-sm font-medium">
-        შეტყობინება
+        {t.contact.message}
         <textarea
           name="message"
           required
@@ -36,7 +38,7 @@ export function ContactForm() {
         />
       </label>
       <Button type="submit" className="h-11 px-6">
-        გაგზავნა
+        {t.contact.send}
       </Button>
     </form>
   )

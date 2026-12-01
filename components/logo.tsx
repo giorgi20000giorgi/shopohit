@@ -11,7 +11,7 @@ export function Logo({ className, inverted = false }: { className?: string; inve
         className,
       )}
     >
-      ONESTORE
+      SHOPOHIT
       <span className={inverted ? "text-white/55" : "text-neutral-400"}>.COM</span>
     </Link>
   )

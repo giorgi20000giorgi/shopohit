@@ -1,21 +1,22 @@
-import { CategoryCards } from "@/components/category-cards"
+import { Suspense } from "react"
+import { AllProducts, AllProductsFallback } from "@/components/all-products"
 import { HeroSlider } from "@/components/hero-slider"
 import { ProductSection } from "@/components/product-section"
 import { TrustBar } from "@/components/trust-bar"
-import { newestProducts, saleProducts } from "@/lib/catalog"
+import { saleProducts } from "@/lib/catalog"
 
 export default function HomePage() {
-  const newest = newestProducts(8)
   const sales = saleProducts().slice(0, 4)
 
   return (
     <>
       <HeroSlider />
       <TrustBar />
-      <CategoryCards />
-      <ProductSection title="ახალი დამატებული" href="/catalog" products={newest} />
+      <Suspense fallback={<AllProductsFallback />}>
+        <AllProducts />
+      </Suspense>
       <div className="bg-[#f5f5f5]">
-        <ProductSection title="აქციები" href="/sales" products={sales} />
+        <ProductSection titleKey="sales" href="/sales" products={sales} />
       </div>
     </>
   )

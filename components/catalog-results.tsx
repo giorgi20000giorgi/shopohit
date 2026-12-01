@@ -1,45 +1,33 @@
-import type { ReactNode } from "react"
+"use client"
+
+import { useMemo, type ReactNode } from "react"
 import Link from "next/link"
 import { Container } from "@/components/container"
 import { ProductCard } from "@/components/product-card"
-import { categories } from "@/lib/data"
-import { catalogHref, catalogTitle, filterProducts, getCategory } from "@/lib/catalog"
-import type { CatalogFilters } from "@/lib/types"
+import { useI18n, usePageTitle } from "@/components/i18n-provider"
+import { catalogHref } from "@/lib/catalog"
+import type { CatalogFilters, Product } from "@/lib/types"
 import { cn } from "cn"
 
-function one(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value
-}
-
-export async function CatalogResults({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
-  const raw = await searchParams
-  const filters: CatalogFilters = {
-    category: one(raw.category),
-    sub: one(raw.sub),
-    brand: one(raw.brand),
-    q: one(raw.q),
-    sale: one(raw.sale),
-  }
-  const products = filterProducts(filters)
-  const category = getCategory(filters.category)
-  const title = catalogTitle(filters)
+export function CatalogResults({ filters }: { filters: CatalogFilters }) {
+  const { t, categories, products } = useI18n()
+  const category = categories.find((item) => item.slug === filters.category)
+  const title = catalogHeading(filters, category?.name, category, t)
+  usePageTitle(title)
+  const list = useMemo(() => filterList(products, categories, filters), [products, categories, filters])
   const hasFilters = Boolean(filters.category || filters.sub || filters.brand || filters.q || filters.sale)
 
   return (
     <Container className="py-8 lg:py-12">
       <h1 className="text-3xl font-semibold tracking-tight text-neutral-950">{title}</h1>
-      <p className="mt-2 text-sm text-neutral-500">{products.length} პროდუქტი</p>
+      <p className="mt-2 text-sm text-neutral-500">{t.catalog.count(list.length)}</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[220px_1fr]">
         <aside className="space-y-6">
           <div>
-            <p className="text-sm font-semibold">კატეგორია</p>
+            <p className="text-sm font-semibold">{t.catalog.category}</p>
             <ul className="mt-2 space-y-1">
               <FilterLink href="/catalog" active={!filters.category && filters.sale !== "1"}>
-                ყველა
+                {t.catalog.all}
               </FilterLink>
               {categories.map((item) => (
                 <FilterLink
@@ -54,7 +42,7 @@ export async function CatalogResults({
           </div>
           {category && category.subcategories.length > 0 && (
             <div>
-              <p className="text-sm font-semibold">ქვეკატეგორია</p>
+              <p className="text-sm font-semibold">{t.catalog.subcategory}</p>
               <ul className="mt-2 space-y-1">
                 {category.subcategories.map((sub) => (
                   <FilterLink
@@ -70,7 +58,7 @@ export async function CatalogResults({
           )}
           {category && category.brands.length > 0 && (
             <div>
-              <p className="text-sm font-semibold">ბრენდი</p>
+              <p className="text-sm font-semibold">{t.catalog.brand}</p>
               <ul className="mt-2 space-y-1">
                 {category.brands.map((brand) => (
                   <FilterLink
@@ -86,20 +74,20 @@ export async function CatalogResults({
           )}
           {hasFilters && (
             <Link href="/catalog" className="inline-block text-sm text-neutral-500 underline-offset-4 hover:underline">
-              გასუფთავება
+              {t.catalog.clear}
             </Link>
           )}
         </aside>
-        {products.length === 0 ? (
+        {list.length === 0 ? (
           <div className="rounded-2xl bg-[#f4f4f5] px-6 py-16 text-center">
-            <p className="text-sm text-neutral-600">ამ ფილტრით პროდუქტი ვერ მოიძებნა.</p>
+            <p className="text-sm text-neutral-600">{t.catalog.empty}</p>
             <Link href="/catalog" className="mt-3 inline-block text-sm font-medium">
-              კატალოგის ნახვა
+              {t.catalog.viewCatalog}
             </Link>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3">
-            {products.map((product) => (
+            {list.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
@@ -107,6 +95,49 @@ export async function CatalogResults({
       </div>
     </Container>
   )
+}
+
+function catalogHeading(
+  filters: CatalogFilters,
+  categoryName: string | undefined,
+  category: { subcategories: { slug: string; name: string }[]; brands: { slug: string; name: string }[] } | undefined,
+  t: ReturnType<typeof useI18n>["t"],
+) {
+  if (filters.q?.trim()) return t.catalog.searchTitle(filters.q.trim())
+  const parts: string[] = []
+  if (categoryName) parts.push(categoryName)
+  if (category && filters.sub) {
+    const sub = category.subcategories.find((item) => item.slug === filters.sub)
+    if (sub) parts.push(sub.name)
+  }
+  if (category && filters.brand) {
+    const brand = category.brands.find((item) => item.slug === filters.brand)
+    if (brand) parts.push(brand.name)
+  }
+  if (filters.sale === "1") parts.push(t.nav.sales)
+  return parts.length > 0 ? parts.join(" · ") : t.catalog.title
+}
+
+function filterList(
+  source: Product[],
+  categories: { slug: string; name: string }[],
+  filters: CatalogFilters,
+) {
+  const query = filters.q?.trim().toLowerCase()
+  return source.filter((product) => {
+    if (filters.category && product.categorySlug !== filters.category) return false
+    if (filters.sub && product.subcategorySlug !== filters.sub) return false
+    if (filters.brand && product.brandSlug !== filters.brand) return false
+    if (filters.sale === "1" && !product.compareAt) return false
+    if (query) {
+      const category = categories.find((item) => item.slug === product.categorySlug)
+      const haystack = [product.name, product.brand, product.description, category?.name ?? ""]
+        .join(" ")
+        .toLowerCase()
+      if (!haystack.includes(query)) return false
+    }
+    return true
+  })
 }
 
 function FilterLink({

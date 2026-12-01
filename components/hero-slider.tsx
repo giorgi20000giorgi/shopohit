@@ -6,24 +6,25 @@ import Link from "next/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { Container } from "@/components/container"
-import { heroSlides } from "@/lib/data"
+import { useI18n } from "@/components/i18n-provider"
 import { cn } from "cn"
 
 export function HeroSlider() {
+  const { t, hero } = useI18n()
   const [index, setIndex] = useState(0)
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setIndex((current) => (current + 1) % heroSlides.length)
+      setIndex((current) => (current + 1) % hero.length)
     }, 6000)
     return () => window.clearInterval(timer)
-  }, [])
+  }, [hero.length])
 
-  const slide = heroSlides[index]
+  const slide = hero[index]
 
   return (
     <section className="relative h-[520px] overflow-hidden bg-neutral-950 sm:h-[600px] lg:h-[680px]">
-      {heroSlides.map((item, itemIndex) => (
+      {hero.map((item, itemIndex) => (
         <div
           key={item.id}
           className={cn(
@@ -56,34 +57,34 @@ export function HeroSlider() {
               "store-light-button mt-8 h-11 px-6",
             )}
           >
-            კატალოგის ნახვა
+            {t.hero.viewCatalog}
           </Link>
         </div>
       </Container>
       <div className="absolute right-4 bottom-5 flex items-center gap-2 sm:right-6">
         <button
           type="button"
-          aria-label="წინა სლაიდი"
+          aria-label={t.hero.previous}
           className="grid size-9 place-items-center rounded-full bg-white/15 text-white backdrop-blur hover:bg-white/25"
-          onClick={() => setIndex((current) => (current - 1 + heroSlides.length) % heroSlides.length)}
+          onClick={() => setIndex((current) => (current - 1 + hero.length) % hero.length)}
         >
           <ChevronLeft className="size-4" />
         </button>
         <button
           type="button"
-          aria-label="შემდეგი სლაიდი"
+          aria-label={t.hero.next}
           className="grid size-9 place-items-center rounded-full bg-white/15 text-white backdrop-blur hover:bg-white/25"
-          onClick={() => setIndex((current) => (current + 1) % heroSlides.length)}
+          onClick={() => setIndex((current) => (current + 1) % hero.length)}
         >
           <ChevronRight className="size-4" />
         </button>
       </div>
       <div className="absolute bottom-7 left-1/2 flex -translate-x-1/2 gap-1.5">
-        {heroSlides.map((item, itemIndex) => (
+        {hero.map((item, itemIndex) => (
           <button
             key={item.id}
             type="button"
-            aria-label={`სლაიდი ${itemIndex + 1}`}
+            aria-label={t.hero.slide(itemIndex + 1)}
             onClick={() => setIndex(itemIndex)}
             className={cn(
               "h-1.5 rounded-full transition-all",

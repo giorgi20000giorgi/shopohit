@@ -1,13 +1,17 @@
+"use client"
+
 import { BadgeCheck, PackageCheck, Truck } from "lucide-react"
 import { Container } from "@/components/container"
-
-const items = [
-  { icon: BadgeCheck, text: "100% ორიგინალი ამერიკიდან" },
-  { icon: Truck, text: "უფასო მიტანა თქვენს მიერ არჩეულ გადამზიდამდე აშშ-ში" },
-  { icon: PackageCheck, text: "გარანტირებული ჩაბარება" },
-]
+import { useI18n } from "@/components/i18n-provider"
 
 export function TrustBar() {
+  const { t } = useI18n()
+  const items = [
+    { icon: BadgeCheck, text: t.trust.original },
+    { icon: Truck, text: t.trust.shipping },
+    { icon: PackageCheck, text: t.trust.delivery },
+  ]
+
   return (
     <section className="border-b border-neutral-200 bg-[#f4f4f5]">
       <Container className="grid gap-5 py-5 md:grid-cols-3 md:py-6">

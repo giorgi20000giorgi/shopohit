@@ -1,38 +1,43 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/container"
 import { Price } from "@/components/price"
-import { catalogHref, getCategory, optionGroupLabel } from "@/lib/catalog"
+import { useI18n, usePageTitle } from "@/components/i18n-provider"
+import { localizeProduct, optionGroupName } from "@/lib/i18n"
+import { catalogHref } from "@/lib/catalog"
 import { useCart } from "@/lib/cart"
 import type { Product } from "@/lib/types"
 import { cn } from "cn"
 
 export function ProductDetail({ product }: { product: Product }) {
   const { addItem } = useCart()
-  const category = getCategory(product.categorySlug)
+  const { t, locale, categories } = useI18n()
   const [colorId, setColorId] = useState(product.variants[0].id)
   const [optionId, setOptionId] = useState(product.variants[0].options[0].id)
   const [imageIndex, setImageIndex] = useState(0)
   const [qty, setQty] = useState(1)
+  const localized = useMemo(() => localizeProduct(product, locale), [product, locale])
+  const category = categories.find((item) => item.slug === product.categorySlug)
+  usePageTitle(`${localized.brand} ${localized.name}`)
 
-  const variant = product.variants.find((item) => item.id === colorId) ?? product.variants[0]
+  const variant = localized.variants.find((item) => item.id === colorId) ?? localized.variants[0]
   const option = variant.options.find((item) => item.id === optionId) ?? variant.options[0]
   const image = variant.images[imageIndex] ?? variant.images[0]
-  const showColors = product.variants.length > 1
+  const showColors = localized.variants.length > 1
   const optionSignatures = new Set(
-    product.variants.map((item) => item.options.map((option) => option.id).join("|")),
+    localized.variants.map((item) => item.options.map((option) => option.id).join("|")),
   )
   const showOptions =
-    optionSignatures.size > 1 || product.variants.some((item) => item.options.length > 1)
-  const optionLabel = optionGroupLabel(product)
+    optionSignatures.size > 1 || localized.variants.some((item) => item.options.length > 1)
+  const optionLabel = optionGroupName(product, t)
 
   function selectColor(nextId: string) {
-    const next = product.variants.find((item) => item.id === nextId) ?? product.variants[0]
+    const next = localized.variants.find((item) => item.id === nextId) ?? localized.variants[0]
     setColorId(next.id)
     setOptionId(next.options[0].id)
     setImageIndex(0)
@@ -43,12 +48,14 @@ export function ProductDetail({ product }: { product: Product }) {
       {
         lineId: `${product.id}:${variant.id}:${option.id}`,
         productSlug: product.slug,
-        name: product.name,
+        variantId: variant.id,
+        optionId: option.id,
+        name: localized.name,
         brand: product.brand,
         image: variant.images[0],
         color: showColors ? variant.color : "",
         optionLabel: showOptions ? option.label : "",
-        price: product.price,
+        price: localized.price,
       },
       qty,
     )
@@ -58,7 +65,7 @@ export function ProductDetail({ product }: { product: Product }) {
     <Container className="py-8 lg:py-12">
       <nav className="mb-6 flex flex-wrap items-center gap-1.5 text-sm text-neutral-500">
         <Link href="/" className="hover:text-neutral-950">
-          მთავარი
+          {t.nav.home}
         </Link>
         <span>/</span>
         {category && (
@@ -69,7 +76,7 @@ export function ProductDetail({ product }: { product: Product }) {
             <span>/</span>
           </>
         )}
-        <span className="text-neutral-900">{product.name}</span>
+        <span className="text-neutral-900">{localized.name}</span>
       </nav>
       <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
         <div>
@@ -77,7 +84,7 @@ export function ProductDetail({ product }: { product: Product }) {
             {image && (
               <Image
                 src={image}
-                alt={`${product.brand} ${product.name}${showColors ? ` — ${variant.color}` : ""}`}
+                alt={`${localized.brand} ${localized.name}${showColors ? ` — ${variant.color}` : ""}`}
                 fill
                 priority
                 sizes="(min-width: 1024px) 50vw, 100vw"
@@ -96,7 +103,7 @@ export function ProductDetail({ product }: { product: Product }) {
                     "relative size-16 overflow-hidden rounded-xl bg-[#f3f4f6] ring-offset-2",
                     index === imageIndex && "ring-2 ring-neutral-950",
                   )}
-                  aria-label={`სურათი ${index + 1}`}
+                  aria-label={t.product.image(index + 1)}
                 >
                   <Image src={src} alt="" fill sizes="64px" className="object-cover" />
                 </button>
@@ -109,19 +116,19 @@ export function ProductDetail({ product }: { product: Product }) {
             href={catalogHref({ category: product.categorySlug, brand: product.brandSlug })}
             className="text-sm text-neutral-500 hover:text-neutral-950"
           >
-            {product.brand}
+            {localized.brand}
           </Link>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-950">{product.name}</h1>
-          <Price price={product.price} compareAt={product.compareAt} className="mt-4 text-xl" />
-          <p className="mt-4 max-w-lg text-sm leading-6 text-neutral-600">{product.description}</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-950">{localized.name}</h1>
+          <Price price={localized.price} compareAt={localized.compareAt} className="mt-4 text-xl" />
+          <p className="mt-4 max-w-lg text-sm leading-6 text-neutral-600">{localized.description}</p>
 
           {showColors && (
             <div className="mt-7">
               <p className="text-sm font-medium">
-                ფერი <span className="font-normal text-neutral-500">{variant.color}</span>
+                {t.product.color} <span className="font-normal text-neutral-500">{variant.color}</span>
               </p>
               <div className="mt-3 flex gap-2">
-                {product.variants.map((item) => (
+                {localized.variants.map((item) => (
                   <button
                     key={item.id}
                     type="button"
@@ -164,12 +171,12 @@ export function ProductDetail({ product }: { product: Product }) {
           )}
 
           <div className="mt-7">
-            <p className="text-sm font-medium">რაოდენობა</p>
+            <p className="text-sm font-medium">{t.product.qty}</p>
             <div className="mt-3 inline-flex items-center rounded-lg border border-neutral-200">
               <button
                 type="button"
                 className="grid size-10 place-items-center"
-                aria-label="შემცირება"
+                aria-label={t.product.decrease}
                 onClick={() => setQty((current) => Math.max(1, current - 1))}
               >
                 <Minus className="size-4" />
@@ -178,7 +185,7 @@ export function ProductDetail({ product }: { product: Product }) {
               <button
                 type="button"
                 className="grid size-10 place-items-center"
-                aria-label="გაზრდა"
+                aria-label={t.product.increase}
                 onClick={() => setQty((current) => current + 1)}
               >
                 <Plus className="size-4" />
@@ -187,12 +194,12 @@ export function ProductDetail({ product }: { product: Product }) {
           </div>
 
           <Button className="mt-8 h-12 w-full text-sm sm:max-w-sm" onClick={addToCart}>
-            კალათაში დამატება
+            {t.product.add}
           </Button>
           <ul className="mt-6 space-y-1 text-sm text-neutral-500">
-            <li>100% ორიგინალი ამერიკიდან</li>
-            <li>უფასო მიტანა თქვენს მიერ არჩეულ გადამზიდამდე აშშ-ში</li>
-            <li>გარანტირებული ჩაბარება</li>
+            <li>{t.trust.original}</li>
+            <li>{t.trust.shipping}</li>
+            <li>{t.trust.delivery}</li>
           </ul>
         </div>
       </div>

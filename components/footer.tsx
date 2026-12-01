@@ -1,31 +1,32 @@
+"use client"
+
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { Container } from "@/components/container"
 import { Logo } from "@/components/logo"
-import { categories } from "@/lib/data"
+import { useI18n } from "@/components/i18n-provider"
 import { catalogHref } from "@/lib/catalog"
 
-const quickLinks = [
-  { href: "/", label: "მთავარი" },
-  { href: "/catalog", label: "კატალოგი" },
-  { href: "/sales", label: "აქციები" },
-  { href: "/about", label: "ჩვენ შესახებ" },
-  { href: "/blog", label: "ბლოგი" },
-  { href: "/contact", label: "კონტაქტი" },
-]
-
 export function Footer() {
+  const { t, categories } = useI18n()
+  const quickLinks = [
+    { href: "/", label: t.nav.home },
+    { href: "/catalog", label: t.catalog.title },
+    { href: "/sales", label: t.nav.sales },
+    { href: "/about", label: t.nav.about },
+    { href: "/blog", label: t.nav.blog },
+    { href: "/contact", label: t.nav.contact },
+  ]
+
   return (
     <footer className="mt-auto border-t border-neutral-200 bg-white">
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Logo />
-          <p className="mt-4 max-w-xs text-sm leading-6 text-neutral-600">
-            ორიგინალი პროდუქცია ამერიკიდან — ფეხსაცმელი, ტანსაცმელი, ტექნიკა და პრემიუმ ბრენდები ერთ სივრცეში.
-          </p>
+          <p className="mt-4 max-w-xs text-sm leading-6 text-neutral-600">{t.footer.blurb}</p>
         </div>
         <div>
-          <h2 className="text-sm font-semibold text-neutral-950">სწრაფი ბმულები</h2>
+          <h2 className="text-sm font-semibold text-neutral-950">{t.footer.quick}</h2>
           <ul className="mt-4 space-y-2">
             {quickLinks.map((link) => (
               <li key={link.href}>
@@ -37,7 +38,7 @@ export function Footer() {
           </ul>
         </div>
         <div>
-          <h2 className="text-sm font-semibold text-neutral-950">კატეგორიები</h2>
+          <h2 className="text-sm font-semibold text-neutral-950">{t.footer.categories}</h2>
           <ul className="mt-4 space-y-2">
             {categories.map((category) => (
               <li key={category.slug}>
@@ -52,40 +53,25 @@ export function Footer() {
           </ul>
         </div>
         <div>
-          <h2 className="text-sm font-semibold text-neutral-950">კონტაქტი</h2>
-          <ul className="mt-4 space-y-2 text-sm text-neutral-600">
-            <li>
-              <a href="mailto:hello@onestore.com" className="hover:text-neutral-950">
-                hello@onestore.com
-              </a>
-            </li>
-            <li>
-              <a href="tel:+995322000000" className="hover:text-neutral-950">
-                +995 32 2 00 00 00
-              </a>
-            </li>
-            <li>თბილისი, საქართველო</li>
-          </ul>
-          <h3 className="mt-6 text-sm font-semibold text-neutral-950">სოციალური ქსელები</h3>
-          <div className="mt-3 flex gap-2">
-            <SocialLink label="ფეისბუქი" href="https://facebook.com">
-              <path d="M14 8h2V5h-2c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.2l.8-3H13V9c0-.6.4-1 1-1Z" />
+          <h2 className="text-sm font-semibold text-neutral-950">{t.footer.contact}</h2>
+          <h3 className="mt-8 text-sm font-semibold text-neutral-950">{t.footer.social}</h3>
+          <div className="mt-4 flex items-center gap-3">
+            <SocialLink label={t.footer.facebook} href="https://facebook.com">
+              <FacebookLogo />
             </SocialLink>
-            <SocialLink label="ინსტაგრამი" href="https://instagram.com">
-              <rect x="4" y="4" width="16" height="16" rx="4" />
-              <circle cx="12" cy="12" r="3.5" />
-              <circle cx="17.2" cy="6.8" r="0.8" fill="currentColor" stroke="none" />
+            <SocialLink label={t.footer.instagram} href="https://instagram.com">
+              <InstagramLogo />
             </SocialLink>
-            <SocialLink label="ტიკტოკი" href="https://www.tiktok.com">
-              <path d="M14 6c.6 2.2 2 3.6 4 4v2.2c-1.4 0-2.7-.4-4-1.2v5.4a5.4 5.4 0 1 1-5.4-5.4c.3 0 .6 0 .8.1v2.3a3.1 3.1 0 1 0 2.2 3V6H14Z" />
+            <SocialLink label={t.footer.tiktok} href="https://www.tiktok.com">
+              <TikTokLogo />
             </SocialLink>
           </div>
         </div>
       </Container>
       <div className="border-t border-neutral-200">
         <Container className="flex flex-col gap-2 py-5 text-xs text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 ONESTORE.COM</p>
-          <p>100% ორიგინალი ამერიკიდან</p>
+          <p>{t.footer.rights}</p>
+          <p>{t.footer.original}</p>
         </Container>
       </div>
     </footer>
@@ -105,13 +91,55 @@ function SocialLink({
     <a
       href={href}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       aria-label={label}
-      className="grid size-9 place-items-center rounded-full bg-[#f4f4f5] text-neutral-800 hover:bg-neutral-200"
+      className="block rounded-lg transition duration-200 hover:scale-105"
     >
-      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7">
-        {children}
-      </svg>
+      {children}
     </a>
+  )
+}
+
+function FacebookLogo() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-8" aria-hidden>
+      <path
+        fill="#0866FF"
+        d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 2.147 2.147 0 0 0-1.874.754c-.396.468-.595.98-.595 1.942v1.275h3.797l-.52 3.667h-3.277v8.016C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"
+      />
+    </svg>
+  )
+}
+
+function InstagramLogo() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-8" aria-hidden>
+      <defs>
+        <radialGradient id="shopohit-instagram" cx="30%" cy="115%" r="150%">
+          <stop offset="0%" stopColor="#FFD600" />
+          <stop offset="18%" stopColor="#FF7A00" />
+          <stop offset="42%" stopColor="#FF0069" />
+          <stop offset="70%" stopColor="#D300C5" />
+          <stop offset="100%" stopColor="#7638FA" />
+        </radialGradient>
+      </defs>
+      <rect width="24" height="24" rx="6" fill="url(#shopohit-instagram)" />
+      <rect x="5.7" y="5.7" width="12.6" height="12.6" rx="3.5" fill="none" stroke="#fff" strokeWidth="1.7" />
+      <circle cx="12" cy="12" r="3" fill="none" stroke="#fff" strokeWidth="1.7" />
+      <circle cx="16.65" cy="7.4" r="0.95" fill="#fff" />
+    </svg>
+  )
+}
+
+const tiktokNote =
+  "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"
+
+function TikTokLogo() {
+  return (
+    <svg viewBox="-1 -0.6 26.2 25.2" className="size-8" aria-hidden>
+      <path d={tiktokNote} fill="#25F4EE" transform="translate(-0.85 0.6)" />
+      <path d={tiktokNote} fill="#FE2C55" transform="translate(0.85 -0.5)" />
+      <path d={tiktokNote} fill="#111" />
+    </svg>
   )
 }

@@ -4,28 +4,21 @@ import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ChevronDown, ChevronRight, Menu, Search, ShoppingBag } from "lucide-react"
+import { LanguageSwitcher } from "@/components/language-switcher"
 import { Logo } from "@/components/logo"
 import { Container } from "@/components/container"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useI18n } from "@/components/i18n-provider"
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { categories } from "@/lib/data"
-import { brandCategories, catalogHref } from "@/lib/catalog"
+import { catalogHref } from "@/lib/catalog"
 import { useCart } from "@/lib/cart"
 import { cn } from "cn"
-
-const links = [
-  { href: "/", label: "მთავარი" },
-  { href: "/sales", label: "აქციები" },
-  { href: "/about", label: "ჩვენ შესახებ" },
-  { href: "/blog", label: "ბლოგი" },
-  { href: "/contact", label: "კონტაქტი" },
-]
 
 function isCurrent(pathname: string, href: string) {
   if (href === "/") return pathname === "/"
@@ -45,9 +38,18 @@ export function HeaderFallback() {
 export function Header() {
   const pathname = usePathname()
   const { count, setOpen } = useCart()
+  const { t, categories } = useI18n()
+  const brands = categories.filter((category) => category.showInBrandMenu)
+  const links = [
+    { href: "/", label: t.nav.home },
+    { href: "/sales", label: t.nav.sales },
+    { href: "/about", label: t.nav.about },
+    { href: "/blog", label: t.nav.blog },
+    { href: "/contact", label: t.nav.contact },
+  ]
   const [menu, setMenu] = useState<"categories" | "brands" | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [activeBrand, setActiveBrand] = useState(brandCategories()[0]?.slug ?? "")
+  const [activeBrand, setActiveBrand] = useState(brands[0]?.slug ?? "")
   const [mobileSection, setMobileSection] = useState<string | null>(null)
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export function Header() {
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
-  const activeCategory = brandCategories().find((category) => category.slug === activeBrand)
+  const activeCategory = brands.find((category) => category.slug === activeBrand)
 
   return (
     <header
@@ -74,15 +76,15 @@ export function Header() {
         <Logo />
         <nav className="ml-4 hidden items-center lg:flex">
           <NavLink href="/" pathname={pathname} onMouseEnter={() => setMenu(null)}>
-            მთავარი
+            {t.nav.home}
           </NavLink>
           <MenuButton
-            label="კატეგორიები"
+            label={t.nav.categories}
             open={menu === "categories"}
             onOpen={() => setMenu("categories")}
           />
           <MenuButton
-            label="ბრენდები"
+            label={t.nav.brands}
             open={menu === "brands"}
             onOpen={() => setMenu("brands")}
           />
@@ -100,11 +102,12 @@ export function Header() {
         <form action="/catalog" className="ml-auto hidden w-52 lg:block">
           <SearchField />
         </form>
+        <LanguageSwitcher className="ml-auto lg:ml-1" />
         <Button
           variant="ghost"
           size="icon"
-          className="relative ml-auto lg:ml-1"
-          aria-label="კალათა"
+          className="relative"
+          aria-label={t.nav.cart}
           onClick={() => setOpen(true)}
         >
           <ShoppingBag />
@@ -118,7 +121,7 @@ export function Header() {
           variant="ghost"
           size="icon"
           className="lg:hidden"
-          aria-label="მენიუ"
+          aria-label={t.nav.menu}
           onClick={() => setMobileOpen(true)}
         >
           <Menu />
@@ -163,7 +166,7 @@ export function Header() {
         <div className="absolute inset-x-0 top-full border-t border-neutral-200 bg-white shadow-lg">
           <Container className="flex min-h-80 py-2">
             <ul className="w-72 shrink-0 border-r border-neutral-200 py-3 pr-2">
-              {brandCategories().map((category) => {
+              {brands.map((category) => {
                 const selected = category.slug === activeBrand
                 return (
                   <li key={category.slug}>
@@ -210,7 +213,7 @@ export function Header() {
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-[88vw] overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>მენიუ</SheetTitle>
+            <SheetTitle>{t.nav.menu}</SheetTitle>
           </SheetHeader>
           <nav className="flex flex-col gap-1 px-4 pb-8">
             {links.slice(0, 1).map((link) => (
@@ -219,7 +222,7 @@ export function Header() {
               </Link>
             ))}
             <Accordion
-              label="კატეგორიები"
+              label={t.nav.categories}
               open={mobileSection === "categories"}
               onToggle={() => setMobileSection((current) => (current === "categories" ? null : "categories"))}
             >
@@ -244,11 +247,11 @@ export function Header() {
               ))}
             </Accordion>
             <Accordion
-              label="ბრენდები"
+              label={t.nav.brands}
               open={mobileSection === "brands"}
               onToggle={() => setMobileSection((current) => (current === "brands" ? null : "brands"))}
             >
-              {brandCategories().map((category) => (
+              {brands.map((category) => (
                 <div key={category.slug} className="mb-3">
                   <p className="text-sm font-medium">{category.brandMenuLabel ?? category.name}</p>
                   <ul className="mt-1 space-y-1 pl-3">
@@ -279,14 +282,15 @@ export function Header() {
 }
 
 function SearchField() {
+  const { t } = useI18n()
   return (
     <div className="relative">
       <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-neutral-400" />
       <Input
         name="q"
         type="search"
-        placeholder="ძიება"
-        aria-label="ძიება"
+        placeholder={t.nav.search}
+        aria-label={t.nav.search}
         className="h-9 border-transparent bg-[#f4f4f5] pl-8"
       />
     </div>

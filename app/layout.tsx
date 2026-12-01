@@ -1,9 +1,6 @@
 import type { Metadata } from "next"
-import { Suspense } from "react"
-import { Geist, Geist_Mono, Noto_Sans_Georgian } from "next/font/google"
-import { CartDrawer } from "@/components/cart-drawer"
-import { Footer } from "@/components/footer"
-import { Header, HeaderFallback } from "@/components/header"
+import { Geist, Geist_Mono, Noto_Sans, Noto_Sans_Georgian } from "next/font/google"
+import { LocaleShell } from "@/components/locale-shell"
 import { CartProvider } from "@/lib/cart"
 import "./globals.css"
 
@@ -23,10 +20,17 @@ const notoSans = Noto_Sans_Georgian({
   weight: ["400", "500", "600", "700"],
 })
 
+const notoCyrillic = Noto_Sans({
+  variable: "--font-cyrillic",
+  subsets: ["cyrillic", "latin"],
+  weight: ["400", "500", "600", "700"],
+})
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://shopohit.com"),
   title: {
-    default: "ONESTORE.COM",
-    template: "%s · ONESTORE.COM",
+    default: "SHOPOHIT.COM",
+    template: "%s · SHOPOHIT.COM",
   },
   description: "ორიგინალი ბრენდები ამერიკიდან. ფეხსაცმელი, ტანსაცმელი, ტექნიკა და პრემიუმ აქსესუარები.",
 }
@@ -35,16 +39,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ka"
-      className={`${geistSans.variable} ${geistMono.variable} ${notoSans.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${notoSans.variable} ${notoCyrillic.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col bg-white text-neutral-950">
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var m=document.cookie.match(/(?:^|; )shopohit-locale=(en|ka|uk)/);if(m)document.documentElement.lang=m[1]}catch(e){}",
+          }}
+        />
         <CartProvider>
-          <Suspense fallback={<HeaderFallback />}>
-            <Header />
-          </Suspense>
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <CartDrawer />
+          <LocaleShell>{children}</LocaleShell>
         </CartProvider>
       </body>
     </html>

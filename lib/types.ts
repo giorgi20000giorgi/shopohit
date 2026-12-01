@@ -54,6 +54,8 @@ export type BlogPost = {
 export type CartItem = {
   lineId: string
   productSlug: string
+  variantId: string
+  optionId: string
   name: string
   brand: string
   image: string

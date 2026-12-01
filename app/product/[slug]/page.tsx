@@ -42,7 +42,7 @@ async function ProductContent({ params }: ProductPageProps) {
     <>
       <ProductDetail key={product.slug} product={product} />
       <div className="border-t border-neutral-200">
-        <ProductSection title="მსგავსი პროდუქტები" products={relatedProducts(product)} />
+        <ProductSection titleKey="similar" products={relatedProducts(product)} />
       </div>
     </>
   )
