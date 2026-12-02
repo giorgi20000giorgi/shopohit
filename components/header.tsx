@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronDown, ChevronRight, Menu, Search, ShoppingBag } from "lucide-react"
+import { ChevronDown, Menu, Search, ShoppingBag } from "lucide-react"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { Logo } from "@/components/logo"
 import { Container } from "@/components/container"
@@ -39,7 +39,6 @@ export function Header() {
   const pathname = usePathname()
   const { count, setOpen } = useCart()
   const { t, categories } = useI18n()
-  const brands = categories.filter((category) => category.showInBrandMenu)
   const links = [
     { href: "/", label: t.nav.home },
     { href: "/sales", label: t.nav.sales },
@@ -47,9 +46,8 @@ export function Header() {
     { href: "/blog", label: t.nav.blog },
     { href: "/contact", label: t.nav.contact },
   ]
-  const [menu, setMenu] = useState<"categories" | "brands" | null>(null)
+  const [menu, setMenu] = useState<"categories" | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [activeBrand, setActiveBrand] = useState(brands[0]?.slug ?? "")
   const [mobileSection, setMobileSection] = useState<string | null>(null)
 
   useEffect(() => {
@@ -64,8 +62,6 @@ export function Header() {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [])
-
-  const activeCategory = brands.find((category) => category.slug === activeBrand)
 
   return (
     <header
@@ -82,11 +78,6 @@ export function Header() {
             label={t.nav.categories}
             open={menu === "categories"}
             onOpen={() => setMenu("categories")}
-          />
-          <MenuButton
-            label={t.nav.brands}
-            open={menu === "brands"}
-            onOpen={() => setMenu("brands")}
           />
           {links.slice(1).map((link) => (
             <NavLink
@@ -162,54 +153,6 @@ export function Header() {
         </div>
       )}
 
-      {menu === "brands" && (
-        <div className="absolute inset-x-0 top-full border-t border-neutral-200 bg-white shadow-lg">
-          <Container className="flex min-h-80 py-2">
-            <ul className="w-72 shrink-0 border-r border-neutral-200 py-3 pr-2">
-              {brands.map((category) => {
-                const selected = category.slug === activeBrand
-                return (
-                  <li key={category.slug}>
-                    <button
-                      type="button"
-                      onMouseEnter={() => setActiveBrand(category.slug)}
-                      onFocus={() => setActiveBrand(category.slug)}
-                      className={cn(
-                        "flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm",
-                        selected ? "bg-[#f4f4f5] font-medium text-neutral-950" : "text-neutral-700 hover:bg-[#f7f7f7]",
-                      )}
-                    >
-                      {category.brandMenuLabel ?? category.name}
-                      <ChevronRight className="size-4 text-neutral-400" />
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-            <div className="flex-1 px-8 py-6">
-              {activeCategory && (
-                <>
-                  <p className="text-xs text-neutral-500">{activeCategory.brandMenuLabel ?? activeCategory.name}</p>
-                  <ul className="mt-4 grid gap-1 sm:grid-cols-2">
-                    {activeCategory.brands.map((brand) => (
-                      <li key={brand.slug}>
-                        <Link
-                          href={catalogHref({ category: activeCategory.slug, brand: brand.slug })}
-                          className="block rounded-lg px-3 py-3 text-base font-medium text-neutral-950 hover:bg-[#f4f4f5]"
-                          onClick={() => setMenu(null)}
-                        >
-                          {brand.name}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          </Container>
-        </div>
-      )}
-
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-[88vw] overflow-y-auto">
           <SheetHeader>
@@ -239,29 +182,6 @@ export function Header() {
                           className="text-sm text-neutral-600"
                         >
                           {sub.name}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </Accordion>
-            <Accordion
-              label={t.nav.brands}
-              open={mobileSection === "brands"}
-              onToggle={() => setMobileSection((current) => (current === "brands" ? null : "brands"))}
-            >
-              {brands.map((category) => (
-                <div key={category.slug} className="mb-3">
-                  <p className="text-sm font-medium">{category.brandMenuLabel ?? category.name}</p>
-                  <ul className="mt-1 space-y-1 pl-3">
-                    {category.brands.map((brand) => (
-                      <li key={brand.slug}>
-                        <Link
-                          href={catalogHref({ category: category.slug, brand: brand.slug })}
-                          className="text-sm text-neutral-600"
-                        >
-                          {brand.name}
                         </Link>
                       </li>
                     ))}

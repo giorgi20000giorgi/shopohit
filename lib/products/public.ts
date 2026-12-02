@@ -1,0 +1,115 @@
+import { readStoredProducts } from "@/lib/products/store"
+import type { StoredProduct } from "@/lib/products/types"
+import type { Product, ProductOption, ProductVariant } from "@/lib/types"
+
+function brandSlug(brand: string) {
+  const slug = brand
+    .trim()
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+  return slug || "brand"
+}
+
+function optionId(label: string, index: number) {
+  const slug = label
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+  return slug || `opt-${index}`
+}
+
+function orderedImages(images: string[], mainImage: number) {
+  const files = images.filter((src) => src.startsWith("/"))
+  if (files.length === 0) return []
+  const main = files[mainImage] ?? files[0]
+  return [main, ...files.filter((src) => src !== main)]
+}
+
+function sizeOptions(sizes: { label: string; qty: number }[]): ProductOption[] {
+  const stocked = sizes.filter((size) => size.qty > 0)
+  const list = stocked.length > 0 ? stocked : sizes
+  if (list.length === 0) return [{ id: "one", label: "1" }]
+  return list.map((size, index) => ({ id: optionId(size.label, index), label: size.label }))
+}
+
+function variant(
+  id: string,
+  color: string,
+  colorHex: string,
+  images: string[],
+  mainImage: number,
+  options: ProductOption[],
+): ProductVariant | null {
+  const photos = orderedImages(images, mainImage)
+  if (photos.length === 0 && !color.trim()) return null
+  return {
+    id,
+    color: color.trim() || "ფერი",
+    colorHex: colorHex || "#e5e5e5",
+    images: photos,
+    options,
+  }
+}
+
+export function toPublicProduct(product: StoredProduct): Product | null {
+  const variants = variantsOf(product).filter((item): item is ProductVariant => item !== null)
+  if (variants.length === 0) return null
+  const description =
+    product.descriptions.ka || product.descriptions.en || Object.values(product.descriptions)[0] || ""
+  return {
+    id: product.id,
+    slug: product.id,
+    name: product.name,
+    brand: product.brand,
+    brandSlug: brandSlug(product.brand),
+    categorySlug: product.categorySlug,
+    subcategorySlug: product.subcategorySlug,
+    price: product.priceUsd,
+    compareAt: product.compareAtUsd ?? undefined,
+    isNew: true,
+    addedAt: Date.parse(product.createdAt) || 0,
+    description,
+    descriptions: product.descriptions,
+    variants,
+  }
+}
+
+function variantsOf(product: StoredProduct): Array<ProductVariant | null> {
+  if (product.colors.length > 0) {
+    return product.colors.map((color, index) =>
+      variant(`${product.id}-c${index}`, color.name, color.hex, color.images, color.mainImage, sizeOptions(color.sizes)),
+    )
+  }
+  if (product.tech) {
+    const tech = product.tech
+    return [
+      variant(`${product.id}-tech`, tech.colorName, tech.colorHex, tech.images, tech.mainImage, [
+        { id: "one", label: "1" },
+      ]),
+    ]
+  }
+  return product.options.map((item, index) =>
+    variant(
+      `${product.id}-s${index}`,
+      item.colorName || item.volume,
+      item.colorHex,
+      item.images,
+      item.mainImage,
+      item.volume.trim() ? [{ id: "volume", label: item.volume.trim() }] : [{ id: "one", label: "1" }],
+    ),
+  )
+}
+
+export async function readAddedProducts() {
+  const stored = await readStoredProducts()
+  return stored
+    .slice()
+    .reverse()
+    .flatMap((item) => {
+      const product = toPublicProduct(item)
+      return product ? [product] : []
+    })
+}

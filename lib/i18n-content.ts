@@ -35,6 +35,7 @@ export const categoryCopy: Record<string, CategoryCopy> = {
       mens: pair("Men's", "Чоловіче"),
       womens: pair("Women's", "Жіноче"),
       kids: pair("Kids", "Дитяче"),
+      unisex: pair("Unisex", "Унісекс"),
     },
   },
   clothing: {

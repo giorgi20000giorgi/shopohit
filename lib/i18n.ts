@@ -434,13 +434,20 @@ export function localizeCategories(locale: Locale) {
   return categories.map((category) => localizeCategory(category, locale))
 }
 
+function storedDescription(product: Product, locale: Locale) {
+  const copy = product.descriptions
+  if (!copy) return null
+  return copy[locale] || copy.ka || copy.en || product.description
+}
+
 export function localizeProduct(product: Product, locale: Locale): Product {
-  if (locale === "ka") return product
+  const own = storedDescription(product, locale)
+  if (locale === "ka") return own ? { ...product, description: own } : product
   const copy = productCopy[product.id]
   return {
     ...product,
     name: copy?.name?.[locale] ?? product.name,
-    description: copy?.description[locale] ?? product.description,
+    description: own ?? copy?.description[locale] ?? product.description,
     variants: product.variants.map((variant) => ({
       ...variant,
       color: colorCopy[variant.id]?.[locale] ?? variant.color,

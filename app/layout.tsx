@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Geist, Geist_Mono, Noto_Sans, Noto_Sans_Georgian } from "next/font/google"
 import { LocaleShell } from "@/components/locale-shell"
+import { PUBLIC_LANG_COOKIE } from "@/lib/countries/types"
 import { CartProvider } from "@/lib/cart"
 import "./globals.css"
 
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="ka"
+      lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${notoSans.variable} ${notoCyrillic.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -46,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var m=document.cookie.match(/(?:^|; )shopohit-locale=(en|ka|uk)/);if(m)document.documentElement.lang=m[1]}catch(e){}",
+              `try{var m=document.cookie.match(/(?:^|; )${PUBLIC_LANG_COOKIE}=([a-z]{2,8})/);if(m)document.documentElement.lang=m[1]}catch(e){}`,
           }}
         />
         <CartProvider>

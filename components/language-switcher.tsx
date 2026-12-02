@@ -2,15 +2,14 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Check, ChevronDown } from "lucide-react"
-import { localeOptions, type Locale } from "@/lib/i18n"
 import { useI18n } from "@/components/i18n-provider"
 import { cn } from "cn"
 
 export function LanguageSwitcher({ className }: { className?: string }) {
-  const { locale, setLocale, t } = useI18n()
+  const { countries, countryCode, setCountry, t } = useI18n()
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
-  const current = localeOptions.find((option) => option.id === locale) ?? localeOptions[0]
+  const current = countries.find((country) => country.code === countryCode) ?? countries[0]
 
   useEffect(() => {
     if (!open) return
@@ -28,35 +27,37 @@ export function LanguageSwitcher({ className }: { className?: string }) {
     }
   }, [open])
 
+  if (!current) return null
+
   return (
     <div ref={rootRef} className={cn("relative", className)}>
       <button
         type="button"
-        aria-label={`${t.language}: ${current.label}`}
+        aria-label={`${t.language}: ${current.languageName}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
         className="inline-flex h-9 items-center gap-1 rounded-full pr-1.5 pl-1.5 text-neutral-800 hover:bg-[#f4f4f5] focus-visible:ring-2 focus-visible:ring-neutral-950/15 focus-visible:outline-none"
       >
-        <LocaleFlag id={current.id} />
+        <LocaleFlag code={current.code} />
         <ChevronDown className={cn("size-3.5 text-neutral-400 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
         <ul
           role="listbox"
           aria-label={t.language}
-          className="absolute right-0 z-50 mt-1.5 w-44 rounded-2xl border border-neutral-200/80 bg-white p-1.5 shadow-lg"
+          className="absolute right-0 z-50 mt-1.5 w-48 rounded-2xl border border-neutral-200/80 bg-white p-1.5 shadow-lg"
         >
-          {localeOptions.map((option) => {
-            const selected = option.id === locale
+          {countries.map((country) => {
+            const selected = country.code === current.code
             return (
-              <li key={option.id}>
+              <li key={country.id}>
                 <button
                   type="button"
                   role="option"
                   aria-selected={selected}
                   onClick={() => {
-                    setLocale(option.id)
+                    setCountry(country.code)
                     setOpen(false)
                   }}
                   className={cn(
@@ -64,8 +65,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
                     selected ? "bg-[#f4f4f5] font-medium text-neutral-950" : "text-neutral-700 hover:bg-[#f7f7f7]",
                   )}
                 >
-                  <LocaleFlag id={option.id} />
-                  <span className="flex-1">{option.label}</span>
+                  <LocaleFlag code={country.code} />
+                  <span className="flex-1">{country.languageName}</span>
                   {selected && <Check className="size-4 text-neutral-950" />}
                 </button>
               </li>
@@ -77,10 +78,18 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   )
 }
 
-function LocaleFlag({ id }: { id: Locale }) {
+function LocaleFlag({ code }: { code: string }) {
   return (
     <span className="block h-[18px] w-[27px] overflow-hidden rounded-[4px] ring-1 ring-black/10 ring-inset">
-      {id === "en" ? <FlagUS /> : id === "ka" ? <FlagGE /> : <FlagUA />}
+      {code === "US" ? <FlagUS /> : code === "GE" ? <FlagGE /> : code === "UA" ? <FlagUA /> : <CodeMark code={code} />}
+    </span>
+  )
+}
+
+function CodeMark({ code }: { code: string }) {
+  return (
+    <span className="grid h-full w-full place-items-center bg-neutral-950 text-[8px] font-semibold text-white">
+      {code}
     </span>
   )
 }

@@ -33,6 +33,7 @@ export const categories: Category[] = [
       { slug: "mens", name: "მამაკაცის" },
       { slug: "womens", name: "ქალის" },
       { slug: "kids", name: "საბავშვო" },
+      { slug: "unisex", name: "უნისექსი" },
     ],
     brands: [
       { slug: "nike", name: "Nike" },

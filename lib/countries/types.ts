@@ -1,0 +1,25 @@
+export const PUBLIC_COUNTRY_COOKIE = "shopohit-country"
+export const PUBLIC_LANG_COOKIE = "shopohit-lang"
+export const ADMIN_COUNTRY_COOKIE = "shopohit-admin-country"
+
+export type Country = {
+  id: string
+  name: string
+  code: string
+  languageName: string
+  languageCode: string
+  visible: boolean
+  currencyCode: string
+  currencySymbol: string
+  /** Units of this currency in 1 USD. USD itself is 1. */
+  usdRate: number
+}
+
+export type CountryInput = Omit<Country, "id" | "visible">
+
+export type ActionState = {
+  ok: boolean
+  error: string | null
+}
+
+export const initialActionState: ActionState = { ok: false, error: null }

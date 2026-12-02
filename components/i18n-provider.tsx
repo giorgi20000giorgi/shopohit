@@ -1,12 +1,16 @@
 "use client"
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useRouter } from "next/navigation"
+import { selectPublicCountry } from "@/lib/countries/actions"
+import type { Country } from "@/lib/countries/types"
 import {
   getMessages,
-  localeCookie,
+  isLocale,
   localizeCategories,
   localizeHero,
   localizePosts,
+  localizeProduct,
   localizeProducts,
   type Locale,
   type Messages,
@@ -17,7 +21,9 @@ type HeroSlide = ReturnType<typeof localizeHero>[number]
 
 type I18nValue = {
   locale: Locale
-  setLocale: (locale: Locale) => void
+  countryCode: string
+  countries: Country[]
+  setCountry: (code: string) => void
   t: Messages
   categories: Category[]
   products: Product[]
@@ -27,12 +33,30 @@ type I18nValue = {
 
 const I18nContext = createContext<I18nValue | null>(null)
 
-export function I18nProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
+export function I18nProvider({
+  locale,
+  countryCode,
+  countries,
+  added,
+  children,
+}: {
+  locale: Locale
+  countryCode: string
+  countries: Country[]
+  added: Product[]
+  children: ReactNode
+}) {
+  const router = useRouter()
   const [current, setCurrent] = useState(locale)
+  const [activeCode, setActiveCode] = useState(countryCode)
 
   useEffect(() => {
     setCurrent(locale)
   }, [locale])
+
+  useEffect(() => {
+    setActiveCode(countryCode)
+  }, [countryCode])
 
   useEffect(() => {
     document.documentElement.lang = current
@@ -41,18 +65,24 @@ export function I18nProvider({ locale, children }: { locale: Locale; children: R
   const value = useMemo<I18nValue>(() => {
     return {
       locale: current,
-      setLocale: (next) => {
-        document.cookie = `${localeCookie}=${next};path=/;max-age=31536000;SameSite=Lax`
-        document.documentElement.lang = next
+      countryCode: activeCode,
+      countries,
+      setCountry: (code) => {
+        const country = countries.find((item) => item.code === code)
+        if (!country) return
+        const next = isLocale(country.languageCode) ? country.languageCode : "en"
+        document.documentElement.lang = country.languageCode
+        setActiveCode(code)
         setCurrent(next)
+        void selectPublicCountry(code).then(() => router.refresh())
       },
       t: getMessages(current),
       categories: localizeCategories(current),
-      products: localizeProducts(current),
+      products: [...added.map((product) => localizeProduct(product, current)), ...localizeProducts(current)],
       posts: localizePosts(current),
       hero: localizeHero(current),
     }
-  }, [current])
+  }, [activeCode, added, countries, current, router])
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }

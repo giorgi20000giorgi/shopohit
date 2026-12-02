@@ -39,6 +39,7 @@ export type Product = {
   isNew: boolean
   addedAt: number
   description: string
+  descriptions?: Record<string, string>
   variants: ProductVariant[]
 }
 

@@ -1,10 +1,10 @@
 import { Suspense, type ReactNode } from "react"
-import { cookies } from "next/headers"
-import { CartDrawer } from "@/components/cart-drawer"
-import { Footer } from "@/components/footer"
-import { Header, HeaderFallback } from "@/components/header"
+import { StoreFrame } from "@/components/store-frame"
 import { I18nProvider } from "@/components/i18n-provider"
-import { defaultLocale, isLocale, localeCookie, type Locale } from "@/lib/i18n"
+import { HeaderFallback } from "@/components/header"
+import { getPublicContext } from "@/lib/countries/context"
+import { isLocale, type Locale } from "@/lib/i18n"
+import { readAddedProducts } from "@/lib/products/public"
 
 export function LocaleShell({ children }: { children: ReactNode }) {
   return (
@@ -23,16 +23,23 @@ function ChromeFallback() {
   )
 }
 
+function storeLocale(languageCode: string): Locale {
+  return isLocale(languageCode) ? languageCode : "en"
+}
+
 async function LocaleShellInner({ children }: { children: ReactNode }) {
-  const value = (await cookies()).get(localeCookie)?.value
-  const locale: Locale = isLocale(value) ? value : defaultLocale
+  const [context, added] = await Promise.all([getPublicContext(), readAddedProducts()])
 
   return (
-    <I18nProvider locale={locale}>
-      <Header />
-      <main className="flex-1">{children}</main>
-      <Footer />
-      <CartDrawer />
+    <I18nProvider
+      locale={storeLocale(context.country.languageCode)}
+      countryCode={context.country.code}
+      countries={context.visible}
+      added={added}
+    >
+      <StoreFrame needsDetect={context.needsDetect} persistCode={context.needsPersist ? context.country.code : null}>
+        {children}
+      </StoreFrame>
     </I18nProvider>
   )
 }
