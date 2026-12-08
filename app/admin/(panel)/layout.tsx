@@ -1,7 +1,10 @@
 import { Suspense, type ReactNode } from "react"
 import type { Metadata } from "next"
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
 import { AdminShell } from "@/components/admin/admin-shell"
 import { Logo } from "@/components/logo"
+import { ADMIN_COOKIE, validSession } from "@/lib/admin/session"
 
 export const metadata: Metadata = {
   title: "ადმინი",
@@ -10,9 +13,15 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={<AdminFallback />}>
-      <AdminShell>{children}</AdminShell>
+      <GuardedAdmin>{children}</GuardedAdmin>
     </Suspense>
   )
+}
+
+async function GuardedAdmin({ children }: { children: ReactNode }) {
+  const jar = await cookies()
+  if (!validSession(jar.get(ADMIN_COOKIE)?.value)) redirect("/admin/login")
+  return <AdminShell>{children}</AdminShell>
 }
 
 function AdminFallback() {

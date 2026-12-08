@@ -3,6 +3,7 @@
 import { access, mkdir, readdir, rm, unlink, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { revalidatePath } from "next/cache"
+import { requireAdmin } from "@/lib/admin/guard"
 import { categories } from "@/lib/data"
 import { parsePayload, photoIdsOf } from "@/lib/products/schema"
 import { appendProduct, readStoredProducts, replaceProduct, toStoredProduct } from "@/lib/products/store"
@@ -45,6 +46,7 @@ function safeKept(productId: string, value: unknown) {
 }
 
 export async function saveProduct(formData: FormData): Promise<SaveResult> {
+  await requireAdmin()
   const raw = formData.get("payload")
   if (typeof raw !== "string") return { ok: false, error: "მონაცემები არასწორია" }
 

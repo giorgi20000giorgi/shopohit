@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { requireAdmin } from "@/lib/admin/guard"
 import { syncCountryCookies, writeAdminCountry, writePublicCountry } from "@/lib/countries/cookies"
 import { duplicateCountryError, readCountryInput } from "@/lib/countries/schema"
 import { readCountries, updateCountries } from "@/lib/countries/store"
@@ -30,6 +31,7 @@ export async function applyDetectedCountry(geoCode: string | null) {
 }
 
 export async function selectAdminCountry(code: string) {
+  await requireAdmin()
   const countries = await readCountries()
   const country = countries.find((item) => item.code === code.toUpperCase())
   if (!country) return
@@ -38,6 +40,7 @@ export async function selectAdminCountry(code: string) {
 }
 
 export async function addCountry(_state: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin()
   const parsed = readCountryInput(formData)
   if ("error" in parsed) return { ok: false, error: parsed.error }
   const countries = await readCountries()
@@ -55,6 +58,7 @@ export async function addCountry(_state: ActionState, formData: FormData): Promi
 }
 
 export async function updateCountry(_state: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin()
   const id = String(formData.get("id") ?? "")
   const parsed = readCountryInput(formData)
   if ("error" in parsed) return { ok: false, error: parsed.error }
@@ -72,6 +76,7 @@ export async function updateCountry(_state: ActionState, formData: FormData): Pr
 }
 
 export async function setCountryVisibility(formData: FormData) {
+  await requireAdmin()
   const id = String(formData.get("id") ?? "")
   const visible = formData.get("visible") === "true"
   await updateCountries((countries) =>

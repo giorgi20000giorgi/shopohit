@@ -4,6 +4,8 @@ import { useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { CountrySwitcher } from "@/components/country-switcher"
 import { Logo } from "@/components/logo"
+import { buttonVariants } from "@/components/ui/button"
+import { logoutAdmin } from "@/lib/admin/actions"
 import { selectAdminCountry } from "@/lib/countries/actions"
 import type { Country } from "@/lib/countries/types"
 
@@ -15,25 +17,32 @@ export function AdminHeader({ countries, activeCode }: { countries: Country[]; a
     <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Logo href="/admin" />
-        {activeCode && (
-          <CountrySwitcher
-            countries={countries}
-            activeCode={activeCode}
-            ariaLabel="სამუშაო ქვეყანა"
-            getLabel={(country) => country.name}
-            getHint={(country) =>
-              country.visible
-                ? `${country.currencySymbol} ${country.currencyCode}`
-                : `${country.currencySymbol} ${country.currencyCode} · დამალული`
-            }
-            onSelect={(code) => {
-              startTransition(async () => {
-                await selectAdminCountry(code)
-                router.refresh()
-              })
-            }}
-          />
-        )}
+        <div className="flex items-center gap-2">
+          {activeCode && (
+            <CountrySwitcher
+              countries={countries}
+              activeCode={activeCode}
+              ariaLabel="სამუშაო ქვეყანა"
+              getLabel={(country) => country.name}
+              getHint={(country) =>
+                country.visible
+                  ? `${country.currencySymbol} ${country.currencyCode}`
+                  : `${country.currencySymbol} ${country.currencyCode} · დამალული`
+              }
+              onSelect={(code) => {
+                startTransition(async () => {
+                  await selectAdminCountry(code)
+                  router.refresh()
+                })
+              }}
+            />
+          )}
+          <form action={logoutAdmin}>
+            <button type="submit" className={buttonVariants({ variant: "outline", className: "h-10 px-3" })}>
+              გასვლა
+            </button>
+          </form>
+        </div>
       </div>
     </header>
   )
