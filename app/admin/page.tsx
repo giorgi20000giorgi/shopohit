@@ -1,10 +1,11 @@
 import Link from "next/link"
-import { Globe, Package, Plus } from "lucide-react"
+import { Globe, Package, Plus, ScanLine } from "lucide-react"
 
 const cards = [
   { href: "/admin/products" as const, title: "პროდუქტები", icon: Package },
   { href: "/admin/products/new" as const, title: "პროდუქტის დამატება", icon: Plus },
   { href: "/admin/countries" as const, title: "ქვეყნების მართვა", icon: Globe },
+  { href: "/admin/scanners" as const, title: "მაღაზიების სკანერი", icon: ScanLine },
 ]
 
 export default function AdminPage() {
