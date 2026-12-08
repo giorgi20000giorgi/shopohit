@@ -2,6 +2,20 @@ import { createHash } from "node:crypto"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
 
+function applyMarkup(cost, compareCost) {
+  const profit = Math.max(10, cost * 0.15)
+  const priceUsd = Math.ceil((cost + profit + 0.3) / 0.955 - 1e-6)
+  const compareAtUsd =
+    compareCost !== null && compareCost > cost
+      ? Math.ceil((compareCost + Math.max(10, compareCost * 0.15) + 0.3) / 0.955 - 1e-6)
+      : null
+  return {
+    costUsd: Math.round(cost * 100) / 100,
+    priceUsd,
+    compareAtUsd: compareAtUsd !== null && compareAtUsd > priceUsd ? compareAtUsd : null,
+  }
+}
+
 const SOURCE_PREFIX = "famousfootwear:03591:"
 const ANGLES = ["pair", "right", "left", "top", "back", "bottom"]
 const productsPath = new URL("../data/products.json", import.meta.url)
@@ -320,8 +334,7 @@ async function buildProduct(token, group, skus) {
     brand: brandName(first.branddisplayname || first.brand).slice(0, 40),
     source: `${SOURCE_PREFIX}${group}`,
     store: "Famous Footwear — Price's Corner",
-    priceUsd: price,
-    compareAtUsd: Number.isFinite(original) && original > price ? original : null,
+    ...applyMarkup(price, Number.isFinite(original) && original > price ? original : null),
     weightKg: weightKg(name),
     delivery: "7d",
     descriptions: { ka: "", en: "" },

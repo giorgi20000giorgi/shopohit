@@ -8,6 +8,7 @@ export type EditorSeed = {
   name: string
   brand: string
   source: string
+  cost: number | null
   price: string
   compare: string
   weight: string
@@ -97,6 +98,7 @@ export function seedEditor(product: StoredProduct): EditorSeed {
     name: product.name,
     brand: product.brand,
     source: product.source,
+    cost: product.costUsd ?? null,
     price: String(product.priceUsd),
     compare: product.compareAtUsd === null ? "" : String(product.compareAtUsd),
     weight: String(product.weightKg),

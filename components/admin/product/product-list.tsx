@@ -4,6 +4,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { Pencil } from "lucide-react"
 import { useAdminCountry } from "@/components/admin/admin-country"
+import { formatUsd, netProfit } from "@/lib/products/markup"
 import { formatLocal, rateForCountry, usdToLocal } from "@/lib/products/money"
 import type { StoredProduct } from "@/lib/products/types"
 
@@ -46,6 +47,12 @@ export function ProductList({ products }: { products: StoredProduct[] }) {
                     </p>
                   </div>
                   <p className="text-sm font-semibold">{local === null ? "—" : formatLocal(local, symbol)}</p>
+                  {typeof product.costUsd === "number" ? (
+                    <p className="text-sm text-neutral-700">
+                      მაღაზიაში {formatUsd(product.costUsd, true)} · საიტზე {formatUsd(product.priceUsd, false)} · სუფთა მოგება{" "}
+                      {formatUsd(netProfit(product.priceUsd, product.costUsd), true)}
+                    </p>
+                  ) : null}
                   {product.store ? (
                     <p className="rounded-2xl bg-neutral-50 px-3 py-2 text-sm text-neutral-700">{product.store}</p>
                   ) : product.source ? (

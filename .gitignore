@@ -46,6 +46,7 @@ scripts/save-ff-cache.mjs
 scripts/debug-ff-group.mjs
 scripts/missing-urls.mjs
 scripts/strip-store-copy.mjs
+scripts/apply-markup.mjs
 
 # vercel
 .vercel

@@ -9,7 +9,7 @@
     "name": "Men's Flight Falcon Air Max Mid Sneaker",
     "brand": "Nike",
     "source": "famousfootwear:03591:1060627",
-    "priceUsd": 99.99,
+    "priceUsd": 121,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -339,7 +339,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 99.99
   },
   {
     "id": "p_ff03591_1043801",
@@ -351,8 +352,8 @@
     "name": "Men's Floorhand Soft Toe Waterproof Work Boot",
     "brand": "Wolverine",
     "source": "famousfootwear:03591:1043801",
-    "priceUsd": 104.99,
-    "compareAtUsd": 124.99,
+    "priceUsd": 127,
+    "compareAtUsd": 151,
     "weightKg": 1.4,
     "delivery": "7d",
     "descriptions": {},
@@ -494,7 +495,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 104.99
   },
   {
     "id": "p_ff03591_1000391",
@@ -506,7 +508,7 @@
     "name": "Chuck Taylor All Star Low Top Sneaker",
     "brand": "Converse",
     "source": "famousfootwear:03591:1000391",
-    "priceUsd": 59.99,
+    "priceUsd": 74,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -719,7 +721,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 59.99
   },
   {
     "id": "p_ff03591_1041788",
@@ -731,8 +734,8 @@
     "name": "Women's Classic Fuzz Lined Clog",
     "brand": "Crocs",
     "source": "famousfootwear:03591:1041788",
-    "priceUsd": 53.99,
-    "compareAtUsd": 59.99,
+    "priceUsd": 68,
+    "compareAtUsd": 74,
     "weightKg": 0.6,
     "delivery": "7d",
     "descriptions": {},
@@ -794,7 +797,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 53.99
   },
   {
     "id": "p_ff03591_1007963",
@@ -806,7 +810,7 @@
     "name": "Chuck Taylor All Star Hi Top Sneaker",
     "brand": "Converse",
     "source": "famousfootwear:03591:1007963",
-    "priceUsd": 64.99,
+    "priceUsd": 79,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -932,7 +936,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 64.99
   },
   {
     "id": "p_ff03591_1034847",
@@ -944,7 +949,7 @@
     "name": "Women's Chuck Taylor All Star Shoreline Low Top Sneaker",
     "brand": "Converse",
     "source": "famousfootwear:03591:1034847",
-    "priceUsd": 64.99,
+    "priceUsd": 79,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -1056,7 +1061,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 64.99
   },
   {
     "id": "p_ff03591_1047805",
@@ -1068,8 +1074,8 @@
     "name": "Men's Classic Fuzz Lined Clog",
     "brand": "Crocs",
     "source": "famousfootwear:03591:1047805",
-    "priceUsd": 44.99,
-    "compareAtUsd": 59.99,
+    "priceUsd": 58,
+    "compareAtUsd": 74,
     "weightKg": 0.6,
     "delivery": "7d",
     "descriptions": {},
@@ -1136,7 +1142,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 44.99
   },
   {
     "id": "p_ff03591_1053354",
@@ -1148,7 +1155,7 @@
     "name": "Kids' Classic Clog Little/Big Kid",
     "brand": "Crocs",
     "source": "famousfootwear:03591:1053354",
-    "priceUsd": 39.99,
+    "priceUsd": 53,
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
@@ -1216,7 +1223,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 39.99
   },
   {
     "id": "p_ff03591_1048411",
@@ -1228,7 +1236,7 @@
     "name": "Kids' Classic Clog Little Kid",
     "brand": "Crocs",
     "source": "famousfootwear:03591:1048411",
-    "priceUsd": 39.99,
+    "priceUsd": 53,
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
@@ -1296,7 +1304,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 39.99
   },
   {
     "id": "p_ff03591_1031311",
@@ -1308,8 +1317,8 @@
     "name": "Women's Asher Slip On Sneaker",
     "brand": "Vans",
     "source": "famousfootwear:03591:1031311",
-    "priceUsd": 48.99,
-    "compareAtUsd": 54.99,
+    "priceUsd": 63,
+    "compareAtUsd": 69,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -1614,7 +1623,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 48.99
   },
   {
     "id": "p_ff03591_1048709",
@@ -1626,7 +1636,7 @@
     "name": "Kids' Classic Clog Toddler",
     "brand": "Crocs",
     "source": "famousfootwear:03591:1048709",
-    "priceUsd": 34.99,
+    "priceUsd": 48,
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
@@ -1780,7 +1790,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 34.99
   },
   {
     "id": "p_ff03591_1017272",
@@ -1792,8 +1803,8 @@
     "name": "Women's Britt Trapper Slipper",
     "brand": "Minnetonka Moccasin",
     "source": "famousfootwear:03591:1017272",
-    "priceUsd": 34.99,
-    "compareAtUsd": 49.99,
+    "priceUsd": 48,
+    "compareAtUsd": 64,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -1946,7 +1957,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 34.99
   },
   {
     "id": "p_ff03591_5276574",
@@ -1958,7 +1970,7 @@
     "name": "Women's VL Court 3.0 Sneaker",
     "brand": "Adidas",
     "source": "famousfootwear:03591:5276574",
-    "priceUsd": 79.99,
+    "priceUsd": 97,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -2114,7 +2126,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 79.99
   },
   {
     "id": "p_ff03591_5285868",
@@ -2126,7 +2139,7 @@
     "name": "Men's Swift Run 1.0 Sneaker",
     "brand": "Adidas",
     "source": "famousfootwear:03591:5285868",
-    "priceUsd": 79.99,
+    "priceUsd": 97,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -2310,7 +2323,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 79.99
   },
   {
     "id": "p_ff03591_1056360",
@@ -2322,8 +2336,8 @@
     "name": "Kids' Lite Racer Adapt 7.0 Slip On Shoe Little/Big Kid",
     "brand": "Adidas",
     "source": "famousfootwear:03591:1056360",
-    "priceUsd": 55.98,
-    "compareAtUsd": 59.99,
+    "priceUsd": 70,
+    "compareAtUsd": 74,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -2539,7 +2553,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 55.98
   },
   {
     "id": "p_ff03591_1018793",
@@ -2551,8 +2566,8 @@
     "name": "Men's Air Max Torch 4 Running Shoe",
     "brand": "Nike",
     "source": "famousfootwear:03591:1018793",
-    "priceUsd": 59.99,
-    "compareAtUsd": 99.99,
+    "priceUsd": 74,
+    "compareAtUsd": 121,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -2717,7 +2732,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 59.99
   },
   {
     "id": "p_ff03591_1016311",
@@ -2729,8 +2745,8 @@
     "name": "Women's Air Max Torch 4 Running Shoe",
     "brand": "Nike",
     "source": "famousfootwear:03591:1016311",
-    "priceUsd": 59.99,
-    "compareAtUsd": 99.99,
+    "priceUsd": 74,
+    "compareAtUsd": 121,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -3041,7 +3057,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 59.99
   },
   {
     "id": "p_ff03591_1009302",
@@ -3053,7 +3070,7 @@
     "name": "Women's Arizona Footbed Sandal",
     "brand": "Birkenstock",
     "source": "famousfootwear:03591:1009302",
-    "priceUsd": 117.99,
+    "priceUsd": 143,
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
@@ -3207,7 +3224,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 117.99
   },
   {
     "id": "p_ff03591_1049846",
@@ -3219,7 +3237,7 @@
     "name": "Women's Chuck Taylor All Star Hi Lift Platform Sneaker",
     "brand": "Converse",
     "source": "famousfootwear:03591:1049846",
-    "priceUsd": 84.99,
+    "priceUsd": 103,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -3421,7 +3439,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 84.99
   },
   {
     "id": "p_ff03591_1015270",
@@ -3433,8 +3452,8 @@
     "name": "Bistro Slip Resistant Clog",
     "brand": "Crocs",
     "source": "famousfootwear:03591:1015270",
-    "priceUsd": 44.99,
-    "compareAtUsd": 49.99,
+    "priceUsd": 58,
+    "compareAtUsd": 64,
     "weightKg": 0.6,
     "delivery": "7d",
     "descriptions": {},
@@ -3506,7 +3525,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 44.99
   },
   {
     "id": "p_ff03591_1045205",
@@ -3518,7 +3538,7 @@
     "name": "Kids' Adilette Shower Slide Sandal Little/Big Kid",
     "brand": "Adidas",
     "source": "famousfootwear:03591:1045205",
-    "priceUsd": 21.99,
+    "priceUsd": 34,
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
@@ -3586,7 +3606,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 21.99
   },
   {
     "id": "p_ff03591_1048854",
@@ -3598,8 +3619,8 @@
     "name": "Women's Brooklyn Platform Sandal",
     "brand": "Crocs",
     "source": "famousfootwear:03591:1048854",
-    "priceUsd": 49.98,
-    "compareAtUsd": 54.99,
+    "priceUsd": 64,
+    "compareAtUsd": 69,
     "weightKg": 0.6,
     "delivery": "7d",
     "descriptions": {},
@@ -3699,7 +3720,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 49.98
   },
   {
     "id": "p_ff03591_5266458",
@@ -3711,8 +3733,8 @@
     "name": "Women's Time Off Sneaker",
     "brand": "Dr. Scholl'S",
     "source": "famousfootwear:03591:5266458",
-    "priceUsd": 37.99,
-    "compareAtUsd": 109.99,
+    "priceUsd": 51,
+    "compareAtUsd": 133,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -3968,7 +3990,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 37.99
   },
   {
     "id": "p_ff03591_1022097",
@@ -3980,8 +4003,8 @@
     "name": "Women's Loki Slipper",
     "brand": "Bearpaw",
     "source": "famousfootwear:03591:1022097",
-    "priceUsd": 46.99,
-    "compareAtUsd": 64.99,
+    "priceUsd": 60,
+    "compareAtUsd": 79,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -4182,7 +4205,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 46.99
   },
   {
     "id": "p_ff03591_1035518",
@@ -4194,8 +4218,8 @@
     "name": "Kids' Kawa Slide Sandal Little/Big Kid",
     "brand": "Nike",
     "source": "famousfootwear:03591:1035518",
-    "priceUsd": 25.98,
-    "compareAtUsd": 29.99,
+    "priceUsd": 38,
+    "compareAtUsd": 43,
     "weightKg": 0.6,
     "delivery": "7d",
     "descriptions": {},
@@ -4411,7 +4435,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 25.98
   },
   {
     "id": "p_ff03591_1034150",
@@ -4423,7 +4448,7 @@
     "name": "Women's Chuck Taylor All Star Madison Low Top Sneaker",
     "brand": "Converse",
     "source": "famousfootwear:03591:1034150",
-    "priceUsd": 64.99,
+    "priceUsd": 79,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -4626,7 +4651,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 64.99
   },
   {
     "id": "p_ff03591_1047957",
@@ -4638,8 +4664,8 @@
     "name": "Women's Court Vision Low Sneaker",
     "brand": "Nike",
     "source": "famousfootwear:03591:1047957",
-    "priceUsd": 74.99,
-    "compareAtUsd": 84.99,
+    "priceUsd": 91,
+    "compareAtUsd": 103,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -4726,7 +4752,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 74.99
   },
   {
     "id": "p_ff03591_5285865",
@@ -4738,8 +4765,8 @@
     "name": "Purechill Runner Slip On Shoe",
     "brand": "Adidas",
     "source": "famousfootwear:03591:5285865",
-    "priceUsd": 45.98,
-    "compareAtUsd": 74.99,
+    "priceUsd": 59,
+    "compareAtUsd": 91,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -4885,7 +4912,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 45.98
   },
   {
     "id": "p_ff03591_1060050",
@@ -4897,8 +4925,8 @@
     "name": "Women's Adrenaline GTS 25 Running Shoe",
     "brand": "Brooks",
     "source": "famousfootwear:03591:1060050",
-    "priceUsd": 109.99,
-    "compareAtUsd": 154.99,
+    "priceUsd": 133,
+    "compareAtUsd": 187,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -5058,7 +5086,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 109.99
   },
   {
     "id": "p_ff03591_5252749",
@@ -5070,8 +5099,8 @@
     "name": "Women's Flexy Flat",
     "brand": "Naturalizer",
     "source": "famousfootwear:03591:5252749",
-    "priceUsd": 59.99,
-    "compareAtUsd": 89.99,
+    "priceUsd": 74,
+    "compareAtUsd": 109,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -5477,7 +5506,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 59.99
   },
   {
     "id": "p_ff03591_1014730",
@@ -5489,8 +5519,8 @@
     "name": "Women's D'Lites Sneaker",
     "brand": "Skechers",
     "source": "famousfootwear:03591:1014730",
-    "priceUsd": 65.98,
-    "compareAtUsd": 72.99,
+    "priceUsd": 80,
+    "compareAtUsd": 89,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -5595,7 +5625,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 65.98
   },
   {
     "id": "p_ff03591_1022931",
@@ -5607,7 +5638,7 @@
     "name": "Men's Air Monarch IV Walking Shoe",
     "brand": "Nike",
     "source": "famousfootwear:03591:1022931",
-    "priceUsd": 84.99,
+    "priceUsd": 103,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -5861,7 +5892,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 84.99
   },
   {
     "id": "p_ff03591_5258777",
@@ -5873,7 +5905,7 @@
     "name": "Men's 608 V5 Wide Walking Shoe",
     "brand": "New Balance",
     "source": "famousfootwear:03591:5258777",
-    "priceUsd": 79.99,
+    "priceUsd": 97,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -6004,7 +6036,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 79.99
   },
   {
     "id": "p_ff03591_1054754",
@@ -6016,7 +6049,7 @@
     "name": "Kids' Court Borough Recraft Low Top Sneaker Big Kid",
     "brand": "Nike",
     "source": "famousfootwear:03591:1054754",
-    "priceUsd": 69.99,
+    "priceUsd": 85,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -6132,7 +6165,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 69.99
   },
   {
     "id": "p_ff03591_5285326",
@@ -6144,7 +6178,7 @@
     "name": "Samba Indoor Soccer Shoe",
     "brand": "Adidas",
     "source": "famousfootwear:03591:5285326",
-    "priceUsd": 94.99,
+    "priceUsd": 115,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -6325,7 +6359,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 94.99
   },
   {
     "id": "p_ff03591_5282454",
@@ -6337,7 +6372,7 @@
     "name": "Women's VL Court Bold Platform Sneaker",
     "brand": "Adidas",
     "source": "famousfootwear:03591:5282454",
-    "priceUsd": 79.99,
+    "priceUsd": 97,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -6539,7 +6574,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 79.99
   },
   {
     "id": "p_ff03591_1049115",
@@ -6551,7 +6587,7 @@
     "name": "Men's Court Vision Low Sneaker",
     "brand": "Nike",
     "source": "famousfootwear:03591:1049115",
-    "priceUsd": 84.99,
+    "priceUsd": 103,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -6810,7 +6846,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 84.99
   },
   {
     "id": "p_ff03591_1004935",
@@ -6822,7 +6859,7 @@
     "name": "Kids' Chuck Taylor All Star Low Top Sneaker Little Kid",
     "brand": "Converse",
     "source": "famousfootwear:03591:1004935",
-    "priceUsd": 34.99,
+    "priceUsd": 48,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -6994,7 +7031,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 34.99
   },
   {
     "id": "p_ff03591_5282453",
@@ -7006,7 +7044,7 @@
     "name": "Women's Run 70s 2.0 Retro Sneaker",
     "brand": "Adidas",
     "source": "famousfootwear:03591:5282453",
-    "priceUsd": 69.99,
+    "priceUsd": 85,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -7127,7 +7165,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 69.99
   },
   {
     "id": "p_ff03591_1034107",
@@ -7139,8 +7178,8 @@
     "name": "Men's Chuck Taylor All Star High Street High Top Sneaker",
     "brand": "Converse",
     "source": "famousfootwear:03591:1034107",
-    "priceUsd": 66.99,
-    "compareAtUsd": 74.99,
+    "priceUsd": 81,
+    "compareAtUsd": 91,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -7388,7 +7427,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 66.99
   },
   {
     "id": "p_ff03591_1057496",
@@ -7400,7 +7440,7 @@
     "name": "Adilette Lumia Slide Sandal",
     "brand": "Adidas",
     "source": "famousfootwear:03591:1057496",
-    "priceUsd": 39.99,
+    "priceUsd": 53,
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
@@ -7491,7 +7531,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 39.99
   },
   {
     "id": "p_ff03591_1042421",
@@ -7503,7 +7544,7 @@
     "name": "Women's Essentials Arizona Footbed Sandal",
     "brand": "Birkenstock",
     "source": "famousfootwear:03591:1042421",
-    "priceUsd": 49.99,
+    "priceUsd": 64,
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
@@ -7684,7 +7725,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 49.99
   },
   {
     "id": "p_ff03591_5271739",
@@ -7696,8 +7738,8 @@
     "name": "Women's Devotion X Walking Sneaker",
     "brand": "Rykä",
     "source": "famousfootwear:03591:5271739",
-    "priceUsd": 79.99,
-    "compareAtUsd": 119.99,
+    "priceUsd": 97,
+    "compareAtUsd": 145,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -8123,7 +8165,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 79.99
   },
   {
     "id": "p_ff03591_1054755",
@@ -8135,7 +8178,7 @@
     "name": "Kids' Court Borough Recraft Low Top Sneaker Little Kid",
     "brand": "Nike",
     "source": "famousfootwear:03591:1054755",
-    "priceUsd": 59.99,
+    "priceUsd": 74,
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
@@ -8203,7 +8246,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 59.99
   },
   {
     "id": "p_ff03591_1019948",
@@ -8215,8 +8259,8 @@
     "name": "Women's Atwood Low Top Sneaker",
     "brand": "Vans",
     "source": "famousfootwear:03591:1019948",
-    "priceUsd": 49.98,
-    "compareAtUsd": 59.99,
+    "priceUsd": 64,
+    "compareAtUsd": 74,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -8273,7 +8317,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 49.98
   },
   {
     "id": "p_ff03591_1059091",
@@ -8285,8 +8330,8 @@
     "name": "Spiritain Retro Running Shoe",
     "brand": "Adidas",
     "source": "famousfootwear:03591:1059091",
-    "priceUsd": 55.98,
-    "compareAtUsd": 89.99,
+    "priceUsd": 70,
+    "compareAtUsd": 109,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -8572,7 +8617,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 55.98
   },
   {
     "id": "p_ff03591_1048213",
@@ -8584,8 +8630,8 @@
     "name": "Women's Air Max Excee Sneaker",
     "brand": "Nike",
     "source": "famousfootwear:03591:1048213",
-    "priceUsd": 75.98,
-    "compareAtUsd": 99.99,
+    "priceUsd": 92,
+    "compareAtUsd": 121,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -8811,7 +8857,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 75.98
   },
   {
     "id": "p_ff03591_5282509",
@@ -8823,8 +8870,8 @@
     "name": "Women's Elle Short Water Resistant Winter Boot",
     "brand": "Bearpaw",
     "source": "famousfootwear:03591:5282509",
-    "priceUsd": 74.99,
-    "compareAtUsd": 89.99,
+    "priceUsd": 91,
+    "compareAtUsd": 109,
     "weightKg": 1.4,
     "delivery": "7d",
     "descriptions": {},
@@ -8972,7 +9019,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 74.99
   },
   {
     "id": "p_ff03591_1059142",
@@ -8984,8 +9032,8 @@
     "name": "Men's Ghost 17 Medium/Wide Running Shoe",
     "brand": "Brooks",
     "source": "famousfootwear:03591:1059142",
-    "priceUsd": 129.98,
-    "compareAtUsd": 149.99,
+    "priceUsd": 157,
+    "compareAtUsd": 181,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -9108,7 +9156,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 129.98
   },
   {
     "id": "p_ff03591_1052245",
@@ -9120,7 +9169,7 @@
     "name": "Classic All Terrain Clog",
     "brand": "Crocs",
     "source": "famousfootwear:03591:1052245",
-    "priceUsd": 54.99,
+    "priceUsd": 69,
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
@@ -9221,7 +9270,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 54.99
   },
   {
     "id": "p_ff03591_5276546",
@@ -9233,7 +9283,7 @@
     "name": "Classic Clog",
     "brand": "Crocs",
     "source": "famousfootwear:03591:5276546",
-    "priceUsd": 49.99,
+    "priceUsd": 64,
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
@@ -9484,7 +9534,8 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 49.99
   },
   {
     "id": "p_ff03591_1057611",
@@ -9496,8 +9547,8 @@
     "name": "Women's V5 RNR Sneaker",
     "brand": "Nike",
     "source": "famousfootwear:03591:1057611",
-    "priceUsd": 84.99,
-    "compareAtUsd": 94.99,
+    "priceUsd": 103,
+    "compareAtUsd": 115,
     "weightKg": 0.9,
     "delivery": "7d",
     "descriptions": {},
@@ -9817,6 +9868,7 @@
     ],
     "tech": null,
     "options": [],
-    "store": "Famous Footwear — Price's Corner"
+    "store": "Famous Footwear — Price's Corner",
+    "costUsd": 84.99
   }
 ]

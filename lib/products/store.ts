@@ -31,6 +31,7 @@ function parseStored(value: unknown): StoredProduct | null {
     store:
       internalStoreName(typeof value.source === "string" ? value.source : "") ||
       (typeof value.store === "string" ? value.store : ""),
+    costUsd: typeof value.costUsd === "number" && value.costUsd > 0 ? value.costUsd : undefined,
     priceUsd: value.priceUsd,
     compareAtUsd: typeof value.compareAtUsd === "number" ? value.compareAtUsd : null,
     weightKg: value.weightKg,
@@ -91,7 +92,14 @@ export function upsertProduct(product: StoredProduct) {
     const index = current.findIndex((item) => item.id === product.id)
     const next = current.slice()
     if (index < 0) next.push(product)
-    else next[index] = { ...product, createdAt: current[index].createdAt, store: product.store || current[index].store }
+    else {
+      next[index] = {
+        ...product,
+        createdAt: current[index].createdAt,
+        store: product.store || current[index].store,
+        costUsd: product.costUsd ?? current[index].costUsd,
+      }
+    }
     await writeProducts(next)
   })
   writeQueue = run.then(
@@ -107,7 +115,12 @@ export function replaceProduct(product: StoredProduct) {
     const index = current.findIndex((item) => item.id === product.id)
     if (index < 0) throw new Error("missing product")
     const next = current.slice()
-    next[index] = { ...product, createdAt: current[index].createdAt, store: product.store || current[index].store }
+    next[index] = {
+      ...product,
+      createdAt: current[index].createdAt,
+      store: product.store || current[index].store,
+      costUsd: product.costUsd ?? current[index].costUsd,
+    }
     await writeProducts(next)
   })
   writeQueue = run.then(

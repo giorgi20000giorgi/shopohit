@@ -3,6 +3,7 @@ import { access, mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { revalidatePath } from "next/cache"
 import { readStoredProducts, replaceProduct, upsertProduct } from "@/lib/products/store"
+import { sellingPrice } from "@/lib/products/markup"
 import { internalStoreName } from "@/lib/products/stores"
 import type { StoredProduct } from "@/lib/products/types"
 
@@ -130,8 +131,11 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
   if (value.kind !== "shoes" || value.categorySlug !== "shoes" || value.delivery !== "7d") return null
   if (typeof value.name !== "string" || value.name.length < 2 || value.name.length > 120) return null
   if (typeof value.brand !== "string" || value.brand.length < 1 || value.brand.length > 40) return null
-  if (typeof value.priceUsd !== "number" || value.priceUsd <= 0 || value.priceUsd > 2000) return null
-  if (value.compareAtUsd !== null && (typeof value.compareAtUsd !== "number" || value.compareAtUsd <= value.priceUsd)) return null
+  const costUsd = typeof value.costUsd === "number" && value.costUsd > 0 && value.costUsd <= 2000 ? value.costUsd : null
+  const priceUsd = costUsd === null ? value.priceUsd : sellingPrice(costUsd)
+  const compareAtUsd = value.compareAtUsd
+  if (typeof priceUsd !== "number" || priceUsd <= 0 || priceUsd > 5000) return null
+  if (compareAtUsd !== null && (typeof compareAtUsd !== "number" || compareAtUsd <= priceUsd)) return null
   if (typeof value.weightKg !== "number" || value.weightKg <= 0 || value.weightKg > 5) return null
   const subcategory = value.subcategorySlug
   if (subcategory !== "mens" && subcategory !== "womens" && subcategory !== "kids" && subcategory !== "unisex") return null
@@ -186,8 +190,9 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
     brand: value.brand,
     source,
     store: internalStoreName(source),
-    priceUsd: value.priceUsd,
-    compareAtUsd: typeof value.compareAtUsd === "number" ? value.compareAtUsd : null,
+    costUsd: costUsd ?? undefined,
+    priceUsd,
+    compareAtUsd: typeof compareAtUsd === "number" ? compareAtUsd : null,
     weightKg: value.weightKg,
     delivery: "7d",
     descriptions: { ka: customerText(ka), en: customerText(en) },

@@ -110,6 +110,7 @@ export async function saveProduct(formData: FormData): Promise<SaveResult> {
     }
     const stored = toStoredProduct(id, payload, images)
     stored.store = existing?.store || internalStoreName(stored.source)
+    stored.costUsd = existing?.costUsd
     if (existing) {
       await replaceProduct(stored)
       const used = new Set([...images.values()].map((item) => path.basename(item)))

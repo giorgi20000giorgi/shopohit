@@ -5,6 +5,7 @@ import { Truck } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Card, Field, controlClass } from "@/components/admin/product/ui"
 import { formatLocal, parseAmount, rateForCountry, usdToLocal } from "@/lib/products/money"
+import { formatUsd, netProfit } from "@/lib/products/markup"
 import { internalStoreName } from "@/lib/products/stores"
 import type { Country } from "@/lib/countries/types"
 import { cn } from "cn"
@@ -15,6 +16,7 @@ export function BasicsStep({
   name,
   brand,
   source,
+  cost,
   price,
   compare,
   weight,
@@ -34,6 +36,7 @@ export function BasicsStep({
   name: string
   brand: string
   source: string
+  cost: number | null
   price: string
   compare: string
   weight: string
@@ -85,8 +88,14 @@ export function BasicsStep({
             />
           </Field>
         )}
+        {cost !== null ? (
+          <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-700">
+            მაღაზიაში {formatUsd(cost, true)}
+            {usd !== null && usd > 0 ? ` · საიტზე ${formatUsd(usd, false)} · სუფთა მოგება ${formatUsd(netProfit(usd, cost), true)}` : ""}
+          </p>
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="ფასი ($ USD)">
+          <Field label="საიტის ფასი ($)">
             <Input
               value={price}
               onChange={(event) => onPrice(event.target.value)}
