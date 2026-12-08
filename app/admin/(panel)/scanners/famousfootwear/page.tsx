@@ -1,5 +1,8 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
+import { headers } from "next/headers"
 import { AdminBack } from "@/components/admin/admin-back"
+import { FamousScanPanel } from "@/components/admin/famous-scan-panel"
 
 export const metadata: Metadata = {
   title: "famousfootwear.com",
@@ -12,19 +15,27 @@ export default function FamousFootwearScannerPage() {
         <AdminBack href="/admin/scanners" />
         <h1 className="mt-4 text-2xl font-semibold tracking-tight">famousfootwear.com</h1>
         <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-500">
-          In-Store Pickup მხოლოდ Price's Corner-ის ფილიალიდან (Wilmington, DE 19808). სატესტო ლიმიტი 2
-          პროდუქტია.
+          Price's Corner, Wilmington. შემოწმება ამ კომპიუტერიდან ხდება.
         </p>
       </div>
       <div className="rounded-3xl border border-neutral-200 bg-white p-6">
-        <p className="text-sm font-medium">სკანერი ლოკალურ კომპიუტერზე ეშვება</p>
+        <p className="text-sm font-medium">მარაგი და ახალი მოდელები</p>
         <p className="mt-2 text-sm leading-6 text-neutral-500">
-          DigitalOcean-ის სერვერი მაღაზიას არ ეკითხება. ამ კომპიუტერზე გაუშვი სკანერი, ის Price's
-          Corner-ის მარაგს აქედან ამოწმებს და მერე მხოლოდ შედეგს ტვირთავს საიტზე. ზომა ან ფერი, რომელიც
-          მაღაზიაში აღარ დევს, მარაგში 0 ხდება და ვიტრინაზე გადაიხაზება.
+          განახლება გადაიხაზავს იმ ზომებს, რომლებიც მაღაზიაში აღარ დევს. დამატება წამოიღებს ყველაზე
+          მოთხოვნად მოდელებს, რომლებიც ამ ფილიალშია და საიტზე ჯერ არ არის.
         </p>
-        <p className="mt-4 rounded-xl bg-neutral-100 px-3 py-2 font-mono text-sm">npm run scan:famousfootwear</p>
+        <Suspense fallback={null}>
+          <LocalScan />
+        </Suspense>
       </div>
     </div>
   )
+}
+
+async function LocalScan() {
+  const host = (await headers()).get("host") ?? ""
+  const name = host.split(":")[0]?.toLowerCase() ?? ""
+  if (process.env.NODE_ENV === "production") return null
+  if (name !== "localhost" && name !== "127.0.0.1" && name !== "[::1]") return null
+  return <FamousScanPanel />
 }

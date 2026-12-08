@@ -81,6 +81,22 @@ export function appendProduct(product: StoredProduct) {
   return run
 }
 
+export function upsertProduct(product: StoredProduct) {
+  const run = writeQueue.then(async () => {
+    const current = await readStoredProducts()
+    const index = current.findIndex((item) => item.id === product.id)
+    const next = current.slice()
+    if (index < 0) next.push(product)
+    else next[index] = { ...product, createdAt: current[index].createdAt }
+    await writeProducts(next)
+  })
+  writeQueue = run.then(
+    () => undefined,
+    () => undefined,
+  )
+  return run
+}
+
 export function replaceProduct(product: StoredProduct) {
   const run = writeQueue.then(async () => {
     const current = await readStoredProducts()

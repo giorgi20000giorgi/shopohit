@@ -32,6 +32,19 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+data/scan-progress.json
+data/ff-plan.json
+data/ff-urls.json
+data/ff-cache/
+data/ff-slice.json
+data/ff-batch.json
+data/ff-pump.js
+data/ff-missing.json
+scripts/make-pump.mjs
+scripts/save-cdp-batch.mjs
+scripts/save-ff-cache.mjs
+scripts/debug-ff-group.mjs
+scripts/missing-urls.mjs
 
 # vercel
 .vercel

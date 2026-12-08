@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "scan:famousfootwear": "node scripts/scan-famousfootwear.mjs"
+    "scan:famousfootwear": "node scripts/famousfootwear-job.mjs update"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
