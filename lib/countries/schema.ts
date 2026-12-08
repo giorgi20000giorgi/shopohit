@@ -38,6 +38,15 @@ export function readCountryInput(formData: FormData): { data: CountryInput } | {
   }
 }
 
+export function readForwarderInput(formData: FormData): { name: string; address: string } | { error: string } {
+  const name = text(formData, "name")
+  const address = text(formData, "address").replace(/\r\n/g, "\n")
+  if (!name || !address) return { error: "შეავსე სახელი და მისამართი." }
+  if (name.length > 80) return { error: "სახელი ძალიან გრძელია." }
+  if (address.length > 500) return { error: "მისამართი ძალიან გრძელია." }
+  return { name, address }
+}
+
 export function duplicateCountryError(
   countries: { id: string; code: string; languageCode: string }[],
   input: CountryInput,

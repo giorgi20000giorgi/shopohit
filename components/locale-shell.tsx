@@ -34,7 +34,7 @@ async function LocaleShellInner({ children }: { children: ReactNode }) {
     <I18nProvider
       locale={storeLocale(context.country.languageCode)}
       countryCode={context.country.code}
-      countries={context.visible}
+      countries={context.visible.map((country) => ({ ...country, forwarders: [] }))}
       added={added}
     >
       <StoreFrame needsDetect={context.needsDetect} persistCode={context.needsPersist ? context.country.code : null}>

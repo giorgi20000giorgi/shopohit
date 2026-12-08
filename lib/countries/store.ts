@@ -1,10 +1,26 @@
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { createDefaultCountries } from "@/lib/countries/defaults"
-import type { Country } from "@/lib/countries/types"
+import type { Country, Forwarder } from "@/lib/countries/types"
 
 const directory = path.join(process.cwd(), "data")
 const file = path.join(directory, "countries.json")
+
+function parseForwarders(value: unknown): Forwarder[] {
+  if (!Array.isArray(value)) return []
+  const forwarders: Forwarder[] = []
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue
+    const row = item as Partial<Forwarder>
+    if (typeof row.id !== "string" || typeof row.name !== "string" || typeof row.address !== "string") continue
+    const name = row.name.trim()
+    const address = row.address.trim()
+    if (!name || !address || name.length > 80 || address.length > 500) continue
+    if (forwarders.some((entry) => entry.id === row.id)) continue
+    forwarders.push({ id: row.id, name, address })
+  }
+  return forwarders
+}
 
 function parseStoredCountry(value: unknown): Country | null {
   if (!value || typeof value !== "object") return null
@@ -33,6 +49,7 @@ function parseStoredCountry(value: unknown): Country | null {
     currencyCode: country.currencyCode.toUpperCase(),
     currencySymbol: country.currencySymbol,
     usdRate: country.usdRate,
+    forwarders: parseForwarders(country.forwarders),
   }
 }
 

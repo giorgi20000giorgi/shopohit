@@ -10,6 +10,7 @@ export const FALLBACK_COUNTRY: Country = {
   currencyCode: "USD",
   currencySymbol: "$",
   usdRate: 1,
+  forwarders: [],
 }
 
 export function createDefaultCountries(): Country[] {
@@ -24,6 +25,7 @@ export function createDefaultCountries(): Country[] {
       currencyCode: "GEL",
       currencySymbol: "₾",
       usdRate: 2.75,
+      forwarders: [],
     },
     {
       id: "ua",
@@ -35,6 +37,7 @@ export function createDefaultCountries(): Country[] {
       currencyCode: "UAH",
       currencySymbol: "₴",
       usdRate: 41.5,
+      forwarders: [],
     },
     {
       id: "us",
@@ -46,6 +49,7 @@ export function createDefaultCountries(): Country[] {
       currencyCode: "USD",
       currencySymbol: "$",
       usdRate: 1,
+      forwarders: [],
     },
   ]
 }

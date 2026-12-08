@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useFormStatus } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { addCountry, setCountryVisibility, updateCountry } from "@/lib/countries/actions"
+import { addCountry, addForwarder, deleteForwarder, setCountryVisibility, updateCountry, updateForwarder } from "@/lib/countries/actions"
 import { initialActionState, type Country } from "@/lib/countries/types"
 import { cn } from "cn"
 
@@ -94,7 +94,121 @@ function CountryCard({ country }: { country: Country }) {
           </Button>
         </div>
       </form>
+      <Forwarders countryId={country.id} forwarders={country.forwarders} />
     </article>
+  )
+}
+
+function Forwarders({ countryId, forwarders }: { countryId: string; forwarders: Country["forwarders"] }) {
+  return (
+    <div className="mt-6 border-t border-neutral-200 pt-5">
+      <h3 className="text-sm font-semibold">გადამზიდი კომპანიები</h3>
+      <p className="mt-1 text-sm leading-6 text-neutral-500">
+        Checkout-ზე კლიენტი ამ სიიდან აირჩევს კომპანიას და ჩაწერს მხოლოდ ოთახის ნომერს. საწყობის მისამართი აქ
+        ჩაწერილი დარჩება. ინგლისურ ქვეყანაზე სიაში ყველა ქვეყნის კომპანია ერთად გამოჩნდება.
+      </p>
+      {forwarders.length > 0 ? (
+        <ul className="mt-4 grid gap-3">
+          {forwarders.map((forwarder) => (
+            <li key={forwarder.id}>
+              <ForwarderCard countryId={countryId} forwarder={forwarder} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-neutral-500">ჯერ კომპანია არ არის.</p>
+      )}
+      <AddForwarderForm countryId={countryId} />
+    </div>
+  )
+}
+
+function AddForwarderForm({ countryId }: { countryId: string }) {
+  const router = useRouter()
+  const [state, action, pending] = useActionState(addForwarder, initialActionState)
+  const [formKey, setFormKey] = useState(0)
+  const handled = useRef(state)
+
+  useEffect(() => {
+    if (!state.ok || handled.current === state) return
+    handled.current = state
+    setFormKey((key) => key + 1)
+    router.refresh()
+  }, [state, router])
+
+  return (
+    <form key={formKey} action={action} className="mt-4 grid gap-3">
+      <input type="hidden" name="countryId" value={countryId} />
+      <ForwarderFields />
+      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
+      <div>
+        <Button type="submit" disabled={pending} className="h-10 px-4">
+          {pending ? "ემატება..." : "კომპანიის დამატება"}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+function ForwarderCard({ countryId, forwarder }: { countryId: string; forwarder: Country["forwarders"][number] }) {
+  const router = useRouter()
+  const [state, action, pending] = useActionState(updateForwarder, initialActionState)
+  const handled = useRef(state)
+
+  useEffect(() => {
+    if (!state.ok || handled.current === state) return
+    handled.current = state
+    router.refresh()
+  }, [state, router])
+
+  return (
+    <div className="rounded-2xl border border-neutral-200 p-3">
+      <form action={action} className="grid gap-3">
+        <input type="hidden" name="countryId" value={countryId} />
+        <input type="hidden" name="forwarderId" value={forwarder.id} />
+        <ForwarderFields forwarder={forwarder} />
+        {state.error && <p className="text-sm text-red-600">{state.error}</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending} className="h-10 px-4">
+            {pending ? "ინახება..." : "შენახვა"}
+          </Button>
+        </div>
+      </form>
+      <form action={deleteForwarder} className="mt-2">
+        <input type="hidden" name="countryId" value={countryId} />
+        <input type="hidden" name="forwarderId" value={forwarder.id} />
+        <DeleteForwarderButton />
+      </form>
+    </div>
+  )
+}
+
+function DeleteForwarderButton() {
+  const { pending } = useFormStatus()
+  return (
+    <button type="submit" disabled={pending} className="h-10 px-1 text-sm text-red-600 hover:underline disabled:opacity-50">
+      {pending ? "იშლება..." : "წაშლა"}
+    </button>
+  )
+}
+
+function ForwarderFields({ forwarder }: { forwarder?: Country["forwarders"][number] }) {
+  return (
+    <>
+      <Field label="კომპანიის სახელი" name="name" defaultValue={forwarder?.name} placeholder="Inex" required maxLength={80} />
+      <label className="grid gap-1.5 text-sm">
+        <span className="font-medium text-neutral-700">დელავერის საწყობის მისამართი</span>
+        <textarea
+          name="address"
+          required
+          rows={3}
+          maxLength={500}
+          defaultValue={forwarder?.address}
+          placeholder={"123 Warehouse Ave\nNew Castle, DE 19720"}
+          className="w-full resize-y rounded-lg border border-input bg-white px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        />
+      </label>
+    </>
   )
 }
 

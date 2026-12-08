@@ -2,6 +2,12 @@ export const PUBLIC_COUNTRY_COOKIE = "shopohit-country"
 export const PUBLIC_LANG_COOKIE = "shopohit-lang"
 export const ADMIN_COUNTRY_COOKIE = "shopohit-admin-country"
 
+export type Forwarder = {
+  id: string
+  name: string
+  address: string
+}
+
 export type Country = {
   id: string
   name: string
@@ -13,9 +19,16 @@ export type Country = {
   currencySymbol: string
   /** Units of this currency in 1 USD. USD itself is 1. */
   usdRate: number
+  forwarders: Forwarder[]
 }
 
-export type CountryInput = Omit<Country, "id" | "visible">
+export type CountryInput = Omit<Country, "id" | "visible" | "forwarders">
+
+/** What checkout will store. The warehouse address stays the saved forwarder address. */
+export type ForwarderRoom = {
+  forwarderId: string
+  roomId: string
+}
 
 export type ActionState = {
   ok: boolean

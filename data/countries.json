@@ -8,7 +8,8 @@
     "visible": true,
     "currencyCode": "GEL",
     "currencySymbol": "₾",
-    "usdRate": 2.7
+    "usdRate": 2.7,
+    "forwarders": []
   },
   {
     "id": "ua",
@@ -19,7 +20,8 @@
     "visible": true,
     "currencyCode": "UAH",
     "currencySymbol": "₴",
-    "usdRate": 41.5
+    "usdRate": 41.5,
+    "forwarders": []
   },
   {
     "id": "us",
@@ -30,6 +32,7 @@
     "visible": true,
     "currencyCode": "USD",
     "currencySymbol": "$",
-    "usdRate": 1
+    "usdRate": 1,
+    "forwarders": []
   }
 ]
