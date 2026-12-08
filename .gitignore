@@ -33,6 +33,7 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 data/scan-progress.json
+data/sgh-progress.json
 data/ff-plan.json
 data/ff-urls.json
 data/ff-cache/

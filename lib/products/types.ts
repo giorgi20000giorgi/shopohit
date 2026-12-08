@@ -102,6 +102,8 @@ export type StoredProduct = {
   brand: string
   source: string
   store?: string
+  /** Admin-only link to the original product page. Never sent to the storefront. */
+  sourceUrl?: string
   costUsd?: number
   priceUsd: number
   compareAtUsd: number | null

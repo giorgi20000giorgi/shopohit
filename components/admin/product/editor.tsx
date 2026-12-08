@@ -347,6 +347,7 @@ export function ProductEditor({
             name={name}
             brand={brand}
             source={source}
+            sourceUrl={product?.sourceUrl}
             cost={initial?.cost ?? null}
             price={price}
             compare={compare}

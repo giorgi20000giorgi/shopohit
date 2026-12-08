@@ -11,6 +11,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
+function readSourceUrl(value: unknown) {
+  if (typeof value !== "string") return undefined
+  if (!/^https:\/\/www\.sunglasshut\.com\/us\/[A-Za-z0-9][A-Za-z0-9/_.-]{0,180}$/.test(value)) return undefined
+  return value
+}
+
 function parseStored(value: unknown): StoredProduct | null {
   if (!isRecord(value)) return null
   if (typeof value.id !== "string" || typeof value.name !== "string" || typeof value.brand !== "string") return null
@@ -28,6 +34,7 @@ function parseStored(value: unknown): StoredProduct | null {
     name: value.name,
     brand: value.brand,
     source: typeof value.source === "string" ? value.source : "",
+    sourceUrl: readSourceUrl(value.sourceUrl),
     store:
       internalStoreName(typeof value.source === "string" ? value.source : "") ||
       (typeof value.store === "string" ? value.store : ""),
@@ -97,6 +104,7 @@ export function upsertProduct(product: StoredProduct) {
         ...product,
         createdAt: current[index].createdAt,
         store: product.store || current[index].store,
+        sourceUrl: product.sourceUrl || current[index].sourceUrl,
         costUsd: product.costUsd ?? current[index].costUsd,
       }
     }
@@ -119,6 +127,7 @@ export function replaceProduct(product: StoredProduct) {
       ...product,
       createdAt: current[index].createdAt,
       store: product.store || current[index].store,
+      sourceUrl: product.sourceUrl || current[index].sourceUrl,
       costUsd: product.costUsd ?? current[index].costUsd,
     }
     await writeProducts(next)

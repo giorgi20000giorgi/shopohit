@@ -1,4 +1,4 @@
-export type VariantKind = "shoes" | "kids-shoes" | "apparel" | "kids-apparel" | "tech" | "simple"
+export type VariantKind = "shoes" | "kids-shoes" | "apparel" | "kids-apparel" | "sunglasses" | "tech" | "simple"
 
 const US_SHOE_SIZES = ["6", "6.5", "7", "7.5", "8", "8.5", "9", "9.5", "10", "10.5", "11", "11.5", "12"]
 const KIDS_SHOE_SIZES = ["4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "1Y", "2Y", "3Y", "4Y", "5Y", "6Y"]
@@ -21,12 +21,13 @@ export function resolveKind(categorySlug: string, subcategorySlug: string): Vari
   if (categorySlug === "kids" && subcategorySlug === "shoes") return "kids-shoes"
   if (categorySlug === "clothing") return "apparel"
   if (categorySlug === "kids" && subcategorySlug === "clothing") return "kids-apparel"
+  if (subcategorySlug === "sunglasses") return "sunglasses"
   if (categorySlug === "tech") return "tech"
   return "simple"
 }
 
 export function isSized(kind: VariantKind) {
-  return kind === "shoes" || kind === "kids-shoes" || kind === "apparel" || kind === "kids-apparel"
+  return kind === "shoes" || kind === "kids-shoes" || kind === "apparel" || kind === "kids-apparel" || kind === "sunglasses"
 }
 
 export function sizePreset(kind: VariantKind) {

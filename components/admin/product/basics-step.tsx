@@ -16,6 +16,7 @@ export function BasicsStep({
   name,
   brand,
   source,
+  sourceUrl,
   cost,
   price,
   compare,
@@ -36,6 +37,7 @@ export function BasicsStep({
   name: string
   brand: string
   source: string
+  sourceUrl?: string
   cost: number | null
   price: string
   compare: string
@@ -75,6 +77,11 @@ export function BasicsStep({
         {store ? (
           <Field label="მაღაზია" hint="მხოლოდ ადმინში ჩანს.">
             <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm">{store}</p>
+            {sourceUrl ? (
+              <a href={sourceUrl} target="_blank" rel="noreferrer" className="text-sm font-medium underline">
+                ორიგინალი
+              </a>
+            ) : null}
           </Field>
         ) : (
           <Field label="შესყიდვის კომენტარი" hint="საიდან ყიდულობ. ჩანს ადმინის პროდუქტის ბარათზე.">

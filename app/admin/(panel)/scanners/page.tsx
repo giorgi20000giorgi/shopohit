@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Store } from "lucide-react"
+import { Glasses, Store } from "lucide-react"
 import { AdminBack } from "@/components/admin/admin-back"
 
 export const metadata: Metadata = {
@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 
 const scanners = [
   { href: "/admin/scanners/famousfootwear" as const, title: "famousfootwear.com", icon: Store },
+  { href: "/admin/scanners/sunglasshut" as const, title: "sunglasshut.com", icon: Glasses },
 ]
 
 export default function ScannersPage() {

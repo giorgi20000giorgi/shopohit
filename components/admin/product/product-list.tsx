@@ -54,7 +54,17 @@ export function ProductList({ products }: { products: StoredProduct[] }) {
                     </p>
                   ) : null}
                   {product.store ? (
-                    <p className="rounded-2xl bg-neutral-50 px-3 py-2 text-sm text-neutral-700">{product.store}</p>
+                    <p className="rounded-2xl bg-neutral-50 px-3 py-2 text-sm text-neutral-700">
+                      {product.store}
+                      {product.sourceUrl ? (
+                        <>
+                          {" · "}
+                          <a href={product.sourceUrl} target="_blank" rel="noreferrer" className="font-medium underline">
+                            ორიგინალი
+                          </a>
+                        </>
+                      ) : null}
+                    </p>
                   ) : product.source ? (
                     <p className="rounded-2xl bg-neutral-50 px-3 py-2 text-sm text-neutral-700">{product.source}</p>
                   ) : null}

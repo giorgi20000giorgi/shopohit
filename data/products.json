@@ -9870,5 +9870,160 @@
     "options": [],
     "store": "Famous Footwear — Price's Corner",
     "costUsd": 84.99
+  },
+  {
+    "id": "p_sgh6097_eae2bcfaf306",
+    "createdAt": "2026-12-08T19:44:33.945Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Original Wayfarer Classic",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:eae2bcfaf306",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb2140-805289126591",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 244,
+    "priceUsd": 295,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Green Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_eae2bcfaf306/0-front.png",
+          "/uploads/products/p_sgh6097_eae2bcfaf306/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "50",
+            "sku": "805289126591",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / G-15 Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_eae2bcfaf306/1-front.png",
+          "/uploads/products/p_sgh6097_eae2bcfaf306/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "50",
+            "sku": "805289126577",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Tortoise / Green Polarized",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_eae2bcfaf306/2-front.png",
+          "/uploads/products/p_sgh6097_eae2bcfaf306/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "50",
+            "sku": "805289346944",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Tortoise / Brown Polarized",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_eae2bcfaf306/3-front.png",
+          "/uploads/products/p_sgh6097_eae2bcfaf306/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "50",
+            "sku": "805289126652",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black On Transparent / Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_eae2bcfaf306/4-front.png",
+          "/uploads/products/p_sgh6097_eae2bcfaf306/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "50",
+            "sku": "8056262672563",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Tortoise / G-15 Green",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_eae2bcfaf306/5-front.png",
+          "/uploads/products/p_sgh6097_eae2bcfaf306/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "50",
+            "sku": "805289126638",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Brown On Transparent Blue / Blue",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_eae2bcfaf306/6-front.png",
+          "/uploads/products/p_sgh6097_eae2bcfaf306/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "50",
+            "sku": "8056262672570",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Striped Havana / B-15 Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_eae2bcfaf306/7-front.png",
+          "/uploads/products/p_sgh6097_eae2bcfaf306/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "50",
+            "sku": "805289126676",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
   }
 ]
