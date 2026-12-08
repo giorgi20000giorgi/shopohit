@@ -45,6 +45,7 @@ scripts/save-cdp-batch.mjs
 scripts/save-ff-cache.mjs
 scripts/debug-ff-group.mjs
 scripts/missing-urls.mjs
+scripts/strip-store-copy.mjs
 
 # vercel
 .vercel

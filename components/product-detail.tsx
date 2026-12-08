@@ -129,7 +129,9 @@ export function ProductDetail({ product }: { product: Product }) {
           </Link>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-950">{localized.name}</h1>
           <Price price={localized.price} compareAt={localized.compareAt} className="mt-4 text-xl" />
-          <p className="mt-4 max-w-lg text-sm leading-6 text-neutral-600">{localized.description}</p>
+          {localized.description.trim() ? (
+            <p className="mt-4 max-w-lg text-sm leading-6 text-neutral-600">{localized.description}</p>
+          ) : null}
 
           {showColors && (
             <div className="mt-7">

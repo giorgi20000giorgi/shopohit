@@ -46,7 +46,9 @@ export function ProductList({ products }: { products: StoredProduct[] }) {
                     </p>
                   </div>
                   <p className="text-sm font-semibold">{local === null ? "—" : formatLocal(local, symbol)}</p>
-                  {product.source ? (
+                  {product.store ? (
+                    <p className="rounded-2xl bg-neutral-50 px-3 py-2 text-sm text-neutral-700">{product.store}</p>
+                  ) : product.source ? (
                     <p className="rounded-2xl bg-neutral-50 px-3 py-2 text-sm text-neutral-700">{product.source}</p>
                   ) : null}
                   <Link

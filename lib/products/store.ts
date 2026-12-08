@@ -2,6 +2,7 @@ import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import type { ProductPayload, StoredProduct } from "@/lib/products/types"
 import { resolveKind } from "@/lib/products/catalog"
+import { internalStoreName } from "@/lib/products/stores"
 
 const directory = path.join(process.cwd(), "data")
 const file = path.join(directory, "products.json")
@@ -27,6 +28,9 @@ function parseStored(value: unknown): StoredProduct | null {
     name: value.name,
     brand: value.brand,
     source: typeof value.source === "string" ? value.source : "",
+    store:
+      internalStoreName(typeof value.source === "string" ? value.source : "") ||
+      (typeof value.store === "string" ? value.store : ""),
     priceUsd: value.priceUsd,
     compareAtUsd: typeof value.compareAtUsd === "number" ? value.compareAtUsd : null,
     weightKg: value.weightKg,
@@ -87,7 +91,7 @@ export function upsertProduct(product: StoredProduct) {
     const index = current.findIndex((item) => item.id === product.id)
     const next = current.slice()
     if (index < 0) next.push(product)
-    else next[index] = { ...product, createdAt: current[index].createdAt }
+    else next[index] = { ...product, createdAt: current[index].createdAt, store: product.store || current[index].store }
     await writeProducts(next)
   })
   writeQueue = run.then(
@@ -103,7 +107,7 @@ export function replaceProduct(product: StoredProduct) {
     const index = current.findIndex((item) => item.id === product.id)
     if (index < 0) throw new Error("missing product")
     const next = current.slice()
-    next[index] = { ...product, createdAt: current[index].createdAt }
+    next[index] = { ...product, createdAt: current[index].createdAt, store: product.store || current[index].store }
     await writeProducts(next)
   })
   writeQueue = run.then(

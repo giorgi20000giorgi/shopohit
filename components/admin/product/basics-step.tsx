@@ -5,6 +5,7 @@ import { Truck } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Card, Field, controlClass } from "@/components/admin/product/ui"
 import { formatLocal, parseAmount, rateForCountry, usdToLocal } from "@/lib/products/money"
+import { internalStoreName } from "@/lib/products/stores"
 import type { Country } from "@/lib/countries/types"
 import { cn } from "cn"
 
@@ -50,6 +51,7 @@ export function BasicsStep({
   const usd = parseAmount(price)
   const compareUsd = parseAmount(compare)
   const languageName = country?.languageName ?? "English"
+  const store = internalStoreName(source)
   const rate = rateForCountry(country)
   const local = country && usd !== null && usd > 0 ? usdToLocal(usd, rate) : null
   const old = country && compareUsd !== null && compareUsd > 0 ? usdToLocal(compareUsd, rate) : null
@@ -67,16 +69,22 @@ export function BasicsStep({
           />
         </Field>
         <BrandField value={brand} brands={brands} onChange={onBrand} />
-        <Field label="შესყიდვის კომენტარი" hint="საიდან ყიდულობ. ჩანს ადმინის პროდუქტის ბარათზე.">
-          <textarea
-            value={source}
-            onChange={(event) => onSource(event.target.value)}
-            rows={3}
-            maxLength={400}
-            placeholder="მაგ. Costco, შავი, ზომა 10"
-            className="w-full resize-y rounded-lg border border-input bg-white px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          />
-        </Field>
+        {store ? (
+          <Field label="მაღაზია" hint="მხოლოდ ადმინში ჩანს.">
+            <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm">{store}</p>
+          </Field>
+        ) : (
+          <Field label="შესყიდვის კომენტარი" hint="საიდან ყიდულობ. ჩანს ადმინის პროდუქტის ბარათზე.">
+            <textarea
+              value={source}
+              onChange={(event) => onSource(event.target.value)}
+              rows={3}
+              maxLength={400}
+              placeholder="მაგ. Costco, შავი, ზომა 10"
+              className="w-full resize-y rounded-lg border border-input bg-white px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
+          </Field>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="ფასი ($ USD)">
             <Input

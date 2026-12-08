@@ -13,10 +13,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის სნიკერი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Men's sneaker. Stock is from the Price's Corner store in Wilmington, DE 19808."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -341,7 +338,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1043801",
@@ -357,10 +355,7 @@
     "compareAtUsd": 124.99,
     "weightKg": 1.4,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის სამუშაო ჩექმა. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Men's work boot. Stock is from the Price's Corner store in Wilmington, DE 19808."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -498,7 +493,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1000391",
@@ -514,10 +510,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "უნისექსი ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -725,7 +718,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1041788",
@@ -741,10 +735,7 @@
     "compareAtUsd": 59.99,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -802,7 +793,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1007963",
@@ -818,10 +810,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "უნისექსი ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -942,7 +931,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1034847",
@@ -958,10 +948,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -1068,7 +1055,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1047805",
@@ -1084,10 +1072,7 @@
     "compareAtUsd": 59.99,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -1150,7 +1135,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1053354",
@@ -1166,10 +1152,7 @@
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "საბავშვო ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -1232,7 +1215,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1048411",
@@ -1248,10 +1232,7 @@
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "საბავშვო ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -1314,7 +1295,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1031311",
@@ -1330,10 +1312,7 @@
     "compareAtUsd": 54.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -1634,7 +1613,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1048709",
@@ -1650,10 +1630,7 @@
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "საბავშვო ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -1802,7 +1779,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1017272",
@@ -1818,10 +1796,7 @@
     "compareAtUsd": 49.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -1970,7 +1945,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5276574",
@@ -1986,10 +1962,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -2140,7 +2113,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5285868",
@@ -2156,10 +2130,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -2338,7 +2309,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1056360",
@@ -2354,10 +2326,7 @@
     "compareAtUsd": 59.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "საბავშვო ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -2569,7 +2538,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1018793",
@@ -2585,10 +2555,7 @@
     "compareAtUsd": 99.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -2749,7 +2716,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1016311",
@@ -2765,10 +2733,7 @@
     "compareAtUsd": 99.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -3075,7 +3040,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1009302",
@@ -3091,10 +3057,7 @@
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -3243,7 +3206,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1049846",
@@ -3259,10 +3223,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -3459,7 +3420,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1015270",
@@ -3475,10 +3437,7 @@
     "compareAtUsd": 49.99,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -3546,7 +3505,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1045205",
@@ -3562,10 +3522,7 @@
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "საბავშვო ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -3628,7 +3585,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1048854",
@@ -3644,10 +3602,7 @@
     "compareAtUsd": 54.99,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -3743,7 +3698,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5266458",
@@ -3759,10 +3715,7 @@
     "compareAtUsd": 109.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -4014,7 +3967,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1022097",
@@ -4030,10 +3984,7 @@
     "compareAtUsd": 64.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -4230,7 +4181,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1035518",
@@ -4246,10 +4198,7 @@
     "compareAtUsd": 29.99,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "საბავშვო ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -4461,7 +4410,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1034150",
@@ -4477,10 +4427,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -4678,7 +4625,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1047957",
@@ -4694,10 +4642,7 @@
     "compareAtUsd": 84.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -4780,7 +4725,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5285865",
@@ -4796,10 +4742,7 @@
     "compareAtUsd": 74.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -4941,7 +4884,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1060050",
@@ -4957,10 +4901,7 @@
     "compareAtUsd": 154.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -5116,7 +5057,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5252749",
@@ -5132,10 +5074,7 @@
     "compareAtUsd": 89.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -5537,7 +5476,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1014730",
@@ -5553,10 +5493,7 @@
     "compareAtUsd": 72.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -5657,7 +5594,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1022931",
@@ -5673,10 +5611,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -5925,7 +5860,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5258777",
@@ -5941,10 +5877,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -6070,7 +6003,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1054754",
@@ -6086,10 +6020,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "საბავშვო ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -6200,7 +6131,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5285326",
@@ -6216,10 +6148,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "უნისექსი ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -6395,7 +6324,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5282454",
@@ -6411,10 +6341,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -6611,7 +6538,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1049115",
@@ -6627,10 +6555,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -6884,7 +6809,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1004935",
@@ -6900,10 +6826,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "საბავშვო ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -7070,7 +6993,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5282453",
@@ -7086,10 +7010,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -7205,7 +7126,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1034107",
@@ -7221,10 +7143,7 @@
     "compareAtUsd": 74.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -7468,7 +7387,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1057496",
@@ -7484,10 +7404,7 @@
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -7573,7 +7490,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1042421",
@@ -7589,10 +7507,7 @@
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -7768,7 +7683,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5271739",
@@ -7784,10 +7700,7 @@
     "compareAtUsd": 119.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -8209,7 +8122,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1054755",
@@ -8225,10 +8139,7 @@
     "compareAtUsd": null,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "საბავშვო ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -8291,7 +8202,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1019948",
@@ -8307,10 +8219,7 @@
     "compareAtUsd": 59.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -8363,7 +8272,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1059091",
@@ -8379,10 +8289,7 @@
     "compareAtUsd": 89.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "უნისექსი ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -8664,7 +8571,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1048213",
@@ -8680,10 +8588,7 @@
     "compareAtUsd": 99.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -8905,7 +8810,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5282509",
@@ -8921,10 +8827,7 @@
     "compareAtUsd": 89.99,
     "weightKg": 1.4,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -9068,7 +8971,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1059142",
@@ -9084,10 +8988,7 @@
     "compareAtUsd": 149.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -9206,7 +9107,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1052245",
@@ -9222,10 +9124,7 @@
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -9321,7 +9220,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_5276546",
@@ -9337,10 +9237,7 @@
     "compareAtUsd": null,
     "weightKg": 0.6,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "მამაკაცის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -9586,7 +9483,8 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   },
   {
     "id": "p_ff03591_1057611",
@@ -9602,10 +9500,7 @@
     "compareAtUsd": 94.99,
     "weightKg": 0.9,
     "delivery": "7d",
-    "descriptions": {
-      "ka": "ქალის ფეხსაცმელი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
-      "en": "Stock is from the Price's Corner store in Wilmington, DE 19808. A size or color that is not in that store is crossed out."
-    },
+    "descriptions": {},
     "kind": "shoes",
     "colors": [
       {
@@ -9921,6 +9816,7 @@
       }
     ],
     "tech": null,
-    "options": []
+    "options": [],
+    "store": "Famous Footwear — Price's Corner"
   }
 ]

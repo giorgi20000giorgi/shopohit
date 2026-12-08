@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/admin/guard"
 import { categories } from "@/lib/data"
 import { parsePayload, photoIdsOf } from "@/lib/products/schema"
 import { appendProduct, readStoredProducts, replaceProduct, toStoredProduct } from "@/lib/products/store"
+import { internalStoreName } from "@/lib/products/stores"
 import type { ProductPayload, SaveResult } from "@/lib/products/types"
 
 function extension(bytes: Buffer) {
@@ -108,6 +109,7 @@ export async function saveProduct(formData: FormData): Promise<SaveResult> {
       images.set(photoId, `/uploads/products/${id}/${filename}`)
     }
     const stored = toStoredProduct(id, payload, images)
+    stored.store = existing?.store || internalStoreName(stored.source)
     if (existing) {
       await replaceProduct(stored)
       const used = new Set([...images.values()].map((item) => path.basename(item)))

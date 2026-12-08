@@ -3,6 +3,7 @@ import { access, mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { revalidatePath } from "next/cache"
 import { readStoredProducts, replaceProduct, upsertProduct } from "@/lib/products/store"
+import { internalStoreName } from "@/lib/products/stores"
 import type { StoredProduct } from "@/lib/products/types"
 
 const SOURCE_PREFIX = "famousfootwear:03591:"
@@ -138,6 +139,7 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
   const ka = value.descriptions.ka
   const en = value.descriptions.en
   if (typeof ka !== "string" || typeof en !== "string" || ka.length > 400 || en.length > 400) return null
+  const customerText = (value: string) => (/price'?s corner|famous footwear|wilmington|ფილიალ/i.test(value) ? "" : value)
   if (!Array.isArray(value.colors) || value.colors.length === 0 || value.colors.length > 8) return null
   const colors = []
   for (const color of value.colors) {
@@ -183,11 +185,12 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
     name: value.name,
     brand: value.brand,
     source,
+    store: internalStoreName(source),
     priceUsd: value.priceUsd,
     compareAtUsd: typeof value.compareAtUsd === "number" ? value.compareAtUsd : null,
     weightKg: value.weightKg,
     delivery: "7d",
-    descriptions: { ka, en },
+    descriptions: { ka: customerText(ka), en: customerText(en) },
     kind: "shoes",
     colors,
     tech: null,

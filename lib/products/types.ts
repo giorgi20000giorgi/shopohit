@@ -101,6 +101,7 @@ export type StoredProduct = {
   name: string
   brand: string
   source: string
+  store?: string
   priceUsd: number
   compareAtUsd: number | null
   weightKg: number
