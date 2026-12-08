@@ -1,6 +1,6 @@
 import { isSized, resolveKind } from "@/lib/products/catalog"
 import { parseAmount } from "@/lib/products/money"
-import type { ColorPayload, ProductPayload, SimplePayload, TechPayload } from "@/lib/products/types"
+import type { ColorPayload, ProductPayload, SimplePayload, SizePayload, TechPayload } from "@/lib/products/types"
 
 export type ParseResult = { ok: true; payload: ProductPayload } | { ok: false; error: string }
 
@@ -41,21 +41,23 @@ function mainPhoto(value: unknown, ids: string[]) {
 
 function qty(value: unknown) {
   const amount = parseAmount(value)
-  if (amount === null || !Number.isInteger(amount) || amount < 1 || amount > 999) return null
+  if (amount === null || !Number.isInteger(amount) || amount < 0 || amount > 999) return null
   return amount
 }
 
 function readSizes(value: unknown) {
   if (!Array.isArray(value) || value.length === 0 || value.length > 40) return null
-  const sizes: { label: string; qty: number }[] = []
+  const sizes: SizePayload[] = []
   for (const item of value) {
     if (!item || typeof item !== "object") return null
-    const row = item as { label?: unknown; qty?: unknown }
+    const row = item as { label?: unknown; qty?: unknown; sku?: unknown }
     const label = text(row.label, 32)
     const count = qty(row.qty)
+    const skuRaw = typeof row.sku === "string" ? row.sku.trim() : ""
+    const sku = /^[A-Za-z0-9-]{1,48}$/.test(skuRaw) ? skuRaw : undefined
     if (!label || count === null) return null
     if (sizes.some((size) => size.label.toLowerCase() === label.toLowerCase())) return null
-    sizes.push({ label, qty: count })
+    sizes.push(sku ? { label, qty: count, sku } : { label, qty: count })
   }
   return sizes
 }

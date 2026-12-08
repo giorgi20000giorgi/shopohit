@@ -253,7 +253,7 @@ function ColorCard({
                   მარაგი
                   <Input
                     type="number"
-                    min={1}
+                    min={0}
                     max={999}
                     value={size.qty}
                     onChange={(event) =>

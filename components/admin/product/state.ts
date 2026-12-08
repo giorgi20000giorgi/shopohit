@@ -2,6 +2,7 @@ export type SizeState = {
   label: string
   qty: number
   selected: boolean
+  sku?: string
 }
 
 export type ColorState = {

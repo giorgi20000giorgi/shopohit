@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { AdminBack } from "@/components/admin/admin-back"
+import { FamousFootwearPanel } from "@/components/admin/famous-footwear-panel"
 
 export const metadata: Metadata = {
   title: "famousfootwear.com",
@@ -12,9 +13,10 @@ export default function FamousFootwearScannerPage() {
         <AdminBack href="/admin/scanners" />
         <h1 className="mt-4 text-2xl font-semibold tracking-tight">famousfootwear.com</h1>
         <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-500">
-          ამ მაღაზიის სკანერი აქ დაემატება.
+          In-Store Pickup მხოლოდ Price's Corner-ის ფილიალიდან.
         </p>
       </div>
+      <FamousFootwearPanel />
     </div>
   )
 }

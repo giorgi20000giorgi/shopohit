@@ -21,14 +21,14 @@ export type EditorSeed = {
   seq: number
 }
 
-function sizeRows(kind: VariantKind, stored: { label: string; qty: number }[]): SizeState[] {
+function sizeRows(kind: VariantKind, stored: { label: string; qty: number; sku?: string }[]): SizeState[] {
   const rows = sizePreset(kind).map((label) => {
     const found = stored.find((size) => size.label.toLowerCase() === label.toLowerCase())
-    return { label, qty: found?.qty ?? 1, selected: Boolean(found) }
+    return { label, qty: found?.qty ?? 1, selected: Boolean(found), sku: found?.sku }
   })
   for (const size of stored) {
     if (rows.some((row) => row.label.toLowerCase() === size.label.toLowerCase())) continue
-    rows.push({ label: size.label, qty: size.qty, selected: true })
+    rows.push({ label: size.label, qty: size.qty, selected: true, sku: size.sku })
   }
   return rows
 }

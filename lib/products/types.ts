@@ -10,6 +10,7 @@ export type CatalogCategory = {
 export type SizePayload = {
   label: string
   qty: number
+  sku?: string
 }
 
 export type ColorPayload = {

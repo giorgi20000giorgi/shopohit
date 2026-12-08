@@ -229,7 +229,11 @@ export function ProductEditor({
               hex: color.hex,
               photoIds: color.photoIds,
               mainPhotoId: color.mainPhotoId,
-              sizes: color.sizes.filter((size) => size.selected).map((size) => ({ label: size.label, qty: size.qty })),
+              sizes: color.sizes.filter((size) => size.selected).map((size) => ({
+                label: size.label,
+                qty: size.qty,
+                ...(size.sku ? { sku: size.sku } : {}),
+              })),
             }))
           : [],
       tech: kind === "tech" ? tech : null,

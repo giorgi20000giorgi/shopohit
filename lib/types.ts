@@ -16,6 +16,7 @@ export type Category = {
 export type ProductOption = {
   id: string
   label: string
+  available?: boolean
 }
 
 export type ProductVariant = {
@@ -24,6 +25,7 @@ export type ProductVariant = {
   colorHex: string
   images: string[]
   options: ProductOption[]
+  available?: boolean
 }
 
 export type Product = {

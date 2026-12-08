@@ -11,14 +11,19 @@ import { useI18n, usePageTitle } from "@/components/i18n-provider"
 import { localizeProduct, optionGroupName } from "@/lib/i18n"
 import { catalogHref } from "@/lib/catalog"
 import { useCart } from "@/lib/cart"
-import type { Product } from "@/lib/types"
+import type { Product, ProductVariant } from "@/lib/types"
 import { cn } from "cn"
+
+function firstOption(variant: ProductVariant) {
+  return variant.options.find((item) => item.available !== false) ?? variant.options[0]
+}
 
 export function ProductDetail({ product }: { product: Product }) {
   const { addItem } = useCart()
   const { t, locale, categories } = useI18n()
-  const [colorId, setColorId] = useState(product.variants[0].id)
-  const [optionId, setOptionId] = useState(product.variants[0].options[0].id)
+  const initialColor = product.variants.find((item) => item.available !== false) ?? product.variants[0]
+  const [colorId, setColorId] = useState(initialColor.id)
+  const [optionId, setOptionId] = useState(firstOption(initialColor).id)
   const [imageIndex, setImageIndex] = useState(0)
   const [qty, setQty] = useState(1)
   const localized = useMemo(() => localizeProduct(product, locale), [product, locale])
@@ -38,12 +43,16 @@ export function ProductDetail({ product }: { product: Product }) {
 
   function selectColor(nextId: string) {
     const next = localized.variants.find((item) => item.id === nextId) ?? localized.variants[0]
+    if (next.available === false) return
     setColorId(next.id)
-    setOptionId(next.options[0].id)
+    setOptionId(firstOption(next).id)
     setImageIndex(0)
   }
 
+  const unavailable = variant.available === false || option.available === false
+
   function addToCart() {
+    if (unavailable) return
     addItem(
       {
         lineId: `${product.id}:${variant.id}:${option.id}`,
@@ -125,23 +134,36 @@ export function ProductDetail({ product }: { product: Product }) {
           {showColors && (
             <div className="mt-7">
               <p className="text-sm font-medium">
-                {t.product.color} <span className="font-normal text-neutral-500">{variant.color}</span>
+                {t.product.color}{" "}
+                <span className={cn("font-normal text-neutral-500", variant.available === false && "line-through")}>
+                  {variant.color}
+                </span>
               </p>
               <div className="mt-3 flex gap-2">
-                {localized.variants.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-label={item.color}
-                    aria-pressed={item.id === variant.id}
-                    onClick={() => selectColor(item.id)}
-                    className={cn(
-                      "size-8 rounded-full border border-black/10 ring-offset-2",
-                      item.id === variant.id && "ring-2 ring-neutral-950",
-                    )}
-                    style={{ backgroundColor: item.colorHex }}
-                  />
-                ))}
+                {localized.variants.map((item) => {
+                  const soldOut = item.available === false
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={soldOut ? `${item.color}, out of stock` : item.color}
+                      aria-pressed={item.id === variant.id}
+                      aria-disabled={soldOut}
+                      disabled={soldOut}
+                      onClick={() => selectColor(item.id)}
+                      className={cn(
+                        "relative size-8 rounded-full border border-black/10 ring-offset-2",
+                        item.id === variant.id && "ring-2 ring-neutral-950",
+                        soldOut && "cursor-not-allowed opacity-60",
+                      )}
+                      style={{ backgroundColor: item.colorHex }}
+                    >
+                      {soldOut && (
+                        <span className="pointer-events-none absolute left-1/2 top-1/2 h-px w-[140%] -translate-x-1/2 -translate-y-1/2 rotate-45 bg-neutral-950" />
+                      )}
+                    </button>
+                  )
+                })}
               </div>
             </div>
           )}
@@ -150,22 +172,29 @@ export function ProductDetail({ product }: { product: Product }) {
             <div className="mt-7">
               <p className="text-sm font-medium">{optionLabel}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {variant.options.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setOptionId(item.id)}
-                    aria-pressed={item.id === option.id}
-                    className={cn(
-                      "min-w-12 rounded-lg border px-3 py-2 text-sm",
-                      item.id === option.id
-                        ? "border-neutral-950 bg-neutral-950 text-white"
-                        : "border-neutral-200 hover:border-neutral-950",
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                {variant.options.map((item) => {
+                  const soldOut = item.available === false
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={soldOut}
+                      onClick={() => setOptionId(item.id)}
+                      aria-pressed={item.id === option.id}
+                      aria-disabled={soldOut}
+                      className={cn(
+                        "min-w-12 rounded-lg border px-3 py-2 text-sm",
+                        soldOut
+                          ? "cursor-not-allowed border-neutral-200 text-neutral-400 line-through decoration-neutral-400"
+                          : item.id === option.id
+                            ? "border-neutral-950 bg-neutral-950 text-white"
+                            : "border-neutral-200 hover:border-neutral-950",
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  )
+                })}
               </div>
             </div>
           )}
@@ -193,7 +222,7 @@ export function ProductDetail({ product }: { product: Product }) {
             </div>
           </div>
 
-          <Button className="mt-8 h-12 w-full text-sm sm:max-w-sm" onClick={addToCart}>
+          <Button className="mt-8 h-12 w-full text-sm sm:max-w-sm" onClick={addToCart} disabled={unavailable}>
             {t.product.add}
           </Button>
           <ul className="mt-6 space-y-1 text-sm text-neutral-500">

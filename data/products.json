@@ -79,5 +79,506 @@
     ],
     "tech": null,
     "options": []
+  },
+  {
+    "id": "p_ff03591_1060627",
+    "createdAt": "2026-12-08T16:25:00.000Z",
+    "categorySlug": "shoes",
+    "categoryName": "ფეხსაცმელი",
+    "subcategorySlug": "mens",
+    "subcategoryName": "მამაკაცის",
+    "name": "Men's Flight Falcon Air Max Mid Sneaker",
+    "brand": "Nike",
+    "source": "famousfootwear:03591:1060627",
+    "priceUsd": 99.99,
+    "compareAtUsd": null,
+    "weightKg": 0.9,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "მამაკაცის სნიკერი. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
+      "en": "Men's sneaker. Stock is from the Price's Corner store in Wilmington, DE 19808."
+    },
+    "kind": "shoes",
+    "colors": [
+      {
+        "name": "Black/White",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_ff03591_1060627/0-pair.jpg",
+          "/uploads/products/p_ff03591_1060627/0-right.jpg",
+          "/uploads/products/p_ff03591_1060627/0-left.jpg",
+          "/uploads/products/p_ff03591_1060627/0-top.jpg",
+          "/uploads/products/p_ff03591_1060627/0-back.jpg",
+          "/uploads/products/p_ff03591_1060627/0-bottom.jpg"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "7",
+            "qty": 0,
+            "sku": "98037-070-07"
+          },
+          {
+            "label": "7.5",
+            "qty": 0,
+            "sku": "98037-075-07"
+          },
+          {
+            "label": "8",
+            "qty": 0,
+            "sku": "98037-080-07"
+          },
+          {
+            "label": "8.5",
+            "qty": 0,
+            "sku": "98037-085-07"
+          },
+          {
+            "label": "9",
+            "qty": 0,
+            "sku": "98037-090-07"
+          },
+          {
+            "label": "9.5",
+            "qty": 0,
+            "sku": "98037-095-07"
+          },
+          {
+            "label": "10",
+            "qty": 1,
+            "sku": "98037-100-07"
+          },
+          {
+            "label": "10.5",
+            "qty": 0,
+            "sku": "98037-105-07"
+          },
+          {
+            "label": "11",
+            "qty": 0,
+            "sku": "98037-110-07"
+          },
+          {
+            "label": "11.5",
+            "qty": 0,
+            "sku": "98037-115-07"
+          },
+          {
+            "label": "12",
+            "qty": 1,
+            "sku": "98037-120-07"
+          },
+          {
+            "label": "13",
+            "qty": 0,
+            "sku": "98037-130-07"
+          },
+          {
+            "label": "14",
+            "qty": 0,
+            "sku": "98037-140-07"
+          }
+        ]
+      },
+      {
+        "name": "Grey/Orange",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_ff03591_1060627/1-pair.jpg",
+          "/uploads/products/p_ff03591_1060627/1-right.jpg",
+          "/uploads/products/p_ff03591_1060627/1-left.jpg",
+          "/uploads/products/p_ff03591_1060627/1-top.jpg",
+          "/uploads/products/p_ff03591_1060627/1-back.jpg",
+          "/uploads/products/p_ff03591_1060627/1-bottom.jpg"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "7",
+            "qty": 0,
+            "sku": "98038-070-07"
+          },
+          {
+            "label": "7.5",
+            "qty": 0,
+            "sku": "98038-075-07"
+          },
+          {
+            "label": "8",
+            "qty": 0,
+            "sku": "98038-080-07"
+          },
+          {
+            "label": "8.5",
+            "qty": 0,
+            "sku": "98038-085-07"
+          },
+          {
+            "label": "9",
+            "qty": 0,
+            "sku": "98038-090-07"
+          },
+          {
+            "label": "9.5",
+            "qty": 0,
+            "sku": "98038-095-07"
+          },
+          {
+            "label": "10",
+            "qty": 0,
+            "sku": "98038-100-07"
+          },
+          {
+            "label": "10.5",
+            "qty": 0,
+            "sku": "98038-105-07"
+          },
+          {
+            "label": "11",
+            "qty": 0,
+            "sku": "98038-110-07"
+          },
+          {
+            "label": "11.5",
+            "qty": 0,
+            "sku": "98038-115-07"
+          },
+          {
+            "label": "12",
+            "qty": 0,
+            "sku": "98038-120-07"
+          },
+          {
+            "label": "13",
+            "qty": 0,
+            "sku": "98038-130-07"
+          },
+          {
+            "label": "14",
+            "qty": 0,
+            "sku": "98038-140-07"
+          }
+        ]
+      },
+      {
+        "name": "White/Grey/Black",
+        "hex": "#f4f4f4",
+        "images": [
+          "/uploads/products/p_ff03591_1060627/2-pair.jpg",
+          "/uploads/products/p_ff03591_1060627/2-right.jpg",
+          "/uploads/products/p_ff03591_1060627/2-left.jpg",
+          "/uploads/products/p_ff03591_1060627/2-top.jpg",
+          "/uploads/products/p_ff03591_1060627/2-back.jpg",
+          "/uploads/products/p_ff03591_1060627/2-bottom.jpg"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "7",
+            "qty": 0,
+            "sku": "98039-070-07"
+          },
+          {
+            "label": "7.5",
+            "qty": 1,
+            "sku": "98039-075-07"
+          },
+          {
+            "label": "8",
+            "qty": 1,
+            "sku": "98039-080-07"
+          },
+          {
+            "label": "8.5",
+            "qty": 1,
+            "sku": "98039-085-07"
+          },
+          {
+            "label": "9",
+            "qty": 0,
+            "sku": "98039-090-07"
+          },
+          {
+            "label": "9.5",
+            "qty": 1,
+            "sku": "98039-095-07"
+          },
+          {
+            "label": "10",
+            "qty": 0,
+            "sku": "98039-100-07"
+          },
+          {
+            "label": "10.5",
+            "qty": 0,
+            "sku": "98039-105-07"
+          },
+          {
+            "label": "11",
+            "qty": 0,
+            "sku": "98039-110-07"
+          },
+          {
+            "label": "11.5",
+            "qty": 0,
+            "sku": "98039-115-07"
+          },
+          {
+            "label": "12",
+            "qty": 0,
+            "sku": "98039-120-07"
+          },
+          {
+            "label": "13",
+            "qty": 1,
+            "sku": "98039-130-07"
+          },
+          {
+            "label": "14",
+            "qty": 0,
+            "sku": "98039-140-07"
+          }
+        ]
+      },
+      {
+        "name": "Black/Red",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_ff03591_1060627/3-pair.jpg",
+          "/uploads/products/p_ff03591_1060627/3-right.jpg",
+          "/uploads/products/p_ff03591_1060627/3-left.jpg",
+          "/uploads/products/p_ff03591_1060627/3-top.jpg",
+          "/uploads/products/p_ff03591_1060627/3-back.jpg",
+          "/uploads/products/p_ff03591_1060627/3-bottom.jpg"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "7",
+            "qty": 0,
+            "sku": "98040-070-07"
+          },
+          {
+            "label": "7.5",
+            "qty": 0,
+            "sku": "98040-075-07"
+          },
+          {
+            "label": "8",
+            "qty": 0,
+            "sku": "98040-080-07"
+          },
+          {
+            "label": "8.5",
+            "qty": 0,
+            "sku": "98040-085-07"
+          },
+          {
+            "label": "9",
+            "qty": 1,
+            "sku": "98040-090-07"
+          },
+          {
+            "label": "9.5",
+            "qty": 0,
+            "sku": "98040-095-07"
+          },
+          {
+            "label": "10",
+            "qty": 1,
+            "sku": "98040-100-07"
+          },
+          {
+            "label": "10.5",
+            "qty": 1,
+            "sku": "98040-105-07"
+          },
+          {
+            "label": "11",
+            "qty": 0,
+            "sku": "98040-110-07"
+          },
+          {
+            "label": "11.5",
+            "qty": 0,
+            "sku": "98040-115-07"
+          },
+          {
+            "label": "12",
+            "qty": 1,
+            "sku": "98040-120-07"
+          },
+          {
+            "label": "13",
+            "qty": 0,
+            "sku": "98040-130-07"
+          },
+          {
+            "label": "14",
+            "qty": 0,
+            "sku": "98040-140-07"
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_ff03591_1043801",
+    "createdAt": "2026-12-08T16:25:00.000Z",
+    "categorySlug": "shoes",
+    "categoryName": "ფეხსაცმელი",
+    "subcategorySlug": "mens",
+    "subcategoryName": "მამაკაცის",
+    "name": "Men's Floorhand Soft Toe Waterproof Work Boot",
+    "brand": "Wolverine",
+    "source": "famousfootwear:03591:1043801",
+    "priceUsd": 104.99,
+    "compareAtUsd": 124.99,
+    "weightKg": 1.4,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "მამაკაცის სამუშაო ჩექმა. მარაგი შემოწმებულია Price's Corner-ის ფილიალში (Wilmington, DE 19808). ზომა ან ფერი, რომელიც ამ მაღაზიაში ადგილზე არ დევს, გადახაზულია და ვერ შეირჩევა.",
+      "en": "Men's work boot. Stock is from the Price's Corner store in Wilmington, DE 19808."
+    },
+    "kind": "shoes",
+    "colors": [
+      {
+        "name": "Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_ff03591_1043801/pair.jpg",
+          "/uploads/products/p_ff03591_1043801/right.jpg",
+          "/uploads/products/p_ff03591_1043801/top.jpg",
+          "/uploads/products/p_ff03591_1043801/back.jpg"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "7",
+            "qty": 1,
+            "sku": "70307-070-07"
+          },
+          {
+            "label": "7.5",
+            "qty": 0,
+            "sku": "70307-075-07"
+          },
+          {
+            "label": "8",
+            "qty": 1,
+            "sku": "70307-080-07"
+          },
+          {
+            "label": "8 2W",
+            "qty": 0,
+            "sku": "70307-080-11"
+          },
+          {
+            "label": "8.5",
+            "qty": 1,
+            "sku": "70307-085-07"
+          },
+          {
+            "label": "9",
+            "qty": 1,
+            "sku": "70307-090-07"
+          },
+          {
+            "label": "9 2W",
+            "qty": 1,
+            "sku": "70307-090-11"
+          },
+          {
+            "label": "9.5",
+            "qty": 1,
+            "sku": "70307-095-07"
+          },
+          {
+            "label": "9.5 2W",
+            "qty": 1,
+            "sku": "70307-095-11"
+          },
+          {
+            "label": "9.5 W",
+            "qty": 0,
+            "sku": "70307-095-09"
+          },
+          {
+            "label": "10",
+            "qty": 1,
+            "sku": "70307-100-07"
+          },
+          {
+            "label": "10 2W",
+            "qty": 1,
+            "sku": "70307-100-11"
+          },
+          {
+            "label": "10 W",
+            "qty": 0,
+            "sku": "70307-100-09"
+          },
+          {
+            "label": "10.5",
+            "qty": 1,
+            "sku": "70307-105-07"
+          },
+          {
+            "label": "10.5 2W",
+            "qty": 1,
+            "sku": "70307-105-11"
+          },
+          {
+            "label": "10.5 W",
+            "qty": 0,
+            "sku": "70307-105-09"
+          },
+          {
+            "label": "11",
+            "qty": 1,
+            "sku": "70307-110-07"
+          },
+          {
+            "label": "11 2W",
+            "qty": 1,
+            "sku": "70307-110-11"
+          },
+          {
+            "label": "11 W",
+            "qty": 0,
+            "sku": "70307-110-09"
+          },
+          {
+            "label": "12",
+            "qty": 1,
+            "sku": "70307-120-07"
+          },
+          {
+            "label": "12 2W",
+            "qty": 0,
+            "sku": "70307-120-11"
+          },
+          {
+            "label": "12 W",
+            "qty": 0,
+            "sku": "70307-120-09"
+          },
+          {
+            "label": "13",
+            "qty": 0,
+            "sku": "70307-130-07"
+          },
+          {
+            "label": "13 2W",
+            "qty": 1,
+            "sku": "70307-130-11"
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
   }
 ]

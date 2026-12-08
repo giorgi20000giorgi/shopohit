@@ -29,10 +29,12 @@ function orderedImages(images: string[], mainImage: number) {
 }
 
 function sizeOptions(sizes: { label: string; qty: number }[]): ProductOption[] {
-  const stocked = sizes.filter((size) => size.qty > 0)
-  const list = stocked.length > 0 ? stocked : sizes
-  if (list.length === 0) return [{ id: "one", label: "1" }]
-  return list.map((size, index) => ({ id: optionId(size.label, index), label: size.label }))
+  if (sizes.length === 0) return [{ id: "one", label: "1", available: false }]
+  return sizes.map((size, index) => ({
+    id: optionId(size.label, index),
+    label: size.label,
+    available: size.qty > 0,
+  }))
 }
 
 function variant(
@@ -51,6 +53,7 @@ function variant(
     colorHex: colorHex || "#e5e5e5",
     images: photos,
     options,
+    available: options.some((option) => option.available !== false),
   }
 }
 
@@ -87,7 +90,7 @@ function variantsOf(product: StoredProduct): Array<ProductVariant | null> {
     const tech = product.tech
     return [
       variant(`${product.id}-tech`, tech.colorName, tech.colorHex, tech.images, tech.mainImage, [
-        { id: "one", label: "1" },
+        { id: "one", label: "1", available: tech.qty > 0 },
       ]),
     ]
   }
@@ -98,7 +101,9 @@ function variantsOf(product: StoredProduct): Array<ProductVariant | null> {
       item.colorHex,
       item.images,
       item.mainImage,
-      item.volume.trim() ? [{ id: "volume", label: item.volume.trim() }] : [{ id: "one", label: "1" }],
+      item.volume.trim()
+        ? [{ id: "volume", label: item.volume.trim(), available: item.qty > 0 }]
+        : [{ id: "one", label: "1", available: item.qty > 0 }],
     ),
   )
 }
