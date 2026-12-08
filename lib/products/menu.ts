@@ -1,4 +1,4 @@
-import { categories, products } from "@/lib/data"
+import { categories } from "@/lib/data"
 import type { CatalogCategory, StoredProduct } from "@/lib/products/types"
 
 export function buildAdminCatalog(stored: StoredProduct[]): CatalogCategory[] {
@@ -35,7 +35,6 @@ export function collectBrands(stored: StoredProduct[]) {
     if (!key || byKey.has(key)) return
     byKey.set(key, clean)
   }
-  for (const product of products) add(product.brand)
   for (const product of stored) add(product.brand)
   return [...byKey.values()].sort((a, b) => a.localeCompare(b))
 }

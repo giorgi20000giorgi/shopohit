@@ -4,26 +4,25 @@ import { Suspense } from "react"
 import { Container } from "@/components/container"
 import { ProductDetail } from "@/components/product-detail"
 import { ProductSection } from "@/components/product-section"
-import { products } from "@/lib/data"
-import { getProduct, relatedProducts } from "@/lib/catalog"
+import { relatedProducts } from "@/lib/catalog"
 import { readAddedProducts } from "@/lib/products/public"
-import type { Product } from "@/lib/types"
 
 type ProductPageProps = {
   params: Promise<{ slug: string }>
 }
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const products = await readAddedProducts()
   return products.map((product) => ({ slug: product.slug }))
 }
 
-async function findProduct(slug: string): Promise<Product | undefined> {
-  return getProduct(slug) ?? (await readAddedProducts()).find((product) => product.slug === slug)
+async function loadCatalog() {
+  return readAddedProducts()
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params
-  const product = await findProduct(slug)
+  const product = (await loadCatalog()).find((item) => item.slug === slug)
   if (!product) return { title: "პროდუქტი" }
   return {
     title: `${product.brand} ${product.name}`,
@@ -41,14 +40,15 @@ export default function ProductPage({ params }: ProductPageProps) {
 
 async function ProductContent({ params }: ProductPageProps) {
   const { slug } = await params
-  const product = await findProduct(slug)
+  const products = await loadCatalog()
+  const product = products.find((item) => item.slug === slug)
   if (!product) notFound()
 
   return (
     <>
       <ProductDetail key={product.slug} product={product} />
       <div className="border-t border-neutral-200">
-        <ProductSection titleKey="similar" products={relatedProducts(product)} />
+        <ProductSection titleKey="similar" products={relatedProducts(products, product)} />
       </div>
     </>
   )

@@ -1,4 +1,4 @@
-import { categories, products } from "@/lib/data"
+import { categories } from "@/lib/data"
 import type { CatalogFilters, Product } from "@/lib/types"
 
 export function formatPrice(value: number) {
@@ -17,10 +17,6 @@ export function discountPercent(price: number, compareAt?: number) {
 export function getCategory(slug?: string) {
   if (!slug) return undefined
   return categories.find((category) => category.slug === slug)
-}
-
-export function getProduct(slug: string) {
-  return products.find((product) => product.slug === slug)
 }
 
 export function brandCategories() {
@@ -43,43 +39,13 @@ export function catalogHref(filters: CatalogFilters = {}) {
   return query ? `/catalog?${query}` : "/catalog"
 }
 
-export function filterProducts(filters: CatalogFilters) {
-  const query = filters.q?.trim().toLowerCase()
-  return products.filter((product) => {
-    if (filters.category && product.categorySlug !== filters.category) return false
-    if (filters.sub && product.subcategorySlug !== filters.sub) return false
-    if (filters.brand && product.brandSlug !== filters.brand) return false
-    if (filters.sale === "1" && !product.compareAt) return false
-    if (query) {
-      const category = getCategory(product.categorySlug)
-      const haystack = [
-        product.name,
-        product.brand,
-        product.description,
-        category?.name,
-      ]
-        .join(" ")
-        .toLowerCase()
-      if (!haystack.includes(query)) return false
-    }
-    return true
-  })
-}
-
-export function newestProducts(limit = 8) {
-  return products
-    .filter((product) => product.isNew)
-    .sort((a, b) => b.addedAt - a.addedAt)
-    .slice(0, limit)
-}
-
-export function saleProducts() {
+export function saleProducts(products: Product[]) {
   return products
     .filter((product) => product.compareAt && product.compareAt > product.price)
     .sort((a, b) => b.addedAt - a.addedAt)
 }
 
-export function relatedProducts(product: Product, limit = 4) {
+export function relatedProducts(products: Product[], product: Product, limit = 4) {
   const sameCategory = products.filter(
     (item) => item.categorySlug === product.categorySlug && item.id !== product.id,
   )

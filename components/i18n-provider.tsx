@@ -11,7 +11,6 @@ import {
   localizeHero,
   localizePosts,
   localizeProduct,
-  localizeProducts,
   type Locale,
   type Messages,
 } from "@/lib/i18n"
@@ -78,7 +77,7 @@ export function I18nProvider({
       },
       t: getMessages(current),
       categories: localizeCategories(current),
-      products: [...added.map((product) => localizeProduct(product, current)), ...localizeProducts(current)],
+      products: added.map((product) => localizeProduct(product, current)),
       posts: localizePosts(current),
       hero: localizeHero(current),
     }

@@ -1,4 +1,4 @@
-import { categories, heroSlides, posts, products } from "@/lib/data"
+import { categories, heroSlides, posts } from "@/lib/data"
 import type { BlogPost, Category, Product } from "@/lib/types"
 import {
   categoryCopy,
@@ -457,10 +457,6 @@ export function localizeProduct(product: Product, locale: Locale): Product {
       })),
     })),
   }
-}
-
-export function localizeProducts(locale: Locale) {
-  return products.map((product) => localizeProduct(product, locale))
 }
 
 export function localizePosts(locale: Locale): BlogPost[] {
