@@ -10025,5 +10025,5329 @@
     ],
     "tech": null,
     "options": []
+  },
+  {
+    "id": "p_sgh6097_348b0e13b4d3",
+    "createdAt": "2026-12-08T19:59:00.714Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB4420",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:348b0e13b4d3",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4420-8056597959353",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 176,
+    "priceUsd": 213,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Havana / Solid Color",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_348b0e13b4d3/0-front.png",
+          "/uploads/products/p_sgh6097_348b0e13b4d3/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "65",
+            "sku": "8056597959353",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Blue Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_348b0e13b4d3/1-front.png",
+          "/uploads/products/p_sgh6097_348b0e13b4d3/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "65",
+            "sku": "8056266001482",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Green Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_348b0e13b4d3/2-front.png",
+          "/uploads/products/p_sgh6097_348b0e13b4d3/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "65",
+            "sku": "8056597959346",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_348b0e13b4d3/3-front.png",
+          "/uploads/products/p_sgh6097_348b0e13b4d3/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "65",
+            "sku": "8056597959339",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_729212f2b183",
+    "createdAt": "2026-12-08T19:59:56.687Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Justin Classic",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:729212f2b183",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4165-8053672495652",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 197,
+    "priceUsd": 238,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Rubber Black / Solid Color",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_729212f2b183/0-front.png",
+          "/uploads/products/p_sgh6097_729212f2b183/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8053672495652",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Rubber Black / Dark Blue Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_729212f2b183/1-front.png",
+          "/uploads/products/p_sgh6097_729212f2b183/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8053672508147",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Havana / Solid Color",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_729212f2b183/2-front.png",
+          "/uploads/products/p_sgh6097_729212f2b183/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8053672495683",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Rubber Black / Polarized Light Grey Grad",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_729212f2b183/3-front.png",
+          "/uploads/products/p_sgh6097_729212f2b183/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056262999783",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Transparent Blue / Grey Gradient Polar",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_729212f2b183/4-front.png",
+          "/uploads/products/p_sgh6097_729212f2b183/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597617598",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_729212f2b183/5-front.png",
+          "/uploads/products/p_sgh6097_729212f2b183/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8053672476194",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Grey / Gradient",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_729212f2b183/6-front.png",
+          "/uploads/products/p_sgh6097_729212f2b183/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "805289526612",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Rubber Blue / Gradient Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_729212f2b183/7-front.png",
+          "/uploads/products/p_sgh6097_729212f2b183/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056262475171",
+            "qty": 1
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_b27cd1fd21d2",
+    "createdAt": "2026-12-08T20:00:40.872Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Clubmaster Classic",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:b27cd1fd21d2",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb3016-8056597328135",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 244,
+    "priceUsd": 295,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Wrinkled Black On Black / Black Polarize",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/0-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "8056597328135",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black & Gold / G-15 Green Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/1-front.png",
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "805289346883",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Tortoise On Gold / G-15 Green Polarized",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/2-front.png",
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "805289346906",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black On Gold / G-15 Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/3-front.png",
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "805289304449",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Grey On Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/4-front.png",
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "8056597755276",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Tortoise On Gold / G-15 Green",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/5-front.png",
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "805289304456",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Havana / B-15 Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/6-front.png",
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "8056597260299",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Brown & Gold / Dark Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/7-front.png",
+          "/uploads/products/p_sgh6097_b27cd1fd21d2/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "8056262889312",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_239e0928ef17",
+    "createdAt": "2026-12-08T20:01:52.103Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "New Wayfarer Classic",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:239e0928ef17",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb2132-805289083092",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 231,
+    "priceUsd": 279,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Tortoise / Brown Polarized",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_239e0928ef17/0-front.png",
+          "/uploads/products/p_sgh6097_239e0928ef17/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "805289083092",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Green Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_239e0928ef17/1-front.png",
+          "/uploads/products/p_sgh6097_239e0928ef17/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "805289083078",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Rubber Black / Green Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_239e0928ef17/2-front.png",
+          "/uploads/products/p_sgh6097_239e0928ef17/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "8053672131598",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Rubber Black / G-15 Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_239e0928ef17/3-front.png",
+          "/uploads/products/p_sgh6097_239e0928ef17/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "805289421788",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Havana / Green Gradient Blue Polarized",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_239e0928ef17/4-front.png",
+          "/uploads/products/p_sgh6097_239e0928ef17/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "713132838303",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black On Transparent / Polarized Green C",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_239e0928ef17/5-front.png",
+          "/uploads/products/p_sgh6097_239e0928ef17/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "8053672210798",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Tortoise / G-15 Green Polarized",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_239e0928ef17/6-front.png",
+          "/uploads/products/p_sgh6097_239e0928ef17/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "805289330479",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Light Havana / Light Brown Gradient",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_239e0928ef17/7-front.png",
+          "/uploads/products/p_sgh6097_239e0928ef17/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "805289295532",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_59b5c64b8497",
+    "createdAt": "2026-12-08T20:02:41.967Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Holbrook™",
+    "brand": "Oakley",
+    "source": "sunglasshut:6097:59b5c64b8497",
+    "sourceUrl": "https://www.sunglasshut.com/us/oakley/oo9102-700285658667",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 174,
+    "priceUsd": 210,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Matte Black / + Red Iridium",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_59b5c64b8497/0-front.png",
+          "/uploads/products/p_sgh6097_59b5c64b8497/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "700285658667",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_59b5c64b8497/1-front.png",
+          "/uploads/products/p_sgh6097_59b5c64b8497/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "888392260109",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Sapphire Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_59b5c64b8497/2-front.png",
+          "/uploads/products/p_sgh6097_59b5c64b8497/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "888392327031",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Dark Ink Fade / Prizm Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_59b5c64b8497/3-front.png",
+          "/uploads/products/p_sgh6097_59b5c64b8497/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "888392486523",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Tungsten Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_59b5c64b8497/4-front.png",
+          "/uploads/products/p_sgh6097_59b5c64b8497/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "888392260512",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Polished Black / Prizm Deep Water Polari",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_59b5c64b8497/5-front.png",
+          "/uploads/products/p_sgh6097_59b5c64b8497/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "888392238931",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Crystal Black / Prizm Black Polari",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_59b5c64b8497/6-front.png",
+          "/uploads/products/p_sgh6097_59b5c64b8497/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "888392642011",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Violet",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_59b5c64b8497/7-front.png",
+          "/uploads/products/p_sgh6097_59b5c64b8497/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "888392471604",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_5e5d7444ae6e",
+    "createdAt": "2026-12-08T20:03:07.166Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Zuri Bio-Based",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:5e5d7444ae6e",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4455-8056262465004",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 197,
+    "priceUsd": 238,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Dark Grey Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_5e5d7444ae6e/0-front.png",
+          "/uploads/products/p_sgh6097_5e5d7444ae6e/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056262465004",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Havana / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_5e5d7444ae6e/1-front.png",
+          "/uploads/products/p_sgh6097_5e5d7444ae6e/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056262454039",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_5e5d7444ae6e/2-front.png",
+          "/uploads/products/p_sgh6097_5e5d7444ae6e/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056262885567",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Rosty Brown / Blue",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_5e5d7444ae6e/3-front.png",
+          "/uploads/products/p_sgh6097_5e5d7444ae6e/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056262454152",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Cloudy Jungle Green / Blue",
+        "hex": "#2f4f80",
+        "images": [
+          "/uploads/products/p_sgh6097_5e5d7444ae6e/4-front.png",
+          "/uploads/products/p_sgh6097_5e5d7444ae6e/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056262454176",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_df87b27b2f55",
+    "createdAt": "2026-12-08T20:03:30.649Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Zaya Bio-Based",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:df87b27b2f55",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4456-8056262453933",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 160,
+    "priceUsd": 193,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Havana / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_df87b27b2f55/0-front.png",
+          "/uploads/products/p_sgh6097_df87b27b2f55/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262453933",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Light Blue / Violet",
+        "hex": "#2f4f80",
+        "images": [
+          "/uploads/products/p_sgh6097_df87b27b2f55/1-front.png",
+          "/uploads/products/p_sgh6097_df87b27b2f55/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262454138",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Grey Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_df87b27b2f55/2-front.png",
+          "/uploads/products/p_sgh6097_df87b27b2f55/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262464663",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Cloudy Warm White / Yellow Mirror Flash ",
+        "hex": "#f4f4f4",
+        "images": [
+          "/uploads/products/p_sgh6097_df87b27b2f55/3-front.png",
+          "/uploads/products/p_sgh6097_df87b27b2f55/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262453995",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Cloudy Natural Pink / Dark Green",
+        "hex": "#3d6b4f",
+        "images": [
+          "/uploads/products/p_sgh6097_df87b27b2f55/4-front.png",
+          "/uploads/products/p_sgh6097_df87b27b2f55/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262492314",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_145884ef6b3e",
+    "createdAt": "2026-12-08T20:04:00.086Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Bill",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:145884ef6b3e",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb2198-8056597529679",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 207,
+    "priceUsd": 250,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Havana On Transparent Brown / Light Brow",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_145884ef6b3e/0-front.png",
+          "/uploads/products/p_sgh6097_145884ef6b3e/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056597529679",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Havana / Brown Polarized",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_145884ef6b3e/1-front.png",
+          "/uploads/products/p_sgh6097_145884ef6b3e/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056597529754",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Blue On Transparent / Clear/Blue",
+        "hex": "#2f4f80",
+        "images": [
+          "/uploads/products/p_sgh6097_145884ef6b3e/2-front.png",
+          "/uploads/products/p_sgh6097_145884ef6b3e/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "60",
+            "sku": "8056597684828",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black / G-15 Green Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_145884ef6b3e/3-front.png",
+          "/uploads/products/p_sgh6097_145884ef6b3e/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056597529730",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Havana / Blue",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_145884ef6b3e/4-front.png",
+          "/uploads/products/p_sgh6097_145884ef6b3e/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056597529778",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Grey Havana / Dark Grey Polarized",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_145884ef6b3e/5-front.png",
+          "/uploads/products/p_sgh6097_145884ef6b3e/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "60",
+            "sku": "8056597559393",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_74b4a7ad2516",
+    "createdAt": "2026-12-08T20:04:46.310Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Biggie",
+    "brand": "Versace",
+    "source": "sunglasshut:6097:74b4a7ad2516",
+    "sourceUrl": "https://www.sunglasshut.com/us/versace/ve4361-8053672947397",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 384,
+    "priceUsd": 463,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_74b4a7ad2516/0-front.png",
+          "/uploads/products/p_sgh6097_74b4a7ad2516/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8053672947397",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_74b4a7ad2516/1-front.png",
+          "/uploads/products/p_sgh6097_74b4a7ad2516/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056597657778",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Havana / Dark Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_74b4a7ad2516/2-front.png",
+          "/uploads/products/p_sgh6097_74b4a7ad2516/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8053672947403",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "White / Dark Grey",
+        "hex": "#f4f4f4",
+        "images": [
+          "/uploads/products/p_sgh6097_74b4a7ad2516/3-front.png",
+          "/uploads/products/p_sgh6097_74b4a7ad2516/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8053672947410",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Green Fluo / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_74b4a7ad2516/4-front.png",
+          "/uploads/products/p_sgh6097_74b4a7ad2516/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056597094511",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Crystal / Dark Blue",
+        "hex": "#2f4f80",
+        "images": [
+          "/uploads/products/p_sgh6097_74b4a7ad2516/5-front.png",
+          "/uploads/products/p_sgh6097_74b4a7ad2516/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262267202",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black / Yellow",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_74b4a7ad2516/6-front.png",
+          "/uploads/products/p_sgh6097_74b4a7ad2516/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056597922944",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Transparent Grey / Light Grey Mirror Sil",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_74b4a7ad2516/7-front.png",
+          "/uploads/products/p_sgh6097_74b4a7ad2516/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056597207812",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_d717da8e1568",
+    "createdAt": "2026-12-08T20:05:03.289Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "VE2199",
+    "brand": "Versace",
+    "source": "sunglasshut:6097:d717da8e1568",
+    "sourceUrl": "https://www.sunglasshut.com/us/versace/ve2199-8056597882798",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 407,
+    "priceUsd": 491,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Havana / Orange",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_d717da8e1568/0-front.png",
+          "/uploads/products/p_sgh6097_d717da8e1568/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056597882798",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Orange",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_d717da8e1568/1-front.png",
+          "/uploads/products/p_sgh6097_d717da8e1568/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056597484855",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_d717da8e1568/2-front.png",
+          "/uploads/products/p_sgh6097_d717da8e1568/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8053672923087",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_3eed3fe24450",
+    "createdAt": "2026-12-08T20:05:11.320Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Aviator Total Black",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:3eed3fe24450",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb3025-8056597328111",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 244,
+    "priceUsd": 295,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_3eed3fe24450/0-front.png",
+          "/uploads/products/p_sgh6097_3eed3fe24450/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "8056597328111",
+            "qty": 1
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_ecb0b7979fe6",
+    "createdAt": "2026-12-08T20:05:55.481Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB4441D Bio-Based",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:ecb0b7979fe6",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4441d-8056262268902",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 160,
+    "priceUsd": 193,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/0-front.png",
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262268902",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Opal Brown / Dark Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/1-front.png",
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262268926",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Polarized Dark Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/2-front.png",
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056266002205",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "White / Dark Grey",
+        "hex": "#f4f4f4",
+        "images": [
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/3-front.png",
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262268919",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Transparent Dark Grey / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/4-front.png",
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262675786",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/5-front.png",
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262675793",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Opal Beige / Light Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/6-front.png",
+          "/uploads/products/p_sgh6097_ecb0b7979fe6/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262268933",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_b62fa40207cd",
+    "createdAt": "2026-12-08T20:06:22.755Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB3768",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:b62fa40207cd",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb3768-8056262562260",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 178,
+    "priceUsd": 215,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Arista Gold / Dark Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_b62fa40207cd/0-front.png",
+          "/uploads/products/p_sgh6097_b62fa40207cd/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262562260",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Silver / Dark Blue",
+        "hex": "#2f4f80",
+        "images": [
+          "/uploads/products/p_sgh6097_b62fa40207cd/1-front.png",
+          "/uploads/products/p_sgh6097_b62fa40207cd/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262562253",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Arista Gold / Dark Violet Mirror Red",
+        "hex": "#9d2b2b",
+        "images": [
+          "/uploads/products/p_sgh6097_b62fa40207cd/2-front.png",
+          "/uploads/products/p_sgh6097_b62fa40207cd/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262562284",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Grey Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_b62fa40207cd/3-front.png",
+          "/uploads/products/p_sgh6097_b62fa40207cd/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262562314",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Arista Gold / Dark Green",
+        "hex": "#3d6b4f",
+        "images": [
+          "/uploads/products/p_sgh6097_b62fa40207cd/4-front.png",
+          "/uploads/products/p_sgh6097_b62fa40207cd/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262562246",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Silver / Green Mirror Green",
+        "hex": "#3d6b4f",
+        "images": [
+          "/uploads/products/p_sgh6097_b62fa40207cd/5-front.png",
+          "/uploads/products/p_sgh6097_b62fa40207cd/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262562277",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_0319a0dae7ed",
+    "createdAt": "2026-12-08T20:06:37.935Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB4376",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:0319a0dae7ed",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4376-8056597626583",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 176,
+    "priceUsd": 213,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Grey Gradient",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_0319a0dae7ed/0-front.png",
+          "/uploads/products/p_sgh6097_0319a0dae7ed/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8056597626583",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Havana / Brown Gradient",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_0319a0dae7ed/1-front.png",
+          "/uploads/products/p_sgh6097_0319a0dae7ed/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8056597626620",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Transparent / Grey Gradient",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_0319a0dae7ed/2-front.png",
+          "/uploads/products/p_sgh6097_0319a0dae7ed/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8056597626590",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_45877a0a49e4",
+    "createdAt": "2026-12-08T20:07:01.736Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB3774D",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:45877a0a49e4",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb3774d-8056262667033",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 178,
+    "priceUsd": 215,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Arista Gold / Dark Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_45877a0a49e4/0-front.png",
+          "/uploads/products/p_sgh6097_45877a0a49e4/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "8056262667033",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Arista Gold / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_45877a0a49e4/1-front.png",
+          "/uploads/products/p_sgh6097_45877a0a49e4/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "8056262667040",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Arista Gold / Dark Green Polarized",
+        "hex": "#3d6b4f",
+        "images": [
+          "/uploads/products/p_sgh6097_45877a0a49e4/2-front.png",
+          "/uploads/products/p_sgh6097_45877a0a49e4/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "8056262667019",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Silver / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_45877a0a49e4/3-front.png",
+          "/uploads/products/p_sgh6097_45877a0a49e4/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "8056262667026",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Arista / Dark Blue",
+        "hex": "#2f4f80",
+        "images": [
+          "/uploads/products/p_sgh6097_45877a0a49e4/4-front.png",
+          "/uploads/products/p_sgh6097_45877a0a49e4/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "55",
+            "sku": "8056266001901",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_486cf88dbc09",
+    "createdAt": "2026-12-08T20:07:56.505Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Erika Classic",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:486cf88dbc09",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4171-8053672495744",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 197,
+    "priceUsd": 238,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Light Havana / Solid Color",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_486cf88dbc09/0-front.png",
+          "/uploads/products/p_sgh6097_486cf88dbc09/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8053672495744",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Transparent Dark Brown / Brown Gradient ",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_486cf88dbc09/1-front.png",
+          "/uploads/products/p_sgh6097_486cf88dbc09/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597616720",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Transparent Blue / Grey Polarized",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_486cf88dbc09/2-front.png",
+          "/uploads/products/p_sgh6097_486cf88dbc09/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597616713",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Rubber Blue / Gradient Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_486cf88dbc09/3-front.png",
+          "/uploads/products/p_sgh6097_486cf88dbc09/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056262484623",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Rubber Black / Grey Gradient",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_486cf88dbc09/4-front.png",
+          "/uploads/products/p_sgh6097_486cf88dbc09/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "805289742463",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black / G-15 Green Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_486cf88dbc09/5-front.png",
+          "/uploads/products/p_sgh6097_486cf88dbc09/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8053672495942",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Transparent Light Brown / Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_486cf88dbc09/6-front.png",
+          "/uploads/products/p_sgh6097_486cf88dbc09/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597948685",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Rubber Havana / Brown Gradient Dark Brow",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_486cf88dbc09/7-front.png",
+          "/uploads/products/p_sgh6097_486cf88dbc09/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "805289742470",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_dd63e997be53",
+    "createdAt": "2026-12-08T20:08:04.740Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "BE4181",
+    "brand": "Burberry",
+    "source": "sunglasshut:6097:dd63e997be53",
+    "sourceUrl": "https://www.sunglasshut.com/us/burberry/be4181-8053672303216",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 314,
+    "priceUsd": 379,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_dd63e997be53/0-front.png",
+          "/uploads/products/p_sgh6097_dd63e997be53/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "8053672303216",
+            "qty": 1
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_54e0ea7af17e",
+    "createdAt": "2026-12-08T20:08:42.298Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB4306",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:54e0ea7af17e",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4306-8056597073011",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 215,
+    "priceUsd": 260,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Light Havana / Brown Polarized",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_54e0ea7af17e/0-front.png",
+          "/uploads/products/p_sgh6097_54e0ea7af17e/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597073011",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / G-15 Green Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_54e0ea7af17e/1-front.png",
+          "/uploads/products/p_sgh6097_54e0ea7af17e/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597072977",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Beige / Solid Color",
+        "hex": "#d8c3a5",
+        "images": [
+          "/uploads/products/p_sgh6097_54e0ea7af17e/2-front.png",
+          "/uploads/products/p_sgh6097_54e0ea7af17e/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597072960",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_54e0ea7af17e/3-front.png",
+          "/uploads/products/p_sgh6097_54e0ea7af17e/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597072991",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Light Havana / B-15 Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_54e0ea7af17e/4-front.png",
+          "/uploads/products/p_sgh6097_54e0ea7af17e/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597073004",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Opal Grey / Dark Blue",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_54e0ea7af17e/5-front.png",
+          "/uploads/products/p_sgh6097_54e0ea7af17e/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056262898758",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Opal Grey / Dark Violet",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_54e0ea7af17e/6-front.png",
+          "/uploads/products/p_sgh6097_54e0ea7af17e/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056262898772",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Opal Grey / Green",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_54e0ea7af17e/7-front.png",
+          "/uploads/products/p_sgh6097_54e0ea7af17e/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056262898765",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_bd424f3aba51",
+    "createdAt": "2026-12-08T20:09:18.762Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "MU A51S",
+    "brand": "Miu Miu",
+    "source": "sunglasshut:6097:bd424f3aba51",
+    "sourceUrl": "https://www.sunglasshut.com/us/miu-miu/mu-a51s-8056262412336",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 696,
+    "priceUsd": 839,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Gold / Light Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_bd424f3aba51/0-front.png",
+          "/uploads/products/p_sgh6097_bd424f3aba51/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "75",
+            "sku": "8056262412336",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Gold / Bronze Mirrow Gradient",
+        "hex": "#c6a15b",
+        "images": [
+          "/uploads/products/p_sgh6097_bd424f3aba51/1-front.png",
+          "/uploads/products/p_sgh6097_bd424f3aba51/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "75",
+            "sku": "8056262412367",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Gold / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_bd424f3aba51/2-front.png",
+          "/uploads/products/p_sgh6097_bd424f3aba51/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "75",
+            "sku": "8056262579237",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Pale Gold / Light Blue",
+        "hex": "#2f4f80",
+        "images": [
+          "/uploads/products/p_sgh6097_bd424f3aba51/3-front.png",
+          "/uploads/products/p_sgh6097_bd424f3aba51/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "75",
+            "sku": "8056262412350",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Pale Gold / Pink",
+        "hex": "#e7a6b5",
+        "images": [
+          "/uploads/products/p_sgh6097_bd424f3aba51/4-front.png",
+          "/uploads/products/p_sgh6097_bd424f3aba51/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "75",
+            "sku": "8056262412343",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Gold / Pink Infrared",
+        "hex": "#9d2b2b",
+        "images": [
+          "/uploads/products/p_sgh6097_bd424f3aba51/5-front.png",
+          "/uploads/products/p_sgh6097_bd424f3aba51/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "75",
+            "sku": "8056262885734",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Silver / Gray Mirror Silver Gradient",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_bd424f3aba51/6-front.png",
+          "/uploads/products/p_sgh6097_bd424f3aba51/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "75",
+            "sku": "8056262885727",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_9ea46fa0f345",
+    "createdAt": "2026-12-08T20:09:43.828Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "BE4475U",
+    "brand": "Burberry",
+    "source": "sunglasshut:6097:9ea46fa0f345",
+    "sourceUrl": "https://www.sunglasshut.com/us/burberry/be4475u-8056262557938",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 284,
+    "priceUsd": 343,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_9ea46fa0f345/0-front.png",
+          "/uploads/products/p_sgh6097_9ea46fa0f345/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262557938",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Dark Havana / Dark Green Polarized",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_9ea46fa0f345/1-front.png",
+          "/uploads/products/p_sgh6097_9ea46fa0f345/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262562321",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Green / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_9ea46fa0f345/2-front.png",
+          "/uploads/products/p_sgh6097_9ea46fa0f345/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262557891",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Grey / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_9ea46fa0f345/3-front.png",
+          "/uploads/products/p_sgh6097_9ea46fa0f345/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262557884",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Dark Havana / Dark Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_9ea46fa0f345/4-front.png",
+          "/uploads/products/p_sgh6097_9ea46fa0f345/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262557907",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_79b51b3af2a8",
+    "createdAt": "2026-12-08T20:10:27.017Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "VE4514D",
+    "brand": "Versace",
+    "source": "sunglasshut:6097:79b51b3af2a8",
+    "sourceUrl": "https://www.sunglasshut.com/us/versace/ve4514d-8056262859346",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 269,
+    "priceUsd": 325,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_79b51b3af2a8/0-front.png",
+          "/uploads/products/p_sgh6097_79b51b3af2a8/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262859346",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Violet",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_79b51b3af2a8/1-front.png",
+          "/uploads/products/p_sgh6097_79b51b3af2a8/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262859377",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Havana / Dark Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_79b51b3af2a8/2-front.png",
+          "/uploads/products/p_sgh6097_79b51b3af2a8/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262859353",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Brown Havana / Blue",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_79b51b3af2a8/3-front.png",
+          "/uploads/products/p_sgh6097_79b51b3af2a8/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262976630",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "White Talc / Pink Mirror Gold",
+        "hex": "#f4f4f4",
+        "images": [
+          "/uploads/products/p_sgh6097_79b51b3af2a8/4-front.png",
+          "/uploads/products/p_sgh6097_79b51b3af2a8/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262859360",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Crystal / Light Violet",
+        "hex": "#6d4c7d",
+        "images": [
+          "/uploads/products/p_sgh6097_79b51b3af2a8/5-front.png",
+          "/uploads/products/p_sgh6097_79b51b3af2a8/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "53",
+            "sku": "8056262976647",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_ab43c57be806",
+    "createdAt": "2026-12-08T20:10:46.530Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "VE4510U",
+    "brand": "Versace",
+    "source": "sunglasshut:6097:ab43c57be806",
+    "sourceUrl": "https://www.sunglasshut.com/us/versace/ve4510u-8056262760086",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 297,
+    "priceUsd": 358,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_ab43c57be806/0-front.png",
+          "/uploads/products/p_sgh6097_ab43c57be806/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056262760086",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Havana / Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_ab43c57be806/1-front.png",
+          "/uploads/products/p_sgh6097_ab43c57be806/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056262760093",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black / Green Gradient",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_ab43c57be806/2-front.png",
+          "/uploads/products/p_sgh6097_ab43c57be806/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056262760116",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Transparent Grey / Dark Blue",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_ab43c57be806/3-front.png",
+          "/uploads/products/p_sgh6097_ab43c57be806/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056262760109",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_15174dd29783",
+    "createdAt": "2026-12-08T20:10:58.183Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB3928 By A$AP Rocky",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:15174dd29783",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb3928-8056262905821",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 264,
+    "priceUsd": 319,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Arista Gold / Dark Brown Polarized",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_15174dd29783/0-front.png",
+          "/uploads/products/p_sgh6097_15174dd29783/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056262905821",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Arista Gold / Gradient - Mirror",
+        "hex": "#c6a15b",
+        "images": [
+          "/uploads/products/p_sgh6097_15174dd29783/1-front.png",
+          "/uploads/products/p_sgh6097_15174dd29783/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056262905838",
+            "qty": 1
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_a26b20e73eaa",
+    "createdAt": "2026-12-08T20:11:52.245Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Radar® EV Path®",
+    "brand": "Oakley",
+    "source": "sunglasshut:6097:a26b20e73eaa",
+    "sourceUrl": "https://www.sunglasshut.com/us/oakley/oo9208-888392568762",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 297,
+    "priceUsd": 358,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Polished Black / Prizm 24K Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a26b20e73eaa/0-front.png",
+          "/uploads/products/p_sgh6097_a26b20e73eaa/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392568762",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Deep Water Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a26b20e73eaa/1-front.png",
+          "/uploads/products/p_sgh6097_a26b20e73eaa/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392326515",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a26b20e73eaa/2-front.png",
+          "/uploads/products/p_sgh6097_a26b20e73eaa/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392280015",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Polished Black / Prizm Black",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a26b20e73eaa/3-front.png",
+          "/uploads/products/p_sgh6097_a26b20e73eaa/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392280022",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Jade Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a26b20e73eaa/4-front.png",
+          "/uploads/products/p_sgh6097_a26b20e73eaa/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392609335",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Polished White / Prizm Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a26b20e73eaa/5-front.png",
+          "/uploads/products/p_sgh6097_a26b20e73eaa/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392459633",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Polished White / Prizm Sapphire",
+        "hex": "#f4f4f4",
+        "images": [
+          "/uploads/products/p_sgh6097_a26b20e73eaa/6-front.png",
+          "/uploads/products/p_sgh6097_a26b20e73eaa/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392326539",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Road",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a26b20e73eaa/7-front.png",
+          "/uploads/products/p_sgh6097_a26b20e73eaa/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392243683",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_42f61c728ee8",
+    "createdAt": "2026-12-08T20:12:05.304Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "BE4508D",
+    "brand": "Burberry",
+    "source": "sunglasshut:6097:42f61c728ee8",
+    "sourceUrl": "https://www.sunglasshut.com/us/burberry/be4508d-8056262999097",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 285,
+    "priceUsd": 344,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_42f61c728ee8/0-front.png",
+          "/uploads/products/p_sgh6097_42f61c728ee8/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262999097",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Brown / Brown Gradient",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_42f61c728ee8/1-front.png",
+          "/uploads/products/p_sgh6097_42f61c728ee8/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262999127",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_987f8d6983cc",
+    "createdAt": "2026-12-08T20:12:22.530Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "BE4216",
+    "brand": "Burberry",
+    "source": "sunglasshut:6097:987f8d6983cc",
+    "sourceUrl": "https://www.sunglasshut.com/us/burberry/be4216-8053672556865",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 298,
+    "priceUsd": 360,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Dark Havana / Brown Gradient",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_987f8d6983cc/0-front.png",
+          "/uploads/products/p_sgh6097_987f8d6983cc/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8053672556865",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Polarized Grey Gradient",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_987f8d6983cc/1-front.png",
+          "/uploads/products/p_sgh6097_987f8d6983cc/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8053672995329",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black / Grey Gradient",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_987f8d6983cc/2-front.png",
+          "/uploads/products/p_sgh6097_987f8d6983cc/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8053672556858",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_92383fc48aed",
+    "createdAt": "2026-12-08T20:13:21.870Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "PR 17WS",
+    "brand": "Prada",
+    "source": "sunglasshut:6097:92383fc48aed",
+    "sourceUrl": "https://www.sunglasshut.com/us/prada/pr-17ws-8056597418478",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 548,
+    "priceUsd": 661,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_92383fc48aed/0-front.png",
+          "/uploads/products/p_sgh6097_92383fc48aed/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "49",
+            "sku": "8056597418478",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Tortoise / Brown",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_92383fc48aed/1-front.png",
+          "/uploads/products/p_sgh6097_92383fc48aed/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "49",
+            "sku": "8056597435581",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Violet",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_92383fc48aed/2-front.png",
+          "/uploads/products/p_sgh6097_92383fc48aed/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "49",
+            "sku": "8056262360200",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Transparent Bottle / Dark Green",
+        "hex": "#3d6b4f",
+        "images": [
+          "/uploads/products/p_sgh6097_92383fc48aed/3-front.png",
+          "/uploads/products/p_sgh6097_92383fc48aed/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "49",
+            "sku": "8056262360217",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Transparent Grey / Light Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_92383fc48aed/4-front.png",
+          "/uploads/products/p_sgh6097_92383fc48aed/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "49",
+            "sku": "8056262083741",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Juniper Tortoise / Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_92383fc48aed/5-front.png",
+          "/uploads/products/p_sgh6097_92383fc48aed/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "49",
+            "sku": "8056262511459",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Talc / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_92383fc48aed/6-front.png",
+          "/uploads/products/p_sgh6097_92383fc48aed/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "49",
+            "sku": "8056597452465",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Honey Tortoise / Dark Brown",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_92383fc48aed/7-front.png",
+          "/uploads/products/p_sgh6097_92383fc48aed/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "49",
+            "sku": "8056597753623",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_c138d6f5eadf",
+    "createdAt": "2026-12-08T20:14:16.047Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Holbrook™ XL",
+    "brand": "Oakley",
+    "source": "sunglasshut:6097:c138d6f5eadf",
+    "sourceUrl": "https://www.sunglasshut.com/us/oakley/oo9417-888392336491",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 237,
+    "priceUsd": 286,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Matte Black / Prizm Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_c138d6f5eadf/0-front.png",
+          "/uploads/products/p_sgh6097_c138d6f5eadf/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "888392336491",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm 24K Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_c138d6f5eadf/1-front.png",
+          "/uploads/products/p_sgh6097_c138d6f5eadf/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "888392503039",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Grey Ink / Prizm Jade Polarized",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_c138d6f5eadf/2-front.png",
+          "/uploads/products/p_sgh6097_c138d6f5eadf/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "7895653241381",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_c138d6f5eadf/3-front.png",
+          "/uploads/products/p_sgh6097_c138d6f5eadf/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "888392486585",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Woodgrain / Prizm Tungsten Polarized",
+        "hex": "#6e6e6e",
+        "images": [
+          "/uploads/products/p_sgh6097_c138d6f5eadf/4-front.png",
+          "/uploads/products/p_sgh6097_c138d6f5eadf/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "888392336507",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Violet",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_c138d6f5eadf/5-front.png",
+          "/uploads/products/p_sgh6097_c138d6f5eadf/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "888392471611",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Sapphire Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_c138d6f5eadf/6-front.png",
+          "/uploads/products/p_sgh6097_c138d6f5eadf/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "888392473707",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Steel / Prizm Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_c138d6f5eadf/7-front.png",
+          "/uploads/products/p_sgh6097_c138d6f5eadf/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "888392575289",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_75dbb5c99134",
+    "createdAt": "2026-12-08T20:14:34.852Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "GG0748S",
+    "brand": "Gucci",
+    "source": "sunglasshut:6097:75dbb5c99134",
+    "sourceUrl": "https://www.sunglasshut.com/us/gucci/gc001850-889652699547",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 430,
+    "priceUsd": 519,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black Shiny / Grey Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_75dbb5c99134/0-front.png",
+          "/uploads/products/p_sgh6097_75dbb5c99134/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "889652699547",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Tortoise / Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_75dbb5c99134/1-front.png",
+          "/uploads/products/p_sgh6097_75dbb5c99134/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "889652699554",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Gold Light / Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_75dbb5c99134/2-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "889652294841",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Shiny Gold / Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_75dbb5c99134/3-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "889652294858",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_a4876e4ed893",
+    "createdAt": "2026-12-08T20:15:42.186Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Sutro™ Lite",
+    "brand": "Oakley",
+    "source": "sunglasshut:6097:a4876e4ed893",
+    "sourceUrl": "https://www.sunglasshut.com/us/oakley/oo9463-888392588746",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 214,
+    "priceUsd": 259,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Matte Black / Prizm Sapphire",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a4876e4ed893/0-front.png",
+          "/uploads/products/p_sgh6097_a4876e4ed893/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392588746",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Black",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a4876e4ed893/1-front.png",
+          "/uploads/products/p_sgh6097_a4876e4ed893/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392489371",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Grey Ink / Prizm Road",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_a4876e4ed893/2-front.png",
+          "/uploads/products/p_sgh6097_a4876e4ed893/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392640406",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Road",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a4876e4ed893/3-front.png",
+          "/uploads/products/p_sgh6097_a4876e4ed893/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392489333",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Sapphire",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a4876e4ed893/4-front.png",
+          "/uploads/products/p_sgh6097_a4876e4ed893/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392562180",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Road Jade",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a4876e4ed893/5-front.png",
+          "/uploads/products/p_sgh6097_a4876e4ed893/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392489357",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Carbon / Prizm Snow Sapphire",
+        "hex": "#6e6e6e",
+        "images": [
+          "/uploads/products/p_sgh6097_a4876e4ed893/6-front.png",
+          "/uploads/products/p_sgh6097_a4876e4ed893/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392563620",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Sand / Prizm Road Black",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_a4876e4ed893/7-front.png",
+          "/uploads/products/p_sgh6097_a4876e4ed893/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392609458",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_4e8e966e8fa4",
+    "createdAt": "2026-12-08T20:16:11.067Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Khal Bio-Based",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:4e8e966e8fa4",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4472-8056262833933",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 197,
+    "priceUsd": 238,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Dark Grey Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/0-front.png",
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "8056262833933",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Havana / Green",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/1-front.png",
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "48",
+            "sku": "8056262833902",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Cream Havana / Dark Violet",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/2-front.png",
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "8056262833995",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Violet Havana / Dark Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/3-front.png",
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "8056262834022",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Dark Grey Havana / Blue",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/4-front.png",
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "8056262888940",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Blue Havana / Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/5-front.png",
+          "/uploads/products/p_sgh6097_4e8e966e8fa4/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "51",
+            "sku": "8056262833957",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_1a50f1989d04",
+    "createdAt": "2026-12-08T20:16:26.557Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB3686 Polarized+ Lenses",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:1a50f1989d04",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb3686-8056597625500",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 285,
+    "priceUsd": 344,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Dark Grey Polarized+",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_1a50f1989d04/0-front.png",
+          "/uploads/products/p_sgh6097_1a50f1989d04/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8056597625500",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Blue On Gunmetal / Blue Polarized+",
+        "hex": "#2f4f80",
+        "images": [
+          "/uploads/products/p_sgh6097_1a50f1989d04/1-front.png",
+          "/uploads/products/p_sgh6097_1a50f1989d04/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8056597625531",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black On Silver / Dark Green Polarized+",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_1a50f1989d04/2-front.png",
+          "/uploads/products/p_sgh6097_1a50f1989d04/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8056597625524",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_8d4b30f45e7a",
+    "createdAt": "2026-12-08T20:16:49.557Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Eye Jacket™ Redux",
+    "brand": "Oakley",
+    "source": "sunglasshut:6097:8d4b30f45e7a",
+    "sourceUrl": "https://www.sunglasshut.com/us/oakley/oo9438-888392408402",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 249,
+    "priceUsd": 301,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Silver / Prizm Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_8d4b30f45e7a/0-front.png",
+          "/uploads/products/p_sgh6097_8d4b30f45e7a/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "888392408402",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_8d4b30f45e7a/1-front.png",
+          "/uploads/products/p_sgh6097_8d4b30f45e7a/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "888392408365",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Brown Smoke / Prizm Deep Water Pol",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_8d4b30f45e7a/2-front.png",
+          "/uploads/products/p_sgh6097_8d4b30f45e7a/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "888392701220",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Balsam / Prizm Snow Sapphire",
+        "hex": "#6e6e6e",
+        "images": [
+          "/uploads/products/p_sgh6097_8d4b30f45e7a/3-front.png",
+          "/uploads/products/p_sgh6097_8d4b30f45e7a/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "888392675163",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Silver / Prizm Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_8d4b30f45e7a/4-front.png",
+          "/uploads/products/p_sgh6097_8d4b30f45e7a/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "888392676061",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_1a5dc2fce6b2",
+    "createdAt": "2026-12-08T20:17:19.346Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB3699",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:1a5dc2fce6b2",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb3699-8056597719575",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 194,
+    "priceUsd": 234,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Arista Gold / Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_1a5dc2fce6b2/0-front.png",
+          "/uploads/products/p_sgh6097_1a5dc2fce6b2/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056597719575",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Gunmetal / Gradient Blue",
+        "hex": "#2f4f80",
+        "images": [
+          "/uploads/products/p_sgh6097_1a5dc2fce6b2/1-front.png",
+          "/uploads/products/p_sgh6097_1a5dc2fce6b2/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056597719612",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black On Gold / Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_1a5dc2fce6b2/2-front.png",
+          "/uploads/products/p_sgh6097_1a5dc2fce6b2/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "59",
+            "sku": "8056597719643",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_9c44078193c1",
+    "createdAt": "2026-12-08T20:35:36.696Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "GG0381SN",
+    "brand": "Gucci",
+    "source": "sunglasshut:6097:9c44078193c1",
+    "sourceUrl": "https://www.sunglasshut.com/us/gucci/gc001659-889652386317",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 510,
+    "priceUsd": 615,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_9c44078193c1/0-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "889652386317",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_9c44078193c1/1-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "889652386331",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_5462cf62f54e",
+    "createdAt": "2026-12-08T20:36:03.556Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Elliot",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:5462cf62f54e",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb2197-8056597625883",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 244,
+    "priceUsd": 295,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_5462cf62f54e/0-front.png",
+          "/uploads/products/p_sgh6097_5462cf62f54e/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056597625883",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Havana Brown Grey / Brown Polarized",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_5462cf62f54e/1-front.png",
+          "/uploads/products/p_sgh6097_5462cf62f54e/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056597625869",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Striped Grey / Polarized Grey Gradient",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_5462cf62f54e/2-front.png",
+          "/uploads/products/p_sgh6097_5462cf62f54e/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056262581605",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Striped Green / Polarized Brown Gradient",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_5462cf62f54e/3-front.png",
+          "/uploads/products/p_sgh6097_5462cf62f54e/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056262581612",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Yellow & Blue Havana / Blue Gradient",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_5462cf62f54e/4-front.png",
+          "/uploads/products/p_sgh6097_5462cf62f54e/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056597625845",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black / G-15 Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_5462cf62f54e/5-front.png",
+          "/uploads/products/p_sgh6097_5462cf62f54e/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "52",
+            "sku": "8056597431552",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_26ac9b2b1e64",
+    "createdAt": "2026-12-08T20:36:27.328Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB4473D",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:26ac9b2b1e64",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4473d-8056262840184",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 197,
+    "priceUsd": 238,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Dark Brown / Dark Brown Polarized",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_26ac9b2b1e64/0-front.png",
+          "/uploads/products/p_sgh6097_26ac9b2b1e64/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262840184",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_26ac9b2b1e64/1-front.png",
+          "/uploads/products/p_sgh6097_26ac9b2b1e64/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262840160",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Gradient Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_26ac9b2b1e64/2-front.png",
+          "/uploads/products/p_sgh6097_26ac9b2b1e64/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262840146",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "White / Clear Gradient Light Blue",
+        "hex": "#f4f4f4",
+        "images": [
+          "/uploads/products/p_sgh6097_26ac9b2b1e64/3-front.png",
+          "/uploads/products/p_sgh6097_26ac9b2b1e64/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "56",
+            "sku": "8056262840177",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_99fba47a4268",
+    "createdAt": "2026-12-08T20:37:43.540Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Sutro",
+    "brand": "Oakley",
+    "source": "sunglasshut:6097:99fba47a4268",
+    "sourceUrl": "https://www.sunglasshut.com/us/oakley/oo9406-888392404756",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 203,
+    "priceUsd": 245,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Polished Black / Prizm Black",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_99fba47a4268/0-front.png",
+          "/uploads/products/p_sgh6097_99fba47a4268/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392404756",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Clear / Prizm Sapphire",
+        "hex": "#6e6e6e",
+        "images": [
+          "/uploads/products/p_sgh6097_99fba47a4268/1-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392607638",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Carbon / Prizm 24K",
+        "hex": "#6e6e6e",
+        "images": [
+          "/uploads/products/p_sgh6097_99fba47a4268/2-front.png",
+          "/uploads/products/p_sgh6097_99fba47a4268/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392404794",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black Ink / Prizm Jade",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_99fba47a4268/3-front.png",
+          "/uploads/products/p_sgh6097_99fba47a4268/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392404770",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Polished Black / Prizm Sapphire",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_99fba47a4268/4-front.png",
+          "/uploads/products/p_sgh6097_99fba47a4268/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392568830",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Grey Ink / Prizm Road Jade",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_99fba47a4268/6-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392434968",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Polished White / Prizm Field",
+        "hex": "#f4f4f4",
+        "images": [
+          "/uploads/products/p_sgh6097_99fba47a4268/7-front.png",
+          "/uploads/products/p_sgh6097_99fba47a4268/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "0",
+            "sku": "888392568847",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_dfb44db9d990",
+    "createdAt": "2026-12-08T20:37:55.494Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Aviator Mirror",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:dfb44db9d990",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb3025-8053672016949",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 244,
+    "priceUsd": 295,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Silver / Dark Grey Mirror Polarized",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_dfb44db9d990/0-front.png",
+          "/uploads/products/p_sgh6097_dfb44db9d990/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "8053672016949",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Silver / Grey Mirror",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_dfb44db9d990/1-front.png",
+          "/uploads/products/p_sgh6097_dfb44db9d990/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "805289005612",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_024275843d55",
+    "createdAt": "2026-12-08T20:38:27.379Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB4378",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:024275843d55",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4378-8056597626897",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 176,
+    "priceUsd": 213,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Havana / Gradient Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_024275843d55/0-front.png",
+          "/uploads/products/p_sgh6097_024275843d55/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597626897",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Grey Gradient",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_024275843d55/1-front.png",
+          "/uploads/products/p_sgh6097_024275843d55/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597626859",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Transparent / Grey Gradient",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_024275843d55/2-front.png",
+          "/uploads/products/p_sgh6097_024275843d55/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "8056597626866",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_f07b0aaacd48",
+    "createdAt": "2026-12-08T20:38:44.172Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Bill Summer Capsule",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:f07b0aaacd48",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb2198-8056262899342",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 191,
+    "priceUsd": 231,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Yellow",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_f07b0aaacd48/0-front.png",
+          "/uploads/products/p_sgh6097_f07b0aaacd48/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "60",
+            "sku": "8056262899342",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Blue",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_f07b0aaacd48/1-front.png",
+          "/uploads/products/p_sgh6097_f07b0aaacd48/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "60",
+            "sku": "8056262897607",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Violet",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_f07b0aaacd48/2-front.png",
+          "/uploads/products/p_sgh6097_f07b0aaacd48/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "60",
+            "sku": "8056262897621",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_d2b798cd0663",
+    "createdAt": "2026-12-08T20:39:23.272Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "RB4458D",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:d2b798cd0663",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb4458d-8056262458204",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 176,
+    "priceUsd": 213,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Transparent Dark Brown / Gradient Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_d2b798cd0663/0-front.png",
+          "/uploads/products/p_sgh6097_d2b798cd0663/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "65",
+            "sku": "8056262458204",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Green Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_d2b798cd0663/1-front.png",
+          "/uploads/products/p_sgh6097_d2b798cd0663/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "65",
+            "sku": "8056262458181",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_d2b798cd0663/2-front.png",
+          "/uploads/products/p_sgh6097_d2b798cd0663/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "65",
+            "sku": "8056262458174",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Grey Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_d2b798cd0663/3-front.png",
+          "/uploads/products/p_sgh6097_d2b798cd0663/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "65",
+            "sku": "8056262847572",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Transparent Grey / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_d2b798cd0663/4-front.png",
+          "/uploads/products/p_sgh6097_d2b798cd0663/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "65",
+            "sku": "8056262458198",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_b92f2bd5fd53",
+    "createdAt": "2026-12-08T20:39:45.144Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "GG1338S",
+    "brand": "Gucci",
+    "source": "sunglasshut:6097:b92f2bd5fd53",
+    "sourceUrl": "https://www.sunglasshut.com/us/gucci/gc002015-889652412924",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 305,
+    "priceUsd": 368,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Burgundy / Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_b92f2bd5fd53/0-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "889652412924",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Tortoise / Brown",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_b92f2bd5fd53/1-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "889652538587",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_b92f2bd5fd53/2-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "889652412887",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Burgundy / Red",
+        "hex": "#9d2b2b",
+        "images": [
+          "/uploads/products/p_sgh6097_b92f2bd5fd53/3-front.png",
+          "/uploads/products/p_sgh6097_b92f2bd5fd53/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "889652530871",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_250526187f5a",
+    "createdAt": "2026-12-08T20:39:58.683Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "GG1661S",
+    "brand": "Gucci",
+    "source": "sunglasshut:6097:250526187f5a",
+    "sourceUrl": "https://www.sunglasshut.com/us/gucci/gc002287-889652494883",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 445,
+    "priceUsd": 537,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Tortoise / Brown",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_250526187f5a/0-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "889652494883",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_250526187f5a/1-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "54",
+            "sku": "889652494876",
+            "qty": 1
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_45ed0ba75d0c",
+    "createdAt": "2026-12-08T20:40:35.756Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Aviator Max",
+    "brand": "Ray-Ban",
+    "source": "sunglasshut:6097:45ed0ba75d0c",
+    "sourceUrl": "https://www.sunglasshut.com/us/ray-ban/rb3925-8056262675939",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 255,
+    "priceUsd": 308,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Gold / Grey Gradient Polarized",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/0-front.png",
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "8056262675939",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Arista Gold / Green",
+        "hex": "#3d6b4f",
+        "images": [
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/1-front.png",
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "8056262664087",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/2-front.png",
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "8056262664193",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Arista Gold / Clear Gradient Brown",
+        "hex": "#6b4423",
+        "images": [
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/3-front.png",
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "8056262664100",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Arista Gold / Blue",
+        "hex": "#2f4f80",
+        "images": [
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/4-front.png",
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "8056262664155",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Arista Gold / Green Polarized",
+        "hex": "#3d6b4f",
+        "images": [
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/5-front.png",
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "8056262664124",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Silver / Clear Gradient Blue",
+        "hex": "#2f4f80",
+        "images": [
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/6-front.png",
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "8056262664216",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black / Green",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/7-front.png",
+          "/uploads/products/p_sgh6097_45ed0ba75d0c/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "8056262664179",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_38529adf5f82",
+    "createdAt": "2026-12-08T20:41:06.898Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Split Time",
+    "brand": "Oakley",
+    "source": "sunglasshut:6097:38529adf5f82",
+    "sourceUrl": "https://www.sunglasshut.com/us/oakley/oo4129-888392325914",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 193,
+    "priceUsd": 233,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Crystal Raspberry / G40 Black Gradient",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_38529adf5f82/0-front.png",
+          "/uploads/products/p_sgh6097_38529adf5f82/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "888392325914",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Brown Tortoise / Prizm Rose Gold Polariz",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_38529adf5f82/1-front.png",
+          "/uploads/products/p_sgh6097_38529adf5f82/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "888392425607",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Olive Ink / Prizm Bronze",
+        "hex": "#6e6e6e",
+        "images": [
+          "/uploads/products/p_sgh6097_38529adf5f82/2-front.png",
+          "/uploads/products/p_sgh6097_38529adf5f82/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "888392609557",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Velvet Black / Prizm Grey Gradient",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_38529adf5f82/3-front.png",
+          "/uploads/products/p_sgh6097_38529adf5f82/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "888392489487",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Trans Lilac / Prizm Bronze Gradien",
+        "hex": "#6e6e6e",
+        "images": [
+          "/uploads/products/p_sgh6097_38529adf5f82/4-front.png",
+          "/uploads/products/p_sgh6097_38529adf5f82/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "888392617651",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Vapor / Prizm Slate",
+        "hex": "#6e6e6e",
+        "images": [
+          "/uploads/products/p_sgh6097_38529adf5f82/5-front.png",
+          "/uploads/products/p_sgh6097_38529adf5f82/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "58",
+            "sku": "888392664662",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_3c36f1d3d34e",
+    "createdAt": "2026-12-08T20:41:37.471Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "VE4483D",
+    "brand": "Versace",
+    "source": "sunglasshut:6097:3c36f1d3d34e",
+    "sourceUrl": "https://www.sunglasshut.com/us/versace/ve4483d-8056262244111",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 415,
+    "priceUsd": 501,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_3c36f1d3d34e/0-front.png",
+          "/uploads/products/p_sgh6097_3c36f1d3d34e/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8056262244111",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Black / Dark Grey",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_3c36f1d3d34e/1-front.png",
+          "/uploads/products/p_sgh6097_3c36f1d3d34e/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8056262301364",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Havana / Grey Gradient",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_3c36f1d3d34e/2-front.png",
+          "/uploads/products/p_sgh6097_3c36f1d3d34e/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8056262244081",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Grey Transparent / Dark Grey",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_3c36f1d3d34e/3-front.png",
+          "/uploads/products/p_sgh6097_3c36f1d3d34e/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "57",
+            "sku": "8056262244104",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_7f36e127b294",
+    "createdAt": "2026-12-08T20:42:22.002Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Gibston",
+    "brand": "Oakley",
+    "source": "sunglasshut:6097:7f36e127b294",
+    "sourceUrl": "https://www.sunglasshut.com/us/oakley/oo9449-888392455017",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 213,
+    "priceUsd": 257,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Matte Black / Prizm Black Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_7f36e127b294/0-front.png",
+          "/uploads/products/p_sgh6097_7f36e127b294/0-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "61",
+            "sku": "888392455017",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Sapphire Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_7f36e127b294/1-front.png",
+          "/uploads/products/p_sgh6097_7f36e127b294/1-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "61",
+            "sku": "888392498472",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Jade",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_7f36e127b294/2-front.png",
+          "/uploads/products/p_sgh6097_7f36e127b294/2-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "61",
+            "sku": "888392547590",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Polished Clear / Prizm Sapphire",
+        "hex": "#6e6e6e",
+        "images": [
+          "/uploads/products/p_sgh6097_7f36e127b294/3-front.png",
+          "/uploads/products/p_sgh6097_7f36e127b294/3-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "61",
+            "sku": "888392454997",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Woodgrain / Prizm Shallow Water Polarize",
+        "hex": "#6e6e6e",
+        "images": [
+          "/uploads/products/p_sgh6097_7f36e127b294/4-front.png",
+          "/uploads/products/p_sgh6097_7f36e127b294/4-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "61",
+            "sku": "7895653356955",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black Ink / Prizm Ruby Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_7f36e127b294/5-front.png",
+          "/uploads/products/p_sgh6097_7f36e127b294/5-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "61",
+            "sku": "888392455000",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Black / Prizm Deep Water Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_7f36e127b294/6-front.png",
+          "/uploads/products/p_sgh6097_7f36e127b294/6-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "61",
+            "sku": "888392547606",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Matte Grey Smoke / Prizm Tungsten Polari",
+        "hex": "#8a8a8a",
+        "images": [
+          "/uploads/products/p_sgh6097_7f36e127b294/7-front.png",
+          "/uploads/products/p_sgh6097_7f36e127b294/7-quarter.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "61",
+            "sku": "7895653255418",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
+  },
+  {
+    "id": "p_sgh6097_3302c5bb15b6",
+    "createdAt": "2026-12-08T20:42:51.200Z",
+    "categorySlug": "bags",
+    "categoryName": "ჩანთები და აქსესუარები",
+    "subcategorySlug": "sunglasses",
+    "subcategoryName": "მზის სათვალეები",
+    "name": "Bruce",
+    "brand": "Tom Ford",
+    "source": "sunglasshut:6097:3302c5bb15b6",
+    "sourceUrl": "https://www.sunglasshut.com/us/tom-ford/tr001634-889214403407",
+    "store": "Sunglass Hut — Christiana Mall",
+    "costUsd": 530,
+    "priceUsd": 639,
+    "compareAtUsd": null,
+    "weightKg": 0.25,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "sunglasses",
+    "colors": [
+      {
+        "name": "Black / Brown",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_3302c5bb15b6/0-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "61",
+            "sku": "889214403407",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "name": "Shiny Black / Grey Polarized",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_sgh6097_3302c5bb15b6/1-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "61",
+            "sku": "889214403421",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Tortoise Red / Green",
+        "hex": "#8a5a32",
+        "images": [
+          "/uploads/products/p_sgh6097_3302c5bb15b6/2-front.png"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "61",
+            "sku": "889214403414",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
   }
 ]

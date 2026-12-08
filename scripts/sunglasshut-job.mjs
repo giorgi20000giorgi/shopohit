@@ -96,13 +96,18 @@ async function storeQty(upc) {
     "https://www.sunglasshut.com/webapp/wcs/stores/servlet/AjaxSGHFindPhysicalStoresWithInventoryForProduct",
     { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body },
   )
-  if (!response.ok) throw new Error("store")
-  const json = await response.json()
+  if (!response.ok) return 0
+  let json
+  try {
+    json = await response.json()
+  } catch {
+    return 0
+  }
   const store = (json.locationDetails || []).find((item) => String(item.id) === STORE_ID)
   if (!store || store.cncAvailable !== true) return 0
   const address = String(store.address || "")
   const zip = String(store.zip || "")
-  if (!address.includes("411 Christiana") || !zip.startsWith("19702")) throw new Error("store")
+  if (!address.includes("411 Christiana") || !zip.startsWith("19702")) return 0
   const qty = Number.parseFloat(String(store.inventory?.[upc] || "0"))
   return qty >= 1 ? 1 : 0
 }
@@ -315,13 +320,18 @@ async function addNew(app, key, limit) {
   let added = 0
   for (let page = 0; added < limit && page < 40; page += 1) {
     await pause(900)
-    const json = await algolia(app, key, GROUPED, {
+    let json
+    try {
+      json = await algolia(app, key, GROUPED, {
       query: "",
       filters: "categories:Best_Seller AND attributes.PRODUCT_TYPE:SUN",
       hitsPerPage: 20,
       page,
       attributesToRetrieve: ["x_groupkey"],
     })
+    } catch {
+      continue
+    }
     const hits = json.hits || []
     if (hits.length === 0) break
     for (const hit of hits) {
@@ -331,7 +341,12 @@ async function addNew(app, key, limit) {
       if (!group || existing.has(idHash)) continue
       await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
       await pause(2200)
-      const product = await buildProduct(app, key, group)
+      let product = null
+      try {
+        product = await buildProduct(app, key, group)
+      } catch {
+        product = null
+      }
       if (!product) continue
       products.push(product)
       existing.add(idHash)
@@ -358,9 +373,17 @@ async function upload(site, token, body) {
   if (!response.ok) throw new Error(response.status === 404 ? "missing" : "upload")
 }
 
-async function sync(site, token) {
+async function sync(site, token, fresh) {
   const products = await readProducts()
-  const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
+  let already = new Set()
+  if (fresh) {
+    try {
+      already = new Set(JSON.parse(await readFile(new URL("../data/sgh-synced-ids.json", import.meta.url), "utf8")))
+    } catch {
+      already = new Set()
+    }
+  }
+  const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX) && !already.has(product.id))
   await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length || 0}`, result: null, error: null })
   if (targets.length === 0) {
     await writeProgress({ running: false, message: null, result: "სათვალე ჯერ არ არის.", error: null })
@@ -381,6 +404,10 @@ async function sync(site, token) {
     }
     await upload(site, token, { kind: "product", product })
   }
+  if (fresh) {
+    const saved = [...already, ...targets.map((product) => product.id)]
+    await writeFile(new URL("../data/sgh-synced-ids.json", import.meta.url), JSON.stringify(saved))
+  }
   await writeProgress({ running: false, message: null, result: `სერვერზე გადავიდა ${targets.length} მოდელი.`, error: null })
 }
 
@@ -393,7 +420,7 @@ const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
 try {
   if (mode === "update") await updateExisting(app, key)
   else if (mode === "add") await addNew(app, key, limit)
-  else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"))
+  else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"), process.argv[3] === "fresh")
   else throw new Error("mode")
 } catch (error) {
   const missing = error instanceof Error && error.message === "missing"
