@@ -1,20 +1,12 @@
 import { createHash } from "node:crypto"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
+import { BaseScannerEngine, priceOf as markedPrice, withRetry } from "./scanners/engine.mjs"
 
-function applyMarkup(cost, compareCost) {
-  const profit = Math.max(10, cost * 0.15)
-  const priceUsd = Math.ceil((cost + profit + 0.3) / 0.955 - 1e-6)
-  const compareAtUsd =
-    compareCost !== null && compareCost > cost
-      ? Math.ceil((compareCost + Math.max(10, compareCost * 0.15) + 0.3) / 0.955 - 1e-6)
-      : null
-  return {
-    costUsd: Math.round(cost * 100) / 100,
-    priceUsd,
-    compareAtUsd: compareAtUsd !== null && compareAtUsd > priceUsd ? compareAtUsd : null,
-  }
-}
+const engine = new BaseScannerEngine({
+  store: "sunglasshut",
+  homeUrl: "https://www.sunglasshut.com/",
+})
 
 const SOURCE_PREFIX = "sunglasshut:6097:"
 const STORE_ID = "6097"
@@ -62,19 +54,22 @@ function hashGroup(group) {
 }
 
 async function algolia(app, key, index, body) {
-  const response = await fetch(`https://${app}-dsn.algolia.net/1/indexes/${encodeURIComponent(index)}/query`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Algolia-Application-Id": app,
-      "X-Algolia-API-Key": key,
-      Referer: "https://www.sunglasshut.com/",
-      Origin: "https://www.sunglasshut.com",
-    },
-    body: JSON.stringify(body),
+  return withRetry(async () => {
+    const response = await fetch(`https://${app}-dsn.algolia.net/1/indexes/${encodeURIComponent(index)}/query`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Algolia-Application-Id": app,
+        "X-Algolia-API-Key": key,
+        Referer: "https://www.sunglasshut.com/",
+        Origin: "https://www.sunglasshut.com",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30_000),
+    })
+    if (!response.ok) throw new Error("catalog")
+    return response.json()
   })
-  if (!response.ok) throw new Error("catalog")
-  return response.json()
 }
 
 async function storeQty(upc) {
@@ -95,7 +90,7 @@ async function storeQty(upc) {
   ].join("&")
   const response = await fetch(
     "https://www.sunglasshut.com/webapp/wcs/stores/servlet/AjaxSGHFindPhysicalStoresWithInventoryForProduct",
-    { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body },
+    { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, signal: AbortSignal.timeout(30_000) },
   )
   if (!response.ok) return 0
   let json
@@ -165,13 +160,13 @@ function priceOf(hit) {
 }
 
 async function downloadImage(url) {
-  await pause(400)
-  const response = await fetch(url)
-  if (!response.ok) return null
-  const bytes = Buffer.from(await response.arrayBuffer())
+  const photo = await engine.downloadPhoto(url)
+  if (photo) return photo
+  const bytes = await engine.fetchBytes(url, 3_000_000)
+  if (!bytes) return null
   const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
   const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
-  if ((!png && !jpeg) || bytes.length < 1000 || bytes.length > 3_000_000) return null
+  if (!png && !jpeg) return null
   return { bytes, ext: png ? "png" : "jpg" }
 }
 
@@ -281,7 +276,7 @@ async function buildProduct(app, key, group) {
     source: `${SOURCE_PREFIX}${hashGroup(group)}`,
     sourceUrl: `https://www.sunglasshut.com/us/${page}`,
     store: "Sunglass Hut — Christiana Mall",
-    ...applyMarkup(priced.offer, priced.list > priced.offer ? priced.list : null),
+    ...markedPrice(priced.offer, priced.list > priced.offer ? priced.list : null),
     weightKg: 0.25,
     delivery: "7d",
     descriptions: { ka: "", en: "" },
@@ -341,7 +336,8 @@ async function addNew(app, key, limit) {
       const idHash = group ? hashGroup(group) : ""
       if (!group || existing.has(idHash)) continue
       await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
-      await pause(2200)
+      await engine.noteProduct()
+      await engine.writeCheckpoint({ mode: "add", group, added, done: false })
       let product = null
       try {
         product = await buildProduct(app, key, group)
@@ -357,6 +353,7 @@ async function addNew(app, key, limit) {
     }
     if (page + 1 >= (json.nbPages || 1)) break
   }
+  await engine.writeCheckpoint({ mode: "add", added, done: true })
   await writeProgress({
     running: false,
     message: null,
@@ -493,4 +490,6 @@ try {
     error: missing ? "სერვერზე ეს სკანერი ჯერ არ დგას." : "სკანერი ვერ გაეშვა. თავიდან სცადე.",
   })
   process.exitCode = 1
+} finally {
+  await engine.close()
 }

@@ -2,14 +2,14 @@ import { access, mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { revalidatePath } from "next/cache"
 import { authorizeUpload } from "@/lib/scanners/famousfootwear"
-import { sellingPrice } from "@/lib/products/markup"
+import { listedPrices } from "@/lib/products/markup"
 import { upsertProduct } from "@/lib/products/store"
 import { internalStoreName } from "@/lib/products/stores"
 import type { StoredProduct } from "@/lib/products/types"
 
 const SOURCE_PREFIX = "sunglasshut:6097:"
 const PRODUCT_ID = /^p_sgh6097_[a-f0-9]{12}$/
-const IMAGE_NAME = /^[0-7]-(front|quarter|side|back|closed)\.(png|jpg)$/
+const IMAGE_NAME = /^[0-7]-(front|quarter|side|back|closed)\.(png|jpg|webp)$/
 const SOURCE_URL = /^https:\/\/www\.sunglasshut\.com\/us\/[A-Za-z0-9][A-Za-z0-9/_.-]{0,180}$/
 
 export { authorizeUpload }
@@ -30,7 +30,8 @@ export function parseImageUpload(value: unknown) {
   if (bytes.length < 1000 || bytes.length > 3_000_000) return null
   const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
   const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
-  if (name.endsWith(".png") ? !png : !jpeg) return null
+  const webp = bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP"
+  if (name.endsWith(".png") ? !png : name.endsWith(".webp") ? !webp : !jpeg) return null
   return { id, name, bytes }
 }
 
@@ -52,8 +53,9 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
   if (typeof value.brand !== "string" || value.brand.length < 1 || value.brand.length > 40) return null
   const sourceUrl = value.sourceUrl
   if (typeof sourceUrl !== "string" || !SOURCE_URL.test(sourceUrl)) return null
-  const costUsd = typeof value.costUsd === "number" && value.costUsd > 0 && value.costUsd <= 4000 ? value.costUsd : null
-  const priceUsd = costUsd === null ? value.priceUsd : sellingPrice(costUsd)
+  const listed = listedPrices(value, 4000)
+  if (!listed) return null
+  const { costUsd, storePrice, sellingPrice: sell, priceUsd } = listed
   const compareAtUsd = value.compareAtUsd
   if (typeof priceUsd !== "number" || priceUsd <= 0 || priceUsd > 8000) return null
   if (compareAtUsd !== null && (typeof compareAtUsd !== "number" || compareAtUsd <= priceUsd)) return null
@@ -105,7 +107,9 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
     source,
     sourceUrl,
     store: internalStoreName(source),
-    costUsd: costUsd ?? undefined,
+    costUsd,
+    storePrice,
+    sellingPrice: sell,
     priceUsd,
     compareAtUsd: typeof compareAtUsd === "number" ? compareAtUsd : null,
     weightKg: value.weightKg,

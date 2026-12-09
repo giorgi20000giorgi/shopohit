@@ -105,6 +105,10 @@ export type StoredProduct = {
   /** Admin-only link to the original product page. Never sent to the storefront. */
   sourceUrl?: string
   costUsd?: number
+  /** Store shelf price. The storefront does not read this. */
+  storePrice?: number
+  /** Marked-up price. Matches priceUsd until an admin markup tool replaces it. */
+  sellingPrice?: number
   priceUsd: number
   compareAtUsd: number | null
   weightKg: number

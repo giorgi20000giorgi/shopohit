@@ -1,0 +1,23 @@
+---
+description: New store scanners must use BaseScannerEngine only
+alwaysApply: true
+---
+
+# Store scanners
+
+ახალი მაღაზიის დამატებისას არ მოიგონო ახალი კოდი — გამოიყენე მხოლოდ BaseScannerEngine (`scripts/scanners/engine.mjs`).
+
+- Photos come from the open Google Chrome page (`page.evaluate`). Do not fetch product photos with an external HTTP client.
+- Keep the original photo URL only after Chrome could not save the file.
+- `storePrice` is the store price. `sellingPrice` and `priceUsd` stay the marked-up price. The storefront reads `priceUsd`.
+- Pickup stays the existing Delaware branch: Famous Footwear 03591, Sunglass Hut Christiana, UNIQLO 129991.
+
+```javascript
+// ❌ a new store with its own browser and fetch()
+const browser = await chromium.launch()
+const bytes = await fetch(photoUrl)
+
+// ✅ the shared engine
+const engine = new BaseScannerEngine({ store: "newstore", homeUrl: "https://www.example.com/" })
+const photo = await engine.downloadPhoto(photoUrl)
+```

@@ -1,0 +1,8 @@
+# Store scanners
+
+ახალი მაღაზიის დამატებისას არ მოიგონო ახალი კოდი — გამოიყენე მხოლოდ BaseScannerEngine (`scripts/scanners/engine.mjs`).
+
+- ფოტო ჩამოდის მხოლოდ გახსნილი Google Chrome-ის შიგნიდან (`page.evaluate`). ფოტოზე გარე HTTP მოთხოვნა არ გამოიყენო.
+- ორიგინალი ლინკით შენახვა მხოლოდ მაშინ დარჩეს, როცა Chrome-მა ფაილი ვერ მოიტანა.
+- `storePrice` არის მაღაზიის ფასი. `sellingPrice` და `priceUsd` არის ფასნამატიანი ფასი. მაღაზიის ვიტრინაზე რჩება `priceUsd`.
+- პიკაპი მხოლოდ უკვე არჩეული დელავერის ფილიალია: Famous Footwear 03591, Sunglass Hut Christiana, UNIQLO 129991.

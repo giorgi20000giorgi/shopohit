@@ -1,19 +1,14 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+import jpeg from "jpeg-js"
+import { BaseScannerEngine, priceOf, withRetry } from "./scanners/engine.mjs"
 
-function applyMarkup(cost, compareCost) {
-  const profit = Math.max(10, cost * 0.15)
-  const priceUsd = Math.ceil((cost + profit + 0.3) / 0.955 - 1e-6)
-  const compareAtUsd =
-    compareCost !== null && compareCost > cost
-      ? Math.ceil((compareCost + Math.max(10, compareCost * 0.15) + 0.3) / 0.955 - 1e-6)
-      : null
-  return {
-    costUsd: Math.round(cost * 100) / 100,
-    priceUsd,
-    compareAtUsd: compareAtUsd !== null && compareAtUsd > priceUsd ? compareAtUsd : null,
-  }
-}
+const engine = new BaseScannerEngine({
+  store: "uniqlo",
+  homeUrl: "https://www.uniqlo.com/us/en/",
+})
 
 const SOURCE_PREFIX = "uniqlo:129991:"
 const STORE_ID = "129991"
@@ -64,6 +59,21 @@ const headers = {
   Referer: "https://www.uniqlo.com/us/en/",
   Origin: "https://www.uniqlo.com",
 }
+const jar = new Map()
+let selectedStore = null
+
+function applyCookies(response) {
+  for (const cookie of response.headers.getSetCookie?.() || []) {
+    const pair = cookie.split(";")[0]
+    const eq = pair.indexOf("=")
+    if (eq > 0) jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim())
+  }
+}
+
+function requestHeaders() {
+  const cookie = [...jar.entries()].map(([name, value]) => `${name}=${value}`).join("; ")
+  return cookie ? { ...headers, Cookie: cookie } : headers
+}
 
 function readEnv(name) {
   const text = readFileSync(new URL("../.env.local", import.meta.url), "utf8")
@@ -104,33 +114,45 @@ function quotas(total) {
 }
 
 async function getJson(url) {
-  let last
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const response = await fetch(url, { headers, signal: AbortSignal.timeout(20000) })
-      if (!response.ok) throw new Error("http")
-      const body = await response.json()
-      if (body?.status !== "ok") throw new Error("status")
-      return body
-    } catch (error) {
-      last = error
-      await pause(700)
-    }
+  return withRetry(async () => {
+    const response = await fetch(url, { headers: requestHeaders(), signal: AbortSignal.timeout(30_000) })
+    applyCookies(response)
+    if (!response.ok) throw new Error("http")
+    const body = await response.json()
+    if (body?.status !== "ok") throw new Error("status")
+    return body
+  })
+}
+
+function rememberStore(store) {
+  const address = String(store.address || "")
+  const pickup = store.clickAndCollectFlg === 1 || store.orderAndPickFlag === true
+  if (
+    !String(store.name || "").includes("Christiana") ||
+    !String(store.postcode || "").startsWith("19702") ||
+    !address.includes("132 Christiana Mall") ||
+    !pickup ||
+    String(store.g1ImsStoreId6) !== STORE_ID
+  ) {
+    throw new Error("store")
   }
-  throw last
+  selectedStore = {
+    storeId: STORE_ID,
+    g1ImsStoreId6: STORE_ID,
+    storeName: String(store.name),
+    businessStatusShortComment: String(store.businessStatusShortComment || ""),
+    irregularOpenTimeShortComment: String(store.irregularOpenTimeShortComment || ""),
+    orderAndPickFlag: true,
+    type: "USER_SELECTED",
+  }
+  jar.set("selectedStore_us", encodeURIComponent(JSON.stringify(selectedStore)))
 }
 
 async function confirmStore() {
   const stores = await getJson(`${API}/stores?keyword=19702&limit=8&httpFailure=true`)
-  const store = (stores.result?.items || []).find(
-    (item) =>
-      String(item.name || "").includes("Christiana") &&
-      String(item.postcode || "").startsWith("19702") &&
-      String(item.address || "").includes("Christiana") &&
-      item.clickAndCollectFlg === 1 &&
-      String(item.g1ImsStoreId6) === STORE_ID,
-  )
+  const store = (stores.result?.items || []).find((item) => String(item.g1ImsStoreId6) === STORE_ID)
   if (!store) throw new Error("store")
+  rememberStore(store)
   const listed = await getJson(`${API}/products?path=22210&limit=1&offset=0&sort=0&httpFailure=true&imageRatio=3x4`)
   const code = productCode(listed.result?.items?.[0]?.productId)
   if (!code) throw new Error("store")
@@ -140,12 +162,16 @@ async function confirmStore() {
   if (!/^[0-9]{6,14}$/.test(l2Id)) throw new Error("store")
   await pause(400)
   const near = await getJson(`${API}/l2s/${l2Id}/stores?keyword=19702&limit=8&httpFailure=true`)
-  const row = (near.result?.stores || []).find((item) => String(item.storeId) === STORE_ID)
-  if (!row || !String(row.storeName || "").includes("Christiana")) throw new Error("store")
+  const row = (near.result?.stores || []).find((item) => String(item.storeId) === selectedStore.storeId)
+  if (!row || !String(row.storeName || "").includes("Christiana") || !String(row.storeName || "").includes(selectedStore.storeName)) {
+    throw new Error("store")
+  }
   await pause(400)
-  const stock = await getJson(`${API}/products/${code.code}/price-groups/${code.group}/stock?storeId=${STORE_ID}&httpFailure=true`)
+  const stock = await getJson(
+    `${API}/products/${code.code}/price-groups/${code.group}/stock?storeId=${selectedStore.storeId}&httpFailure=true`,
+  )
   const variant = stock.result?.[l2Id]
-  if (!variant || variant.storeStockStatus !== row.stockStatus) throw new Error("store")
+  if (!variant || variant.storeStockStatus !== row.stockStatus || !jar.has("selectedStore_us")) throw new Error("store")
 }
 
 async function listPage(path, offset) {
@@ -160,8 +186,11 @@ async function listPage(path, offset) {
 }
 
 async function storeStock(code) {
+  if (!selectedStore || selectedStore.storeId !== STORE_ID || selectedStore.type !== "USER_SELECTED") throw new Error("store")
   await pause(450)
-  const body = await getJson(`${API}/products/${code.code}/price-groups/${code.group}/stock?storeId=${STORE_ID}&httpFailure=true`)
+  const body = await getJson(
+    `${API}/products/${code.code}/price-groups/${code.group}/stock?storeId=${selectedStore.storeId}&httpFailure=true`,
+  )
   const rows = body.result
   if (!rows || typeof rows !== "object" || Array.isArray(rows)) return null
   const stock = new Map()
@@ -232,13 +261,116 @@ function imageUrl(entry) {
 }
 
 async function downloadImage(url) {
-  await pause(250)
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(20000) })
-  if (!response.ok) return null
-  const bytes = Buffer.from(await response.arrayBuffer())
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return null
-  if (bytes.length < 1000 || bytes.length > 1_500_000) return null
+  const bytes = await engine.fetchBytes(url)
+  if (!bytes || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return null
   return bytes
+}
+
+let tfApi = null
+let faceModel = null
+const cutoutBytes = new Map()
+
+function photoName(url) {
+  try {
+    return new URL(url).pathname.split("/").pop() || ""
+  } catch {
+    return ""
+  }
+}
+
+function isCutout(entry) {
+  const url = imageUrl(entry)
+  if (!url) return false
+  const name = photoName(url)
+  if (!name.startsWith("goods_") || !/\.jpe?g$/i.test(name)) return false
+  if (Array.isArray(entry?.model) && entry.model.length > 0) return false
+  if (Array.isArray(entry?.gender) && entry.gender.length > 0) return false
+  if (entry?.showProductsInImageLink === true) return false
+  return true
+}
+
+function cutoutRank(url) {
+  const name = photoName(url)
+  if (url.includes("/item/")) return 0
+  const sub = Number(name.match(/_sub(\d+)/)?.[1] || 90)
+  if (sub === 14) return 1
+  return 10 + sub
+}
+
+function cutoutUrls(detail, display) {
+  const urls = []
+  const main = detail?.images?.main?.[display]
+  if (isCutout(main)) urls.push(imageUrl(main))
+  const subs = Array.isArray(detail?.images?.sub) ? detail.images.sub : Object.values(detail?.images?.sub || {})
+  for (const entry of subs) {
+    if (!isCutout(entry)) continue
+    const color = String(entry?.colorCode || "")
+    if (color && color !== display) continue
+    const url = imageUrl(entry)
+    if (url) urls.push(url)
+  }
+  return [...new Set(urls)].sort((a, b) => cutoutRank(a) - cutoutRank(b) || a.localeCompare(b))
+}
+
+async function faceModelReady() {
+  if (faceModel) return faceModel
+  const tf = await import("@tensorflow/tfjs")
+  await import("@tensorflow/tfjs-backend-cpu")
+  const blazeface = await import("@tensorflow-models/blazeface")
+  await tf.setBackend("cpu")
+  await tf.ready()
+  tfApi = tf
+  faceModel = await blazeface.load()
+  return faceModel
+}
+
+function imageTensor(bytes) {
+  const decoded = jpeg.decode(bytes, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 256 })
+  const maxWidth = 480
+  const scale = decoded.width > maxWidth ? maxWidth / decoded.width : 1
+  const width = Math.max(1, Math.round(decoded.width * scale))
+  const height = Math.max(1, Math.round(decoded.height * scale))
+  const rgb = new Int32Array(width * height * 3)
+  for (let y = 0; y < height; y += 1) {
+    const sourceY = Math.min(decoded.height - 1, Math.floor(y / scale))
+    for (let x = 0; x < width; x += 1) {
+      const sourceX = Math.min(decoded.width - 1, Math.floor(x / scale))
+      const input = (sourceY * decoded.width + sourceX) * 4
+      const output = (y * width + x) * 3
+      rgb[output] = decoded.data[input]
+      rgb[output + 1] = decoded.data[input + 1]
+      rgb[output + 2] = decoded.data[input + 2]
+    }
+  }
+  return tfApi.tensor3d(rgb, [height, width, 3], "int32")
+}
+
+function faceProbability(face) {
+  const probability = face?.probability
+  const value = Array.isArray(probability) ? probability[0] : probability
+  return typeof value === "number" ? value : 0
+}
+
+async function showsPerson(bytes) {
+  const model = await faceModelReady()
+  let image
+  try {
+    image = imageTensor(bytes)
+    const found = await model.estimateFaces(image, false)
+    return found.some((face) => faceProbability(face) >= 0.75)
+  } catch {
+    return true
+  } finally {
+    image?.dispose?.()
+  }
+}
+
+async function loadCutout(url) {
+  if (cutoutBytes.has(url)) return cutoutBytes.get(url)
+  const bytes = await downloadImage(url)
+  const keep = bytes && !(await showsPerson(bytes)) ? bytes : null
+  cutoutBytes.set(url, keep)
+  return keep
 }
 
 function sizeLabel(size, pld) {
@@ -303,20 +435,12 @@ async function buildProduct(item, bucket) {
     const display = String(color.displayCode || "")
     const sizes = (byColor.get(display) || []).sort((a, b) => a.order - b.order).slice(0, 48)
     if (sizes.length === 0) continue
-    const urls = []
-    const main = imageUrl(detail.images?.main?.[display])
-    if (main) urls.push(["main", main])
-    const subs = Object.values(detail.images?.sub || [])
-      .filter((entry) => String(entry?.colorCode || "") === display)
-      .map((entry) => imageUrl(entry))
-      .filter(Boolean)
-    for (const [index, url] of subs.slice(0, 3).entries()) urls.push([`s${index + 1}`, url])
     const files = []
-    for (const [angle, url] of urls) {
-      if (files.some((file) => file.url === url)) continue
-      const bytes = await downloadImage(url)
+    for (const url of cutoutUrls(detail, display)) {
+      if (files.length >= 4) break
+      const bytes = await loadCutout(url)
       if (!bytes) continue
-      files.push({ angle, url, bytes })
+      files.push({ angle: files.length === 0 ? "main" : `s${files.length}`, url, bytes })
     }
     if (files.length === 0) continue
     const colorName = titleCase(color.name).slice(0, 40) || "Color"
@@ -347,8 +471,10 @@ async function buildProduct(item, bucket) {
   for (const [index, color] of ranked.entries()) {
     const images = []
     for (const file of color.files.slice(0, 4)) {
-      const filename = `${index}-${file.angle}.jpg`
-      await writeFile(new URL(filename, folder), file.bytes)
+      const webp = await engine.encodeWebp(file.bytes)
+      const bytes = webp || file.bytes
+      const filename = `${index}-${file.angle}.${webp ? "webp" : "jpg"}`
+      await writeFile(new URL(filename, folder), bytes)
       images.push(`/uploads/products/${id}/${filename}`)
     }
     if (images.length === 0) continue
@@ -370,7 +496,7 @@ async function buildProduct(item, bucket) {
     source: `${SOURCE_PREFIX}${code.code}`,
     sourceUrl: `https://www.uniqlo.com/us/en/products/${code.code}/${code.group}`,
     store: "UNIQLO — Christiana Mall",
-    ...applyMarkup(priced.cost, priced.compare),
+    ...priceOf(priced.cost, priced.compare),
     weightKg: weightKg(name, kids),
     delivery: "7d",
     descriptions: { ka: "", en: "" },
@@ -413,6 +539,7 @@ async function updateExisting() {
 async function addNew(limit) {
   await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
   await confirmStore()
+  await faceModelReady()
   const share = quotas(limit)
   const products = await readProducts()
   const existing = new Set(
@@ -420,11 +547,13 @@ async function addNew(limit) {
       .filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
       .map((product) => product.source.slice(SOURCE_PREFIX.length)),
   )
-  let added = 0
+  const saved = await engine.readCheckpoint()
+  const cursors = saved?.mode === "add" && saved.done !== true && saved.cursors && typeof saved.cursors === "object" ? saved.cursors : {}
+  let added = saved?.mode === "add" && saved.done !== true && Number.isFinite(saved.added) ? saved.added : 0
   for (const bucket of BUCKETS) {
     const goal = share[bucket.key]
     let got = 0
-    for (let offset = 0; got < goal && offset < 2500; offset += 36) {
+    for (let offset = Number(cursors[bucket.key]) || 0; got < goal && offset < 2500; offset += 36) {
       let page
       try {
         page = await listPage(bucket.path, offset)
@@ -438,6 +567,9 @@ async function addNew(limit) {
         const gender = String(item.genderCategory || "").toUpperCase()
         if (!code || existing.has(code.code) || !bucket.genders.includes(gender)) continue
         await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
+        await engine.noteProduct()
+        cursors[bucket.key] = offset
+        await engine.writeCheckpoint({ mode: "add", cursors, added, done: false })
         let product = null
         try {
           product = await buildProduct(item, bucket)
@@ -455,6 +587,7 @@ async function addNew(limit) {
       if (offset + page.items.length >= page.total) break
     }
   }
+  await engine.writeCheckpoint({ mode: "add", cursors, added, done: true })
   await writeProgress({
     running: false,
     message: null,
@@ -510,10 +643,12 @@ async function sync(site, token, fresh) {
   await writeProgress({ running: false, message: null, result: `სერვერზე გადავიდა ${targets.length} მოდელი.`, error: null })
 }
 
+const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 const mode = process.argv[2]
 const limit = Math.min(100, Math.max(1, Number(process.argv[3]) || 100))
 const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
 
+if (invokedDirectly) {
 try {
   if (mode === "update") await updateExisting()
   else if (mode === "add") await addNew(limit)
@@ -533,4 +668,7 @@ try {
         : "სკანერი ვერ გაეშვა. თავიდან სცადე.",
   })
   process.exitCode = 1
+} finally {
+  await engine.close()
+}
 }

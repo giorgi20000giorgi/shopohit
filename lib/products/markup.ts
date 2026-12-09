@@ -13,6 +13,24 @@ export function netProfit(price: number, cost: number) {
   return Math.round((price - price * STRIPE_RATE - STRIPE_FIXED - cost) * 100) / 100
 }
 
+export function listedPrices(
+  value: { storePrice?: unknown; costUsd?: unknown; priceUsd?: unknown },
+  maxStore: number,
+) {
+  const rawStore = typeof value.storePrice === "number" ? value.storePrice : null
+  const rawCost = typeof value.costUsd === "number" ? value.costUsd : null
+  const store = rawStore !== null && rawStore > 0 && rawStore <= maxStore ? rawStore : null
+  const cost = store ?? (rawCost !== null && rawCost > 0 && rawCost <= maxStore ? rawCost : null)
+  if (cost === null) {
+    return typeof value.priceUsd === "number"
+      ? { costUsd: undefined, storePrice: undefined, sellingPrice: value.priceUsd, priceUsd: value.priceUsd }
+      : null
+  }
+  const priceUsd = sellingPrice(cost)
+  const rounded = Math.round(cost * 100) / 100
+  return { costUsd: rounded, storePrice: rounded, sellingPrice: priceUsd, priceUsd }
+}
+
 export function applyMarkup(cost: number, compareCost: number | null) {
   const priceUsd = sellingPrice(cost)
   const compareAtUsd =

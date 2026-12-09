@@ -41,6 +41,9 @@ data/uq-synced-ids.json
 data/ff-plan.json
 data/ff-urls.json
 data/ff-cache/
+data/scanner-chrome/
+data/scanner-cache/
+data/scanner-checkpoints/
 data/ff-slice.json
 data/ff-batch.json
 data/ff-pump.js

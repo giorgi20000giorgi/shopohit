@@ -40,6 +40,8 @@ function parseStored(value: unknown): StoredProduct | null {
       internalStoreName(typeof value.source === "string" ? value.source : "") ||
       (typeof value.store === "string" ? value.store : ""),
     costUsd: typeof value.costUsd === "number" && value.costUsd > 0 ? value.costUsd : undefined,
+    storePrice: typeof value.storePrice === "number" && value.storePrice > 0 ? value.storePrice : undefined,
+    sellingPrice: typeof value.sellingPrice === "number" && value.sellingPrice > 0 ? value.sellingPrice : undefined,
     priceUsd: value.priceUsd,
     compareAtUsd: typeof value.compareAtUsd === "number" ? value.compareAtUsd : null,
     weightKg: value.weightKg,
@@ -107,6 +109,8 @@ export function upsertProduct(product: StoredProduct) {
         store: product.store || current[index].store,
         sourceUrl: product.sourceUrl || current[index].sourceUrl,
         costUsd: product.costUsd ?? current[index].costUsd,
+        storePrice: product.storePrice ?? current[index].storePrice,
+        sellingPrice: product.sellingPrice ?? current[index].sellingPrice,
       }
     }
     await writeProducts(next)
@@ -130,6 +134,8 @@ export function replaceProduct(product: StoredProduct) {
       store: product.store || current[index].store,
       sourceUrl: product.sourceUrl || current[index].sourceUrl,
       costUsd: product.costUsd ?? current[index].costUsd,
+      storePrice: product.storePrice ?? current[index].storePrice,
+      sellingPrice: product.sellingPrice ?? current[index].sellingPrice,
     }
     await writeProducts(next)
   })
