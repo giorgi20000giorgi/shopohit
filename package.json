@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "scan:famousfootwear": "node scripts/famousfootwear-job.mjs update",
-    "scan:sunglasshut": "node scripts/sunglasshut-job.mjs update"
+    "scan:sunglasshut": "node scripts/sunglasshut-job.mjs update",
+    "scan:uniqlo": "node scripts/uniqlo-job.mjs update"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

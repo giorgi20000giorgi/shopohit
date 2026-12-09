@@ -1,6 +1,7 @@
 const STORES = [
   { prefix: "famousfootwear:03591:", name: "Famous Footwear — Price's Corner" },
   { prefix: "sunglasshut:6097:", name: "Sunglass Hut — Christiana Mall" },
+  { prefix: "uniqlo:129991:", name: "UNIQLO — Christiana Mall" },
 ]
 
 export function internalStoreName(source: string) {

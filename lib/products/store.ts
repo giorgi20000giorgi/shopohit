@@ -13,8 +13,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function readSourceUrl(value: unknown) {
   if (typeof value !== "string") return undefined
-  if (!/^https:\/\/www\.sunglasshut\.com\/us\/[A-Za-z0-9][A-Za-z0-9/_.-]{0,180}$/.test(value)) return undefined
-  return value
+  if (/^https:\/\/www\.sunglasshut\.com\/us\/[A-Za-z0-9][A-Za-z0-9/_.-]{0,180}$/.test(value)) return value
+  if (/^https:\/\/www\.uniqlo\.com\/us\/en\/products\/E[0-9]{5,9}-[0-9]{3}\/[0-9]{2}$/.test(value)) return value
+  return undefined
 }
 
 function parseStored(value: unknown): StoredProduct | null {

@@ -16,6 +16,7 @@ export type ScanProgress = {
 const idle: ScanProgress = { running: false, message: null, result: null, error: null }
 const famousProgress = path.join(process.cwd(), "data", "scan-progress.json")
 const sunglassProgress = path.join(process.cwd(), "data", "sgh-progress.json")
+const uniqloProgress = path.join(process.cwd(), "data", "uq-progress.json")
 
 function localHost(value: string) {
   const host = value.split(":")[0]?.toLowerCase() ?? ""
@@ -37,6 +38,19 @@ async function readProgress(file = famousProgress): Promise<ScanProgress> {
   }
 }
 
+async function anotherScanRunning(current: string) {
+  const files = [
+    ["famous", famousProgress],
+    ["sunglass", sunglassProgress],
+    ["uniqlo", uniqloProgress],
+  ] as const
+  for (const [name, file] of files) {
+    if (name === current) continue
+    if ((await readProgress(file)).running) return true
+  }
+  return false
+}
+
 export async function readFamousScan() {
   await requireAdmin()
   return readProgress()
@@ -50,6 +64,7 @@ export async function startFamousScan(mode: "update" | "add", count = 50) {
   }
   const current = await readProgress()
   if (current.running) return current
+  if (await anotherScanRunning("famous")) return { ...idle, error: "სკანერი უკვე მუშაობს." }
   const amount = Math.min(50, Math.max(1, Math.floor(Number(count)) || 50))
   const progress = { running: true, message: "მუშავდება 0 / …", result: null, error: null }
   await writeFile(famousProgress, `${JSON.stringify(progress)}\n`)
@@ -77,13 +92,41 @@ export async function startSunglassScan(mode: "update" | "add" | "sync", count =
     return { ...idle, error: "სკანერი მხოლოდ ლოკალურ კომპიუტერზე ეშვება." }
   }
   const current = await readProgress(sunglassProgress)
-  const other = await readProgress(famousProgress)
   if (current.running) return current
-  if (other.running) return { ...idle, error: "სკანერი უკვე მუშაობს." }
+  if (await anotherScanRunning("sunglass")) return { ...idle, error: "სკანერი უკვე მუშაობს." }
   const amount = Math.min(50, Math.max(1, Math.floor(Number(count)) || 50))
   const progress = { running: true, message: "მუშავდება 0 / …", result: null, error: null }
   await writeFile(sunglassProgress, `${JSON.stringify(progress)}\n`)
   const args = [path.join(process.cwd(), "scripts", "sunglasshut-job.mjs"), mode]
+  if (mode === "add") args.push(String(amount))
+  const child = spawn(process.execPath, args, {
+    cwd: process.cwd(),
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true,
+  })
+  child.unref()
+  return progress
+}
+
+export async function readUniqloScan() {
+  await requireAdmin()
+  return readProgress(uniqloProgress)
+}
+
+export async function startUniqloScan(mode: "update" | "add" | "sync", count = 100) {
+  await requireAdmin()
+  const host = (await headers()).get("host") ?? ""
+  if (process.env.NODE_ENV === "production" || !localHost(host)) {
+    return { ...idle, error: "სკანერი მხოლოდ ლოკალურ კომპიუტერზე ეშვება." }
+  }
+  const current = await readProgress(uniqloProgress)
+  if (current.running) return current
+  if (await anotherScanRunning("uniqlo")) return { ...idle, error: "სკანერი უკვე მუშაობს." }
+  const amount = Math.min(100, Math.max(1, Math.floor(Number(count)) || 100))
+  const progress = { running: true, message: "მუშავდება 0 / …", result: null, error: null }
+  await writeFile(uniqloProgress, `${JSON.stringify(progress)}\n`)
+  const args = [path.join(process.cwd(), "scripts", "uniqlo-job.mjs"), mode]
   if (mode === "add") args.push(String(amount))
   const child = spawn(process.execPath, args, {
     cwd: process.cwd(),
