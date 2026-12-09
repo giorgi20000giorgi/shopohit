@@ -56,7 +56,7 @@ export async function readFamousScan() {
   return readProgress()
 }
 
-export async function startFamousScan(mode: "update" | "add", count = 50) {
+export async function startFamousScan(mode: "update" | "add" | "sync", count = 50) {
   await requireAdmin()
   const host = (await headers()).get("host") ?? ""
   if (process.env.NODE_ENV === "production" || !localHost(host)) {
@@ -68,7 +68,7 @@ export async function startFamousScan(mode: "update" | "add", count = 50) {
   const amount = Math.min(50, Math.max(1, Math.floor(Number(count)) || 50))
   const progress = { running: true, message: "მუშავდება 0 / …", result: null, error: null }
   await writeFile(famousProgress, `${JSON.stringify(progress)}\n`)
-  const args = [path.join(process.cwd(), "scripts", "famousfootwear-job.mjs"), mode === "add" ? "add" : "update"]
+  const args = [path.join(process.cwd(), "scripts", "famousfootwear-job.mjs"), mode]
   if (mode === "add") args.push(String(amount))
   const child = spawn(process.execPath, args, {
     cwd: process.cwd(),

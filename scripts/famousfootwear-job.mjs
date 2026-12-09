@@ -20,6 +20,7 @@ const SOURCE_PREFIX = "famousfootwear:03591:"
 const ANGLES = ["pair", "right", "left", "top", "back", "bottom"]
 const productsPath = new URL("../data/products.json", import.meta.url)
 const progressPath = new URL("../data/scan-progress.json", import.meta.url)
+const syncedPath = new URL("../data/ff-synced-ids.json", import.meta.url)
 const cacheDirectory = new URL("../data/ff-cache/", import.meta.url)
 
 function readEnv(name) {
@@ -143,18 +144,73 @@ function cacheFile(url) {
   return new URL(`${createHash("sha256").update(url).digest("hex")}.jpg`, cacheDirectory)
 }
 
+let photoBlocked = 0
+let chromeStopped = false
+let chromeSession = null
+
+function jpegBytes(bytes) {
+  return bytes.length >= 1000 && bytes.length <= 400_000 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+}
+
+async function openChrome() {
+  if (chromeSession) return chromeSession
+  const { chromium } = await import("playwright")
+  const browser = await chromium.launch({ channel: "chrome", headless: false })
+  const page = await browser.newPage()
+  await page.goto("https://www.famousfootwear.com/", { waitUntil: "domcontentloaded", timeout: 45000 })
+  await page.waitForTimeout(4000)
+  chromeSession = { browser, page }
+  return chromeSession
+}
+
+async function closeChrome() {
+  const session = chromeSession
+  chromeSession = null
+  if (session) await session.browser.close().catch(() => {})
+}
+
+async function chromeImage(url) {
+  const session = await openChrome()
+  const payload = await session.page.evaluate(async (imageUrl) => {
+    const response = await fetch(imageUrl, { credentials: "include" })
+    if (!response.ok) return { status: response.status, b64: "" }
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    let binary = ""
+    for (let index = 0; index < bytes.length; index += 8192) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(index, index + 8192))
+    }
+    return { status: response.status, b64: btoa(binary) }
+  }, url)
+  if (!payload?.b64) {
+    if (payload?.status === 403 || payload?.status === 429) photoBlocked += 1
+    return null
+  }
+  return Buffer.from(payload.b64, "base64")
+}
+
 async function downloadImage(url) {
   try {
     const cached = await readFile(cacheFile(url))
-    if (cached[0] === 0xff && cached[1] === 0xd8) return cached
+    if (jpegBytes(cached)) return cached
   } catch {
     // The photo is not in the local cache yet.
   }
   await pause(400)
-  const response = await fetch(url)
-  if (!response.ok) return null
-  const bytes = Buffer.from(await response.arrayBuffer())
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes.length < 1000 || bytes.length > 400_000) return null
+  let bytes = null
+  if (!chromeStopped) {
+    try {
+      bytes = await chromeImage(url)
+    } catch {
+      chromeStopped = true
+      await closeChrome()
+    }
+  }
+  if (!bytes || !jpegBytes(bytes)) {
+    chromeStopped = true
+    await closeChrome()
+    photoBlocked += 1
+    return null
+  }
   await mkdir(cacheDirectory, { recursive: true })
   await writeFile(cacheFile(url), bytes)
   return bytes
@@ -166,7 +222,36 @@ async function upload(site, uploadToken, body) {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${uploadToken}` },
     body: JSON.stringify(body),
   })
-  if (!response.ok) throw new Error("upload")
+  if (!response.ok) throw new Error(response.status === 404 ? "missing" : "upload")
+}
+
+async function readSynced() {
+  try {
+    const parsed = JSON.parse(await readFile(syncedPath, "utf8"))
+    return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : [])
+  } catch {
+    return new Set()
+  }
+}
+
+async function markSynced(id) {
+  const ids = await readSynced()
+  if (ids.has(id)) return
+  ids.add(id)
+  await writeFile(syncedPath, JSON.stringify([...ids]))
+}
+
+function savedStyles(products) {
+  const styles = new Set()
+  for (const product of products) {
+    if (!String(product.source || "").startsWith(SOURCE_PREFIX)) continue
+    for (const color of product.colors || []) {
+      for (const size of color.sizes || []) {
+        if (size?.sku) styles.add(styleOf(size.sku))
+      }
+    }
+  }
+  return styles
 }
 
 function stockOf(colors, skus) {
@@ -194,30 +279,43 @@ async function updateExisting(token, uploadToken, site) {
   await writeProgress({ running: false, message: null, result: `განახლდა ${targets.length} მოდელი.`, error: null })
 }
 
-async function popularGroups(token, storeStyles, existing, limit) {
-  const chosen = []
-  const seen = new Set(existing)
-  for (let first = 0; chosen.length < limit && first < 2500; first += 40) {
-    await pause(900)
-    const json = await search(token, {
-      aq: "@objecttype==SellableItem @source==20000_FamousFootwear_Catalog @webdepartment==Shoes",
-      sortCriteria: "@totalreviewcount descending",
-      numberOfResults: 40,
-      firstResult: first,
-      fieldsToInclude: ["productgroupid", "itemnumber"],
+function reviewCount(raw) {
+  const value = Array.isArray(raw?.totalreviewcount) ? raw.totalreviewcount[0] : raw?.totalreviewcount
+  const number = Number(value)
+  return Number.isFinite(number) ? number : 0
+}
+
+async function popularGroups(token, storeStyles, existing, limit, knownStyles) {
+  const pending = [...storeStyles].filter((style) => /^[A-Za-z0-9]+$/.test(style) && !knownStyles.has(style))
+  const ranked = new Map()
+  const batchSize = 40
+  for (let index = 0; index < pending.length; index += batchSize) {
+    const batch = pending.slice(index, index + batchSize)
+    await writeProgress({
+      running: true,
+      message: `იძებნება ${limit} ახალი. ნანახია ${Math.min(index + batch.length, pending.length)} / ${pending.length}`,
+      result: null,
+      error: null,
     })
-    const rows = json.results || []
-    if (rows.length === 0) break
-    for (const row of rows) {
+    await pause(700)
+    const clause = batch.map((style) => `@itemnumber=="${style}"`).join(" OR ")
+    const json = await search(token, {
+      aq: `@objecttype==SellableItem @source==20000_FamousFootwear_Catalog @webdepartment==Shoes (${clause})`,
+      sortCriteria: "@totalreviewcount descending",
+      numberOfResults: 100,
+      fieldsToInclude: ["productgroupid", "itemnumber", "totalreviewcount"],
+    })
+    for (const row of json.results || []) {
       const group = String(row.raw?.productgroupid || "")
-      const style = String(row.raw?.itemnumber || "")
-      if (!group || seen.has(group) || !storeStyles.has(style)) continue
-      seen.add(group)
-      chosen.push(group)
-      if (chosen.length >= limit) break
+      if (!group || existing.has(group)) continue
+      const reviews = reviewCount(row.raw)
+      ranked.set(group, Math.max(ranked.get(group) || 0, reviews))
     }
   }
-  return chosen
+  return [...ranked.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([group]) => group)
 }
 
 async function allRows(token, aq, fields) {
@@ -306,12 +404,15 @@ async function buildProduct(token, group, skus) {
     const images = []
     for (const [angle, url] of entry.color.urls.slice(0, 4)) {
       const bytes = await downloadImage(url)
-      if (!bytes) continue
-      const filename = `${index}-${angle}.jpg`
-      const folder = new URL(`../public/uploads/products/${id}/`, import.meta.url)
-      await mkdir(folder, { recursive: true })
-      await writeFile(new URL(filename, folder), bytes)
-      images.push(`/uploads/products/${id}/${filename}`)
+      if (bytes) {
+        const filename = `${index}-${angle}.jpg`
+        const folder = new URL(`../public/uploads/products/${id}/`, import.meta.url)
+        await mkdir(folder, { recursive: true })
+        await writeFile(new URL(filename, folder), bytes)
+        images.push(`/uploads/products/${id}/${filename}`)
+      } else if (url.startsWith("https://www.famousfootwear.com/blob/product-images/")) {
+        images.push(url)
+      }
     }
     if (images.length === 0 || sizes.length === 0) continue
     colors.push({
@@ -345,46 +446,117 @@ async function buildProduct(token, group, skus) {
   }
 }
 
-async function publish(site, uploadToken, product) {
-  for (const color of product.colors) {
+function uploadName(image, colorIndex) {
+  const filename = String(image.split("/").pop() || "")
+  if (/^[0-7]-(pair|right|left|top|back|bottom)\.jpg$/.test(filename)) return filename
+  const angle = filename.match(/^(pair|right|left|top|back|bottom)\.jpg$/)
+  if (!angle || colorIndex > 7) return null
+  return `${colorIndex}-${angle[1]}.jpg`
+}
+
+const STORE_PHOTO = /^https:\/\/www\.famousfootwear\.com\/blob\/product-images\/[A-Za-z0-9/_.-]+$/
+
+function uploadProduct(product) {
+  const descriptions = product.descriptions || {}
+  const colors = []
+  const files = []
+  for (const [colorIndex, color] of product.colors.entries()) {
+    const images = []
     for (const image of color.images) {
-      const filename = image.split("/").pop()
-      const bytes = await readFile(new URL(`../public${image}`, import.meta.url))
-      await pause(350)
-      await upload(site, uploadToken, { kind: "image", id: product.id, name: filename, data: bytes.toString("base64") })
+      if (STORE_PHOTO.test(image)) {
+        if (!images.includes(image)) images.push(image)
+        continue
+      }
+      const name = uploadName(image, colorIndex)
+      const path = `/uploads/products/${product.id}/${name}`
+      if (!name || images.includes(path)) continue
+      images.push(path)
+      files.push({ file: image, name })
     }
+    if (images.length === 0) continue
+    colors.push({ ...color, images, mainImage: 0 })
   }
-  await upload(site, uploadToken, { kind: "product", product })
+  return {
+    product: {
+      ...product,
+      descriptions: {
+        ka: typeof descriptions.ka === "string" ? descriptions.ka : "",
+        en: typeof descriptions.en === "string" ? descriptions.en : "",
+      },
+      colors,
+    },
+    files,
+  }
+}
+
+async function publish(site, uploadToken, product) {
+  const prepared = uploadProduct(product)
+  if (prepared.product.colors.length === 0) throw new Error("upload")
+  for (const file of prepared.files) {
+    const bytes = await readFile(new URL(`../public${file.file}`, import.meta.url))
+    await pause(350)
+    await upload(site, uploadToken, { kind: "image", id: product.id, name: file.name, data: bytes.toString("base64") })
+  }
+  await upload(site, uploadToken, { kind: "product", product: prepared.product })
 }
 
 async function addNew(token, uploadToken, site, limit) {
+  photoBlocked = 0
   await writeProgress({ running: true, message: "მუშავდება 0 / …", result: null, error: null })
   const skus = await storeSkus(token)
   const styles = new Set([...skus].map(styleOf))
   const products = await readProducts()
-  const existing = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length))
-  const groups = await popularGroups(token, styles, existing, limit)
+  const existing = new Set(products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length)))
+  const groups = await popularGroups(token, styles, existing, limit, savedStyles(products))
   let added = 0
   for (const [index, group] of groups.entries()) {
     await writeProgress({ running: true, message: `მუშავდება ${index + 1} / ${groups.length}`, result: null, error: null })
     await pause(2400)
     const product = await buildProduct(token, group, skus)
     if (!product) continue
+    if (products.some((item) => item.id === product.id || item.source === product.source)) continue
     products.push(product)
     await writeProducts(products)
     try {
       await publish(site, uploadToken, product)
+      await markSynced(product.id)
     } catch {
-      // The shoe is saved on this computer. The site upload can be repeated.
+      // The shoe is saved on this computer. Sync can send it later.
     }
     added += 1
   }
   await writeProgress({
     running: false,
     message: null,
-    result: added > 0 ? `დაემატა ${added} ახალი მოდელი.` : "ახალი მოდელი ვერ მოიძებნა.",
+    result: added > 0 ? `დაემატა ${added} ახალი მოდელი.` : photoBlocked > 0 ? "ფოტოს სერვერმა დაბლოკა, ამიტომ ახალი მოდელი ვერ შეინახა." : "ახალი მოდელი ვერ მოიძებნა.",
     error: null,
   })
+}
+
+async function sync(site, uploadToken) {
+  const products = await readProducts()
+  const already = await readSynced()
+  const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX) && !already.has(product.id))
+  await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length}`, result: null, error: null })
+  if (targets.length === 0) {
+    const any = products.some((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
+    await writeProgress({
+      running: false,
+      message: null,
+      result: any ? "სერვერზე უკვეა ყველა მოდელი." : "მოდელი ჯერ არ არის.",
+      error: null,
+    })
+    return
+  }
+  let done = 0
+  for (const product of targets) {
+    done += 1
+    await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
+    await pause(1200)
+    await publish(site, uploadToken, product)
+    await markSynced(product.id)
+  }
+  await writeProgress({ running: false, message: null, result: `სერვერზე გადავიდა ${done} მოდელი.`, error: null })
 }
 
 async function addGroups(token, uploadToken, site, groups) {
@@ -399,12 +571,14 @@ async function addGroups(token, uploadToken, site, groups) {
     await pause(2400)
     const product = await buildProduct(token, group, skus)
     if (!product) continue
+    if (products.some((item) => item.id === product.id || item.source === product.source)) continue
     products.push(product)
     await writeProducts(products)
     try {
       await publish(site, uploadToken, product)
+      await markSynced(product.id)
     } catch {
-      // The shoe is saved on this computer. The site upload can be repeated.
+      // The shoe is saved on this computer. Sync can send it later.
     }
     added += 1
   }
@@ -420,8 +594,8 @@ async function plan(token, limit) {
   const skus = await storeSkus(token)
   const styles = new Set([...skus].map(styleOf))
   const products = await readProducts()
-  const existing = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length))
-  const groups = await popularGroups(token, styles, existing, limit)
+  const existing = new Set(products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length)))
+  const groups = await popularGroups(token, styles, existing, limit, savedStyles(products))
   const planned = []
   for (const [index, group] of groups.entries()) {
     await writeProgress({ running: true, message: `მუშავდება ${index + 1} / ${groups.length}`, result: null, error: null })
@@ -464,10 +638,26 @@ const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
 try {
   if (mode === "update") await updateExisting(token, uploadToken, site)
   else if (mode === "add") await addNew(token, uploadToken, site, limit)
+  else if (mode === "sync") await sync(site, uploadToken)
   else if (mode === "only") await addGroups(token, uploadToken, site, process.argv.slice(3))
   else if (mode === "plan") await plan(token, limit)
   else throw new Error("mode")
-} catch {
-  await writeProgress({ running: false, message: null, result: null, error: "სკანერი ვერ გაეშვა. თავიდან სცადე." })
+} catch (error) {
+  await closeChrome()
+  const message = error instanceof Error ? error.message : ""
+  const text =
+    message === "missing"
+      ? "სერვერზე ეს სკანერი ჯერ არ დგას."
+      : message === "upload"
+        ? "სერვერზე ვერ გადავიდა. თავიდან სცადე."
+        : "სკანერი ვერ გაეშვა. თავიდან სცადე."
+  await writeProgress({
+    running: false,
+    message: null,
+    result: null,
+    error: text,
+  })
   process.exitCode = 1
+} finally {
+  await closeChrome()
 }

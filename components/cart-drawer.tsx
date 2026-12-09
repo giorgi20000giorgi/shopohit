@@ -64,7 +64,7 @@ export function CartDrawer() {
                     className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-[#f3f4f6]"
                     onClick={() => setOpen(false)}
                   >
-                    <Image src={item.image} alt="" fill sizes="80px" className="object-contain" />
+                    <Image src={item.image} alt="" fill unoptimized={item.image.startsWith("https://")} sizes="80px" className="object-contain" />
                   </Link>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-neutral-500">{item.brand}</p>

@@ -25,6 +25,7 @@ export function ProductCard({ product }: { product: Product }) {
               src={image}
               alt={`${item.brand} ${item.name}`}
               fill
+              unoptimized={image.startsWith("https://")}
               sizes="(min-width: 1024px) 25vw, 50vw"
               className={
                 product.subcategorySlug === "sunglasses"

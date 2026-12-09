@@ -102,6 +102,7 @@ export function ProductDetail({ product }: { product: Product }) {
                 alt={`${localized.brand} ${localized.name}${showColors ? ` — ${variant.color}` : ""}`}
                 fill
                 priority
+                unoptimized={image.startsWith("https://")}
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 className={widePhoto ? "object-contain" : "object-cover"}
               />
@@ -120,7 +121,7 @@ export function ProductDetail({ product }: { product: Product }) {
                   )}
                   aria-label={t.product.image(index + 1)}
                 >
-                  <Image src={src} alt="" fill sizes="64px" className={widePhoto ? "object-contain" : "object-cover"} />
+                  <Image src={src} alt="" fill unoptimized={src.startsWith("https://")} sizes="64px" className={widePhoto ? "object-contain" : "object-cover"} />
                 </button>
               ))}
             </div>

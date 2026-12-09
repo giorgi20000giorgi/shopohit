@@ -35,6 +35,7 @@ yarn-error.log*
 data/scan-progress.json
 data/sgh-progress.json
 data/sgh-synced-ids.json
+data/ff-synced-ids.json
 data/uq-progress.json
 data/uq-synced-ids.json
 data/ff-plan.json

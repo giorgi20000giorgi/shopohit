@@ -21,8 +21,12 @@ function optionId(label: string, index: number) {
   return slug || `opt-${index}`
 }
 
+function storedImage(src: string) {
+  return src.startsWith("/") || src.startsWith("https://www.famousfootwear.com/blob/product-images/")
+}
+
 function orderedImages(images: string[], mainImage: number) {
-  const files = images.filter((src) => src.startsWith("/"))
+  const files = images.filter(storedImage)
   if (files.length === 0) return []
   const main = files[mainImage] ?? files[0]
   return [main, ...files.filter((src) => src !== main)]

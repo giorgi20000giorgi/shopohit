@@ -41,6 +41,7 @@ export function ProductList({ products }: { products: StoredProduct[] }) {
                       src={image}
                       alt=""
                       fill
+                      unoptimized={image.startsWith("https://")}
                       sizes="128px"
                       className={product.kind === "sunglasses" ? "object-contain" : "object-cover"}
                     />

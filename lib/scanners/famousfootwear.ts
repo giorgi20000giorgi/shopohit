@@ -96,6 +96,7 @@ export async function applyUploadedStock(updates: StockUpdate[]) {
 
 const PRODUCT_ID = /^p_ff03591_[0-9]{4,12}$/
 const IMAGE_NAME = /^[0-7]-(pair|right|left|top|back|bottom)\.jpg$/
+const PHOTO_URL = /^https:\/\/www\.famousfootwear\.com\/blob\/product-images\/[A-Za-z0-9/_.-]+$/
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -157,10 +158,13 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
     for (const image of color.images) {
       if (typeof image !== "string") return null
       const prefix = `/uploads/products/${id}/`
-      if (!image.startsWith(prefix)) return null
-      const filename = image.slice(prefix.length)
-      if (!IMAGE_NAME.test(filename)) return null
-      images.push(image)
+      if (image.startsWith(prefix)) {
+        const filename = image.slice(prefix.length)
+        if (!IMAGE_NAME.test(filename)) return null
+        images.push(image)
+      } else if (PHOTO_URL.test(image)) {
+        images.push(image)
+      } else return null
     }
     if (color.mainImage < 0 || color.mainImage >= images.length) return null
     const sizes = []
@@ -211,6 +215,7 @@ export function parseProductUpload(value: unknown) {
 export async function saveUploadedProduct(product: StoredProduct) {
   for (const color of product.colors) {
     for (const image of color.images) {
+      if (!image.startsWith("/")) continue
       await access(path.join(process.cwd(), "public", image.replace(/^\//, "")))
     }
   }

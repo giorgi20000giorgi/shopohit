@@ -22,7 +22,7 @@ export function FamousScanPanel() {
     return () => window.clearInterval(timer)
   }, [])
 
-  function run(mode: "update" | "add") {
+  function run(mode: "update" | "add" | "sync") {
     startTransition(async () => {
       setProgress(await startFamousScan(mode, Number(count)))
     })
@@ -48,6 +48,9 @@ export function FamousScanPanel() {
           onChange={(event) => setCount(event.target.value.replace(/[^\d]/g, "").slice(0, 2))}
         />
       </div>
+      <Button type="button" className="h-11" disabled={busy} onClick={() => run("sync")}>
+        სერვერზე გაშვება / სინქრონი
+      </Button>
       {progress.message ? <p className="text-sm text-neutral-700">{progress.message}</p> : null}
       {progress.result ? <p className="text-sm text-neutral-700">{progress.result}</p> : null}
       {progress.error ? <p className="text-sm text-red-600">{progress.error}</p> : null}

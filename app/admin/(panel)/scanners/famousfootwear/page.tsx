@@ -21,8 +21,9 @@ export default function FamousFootwearScannerPage() {
       <div className="rounded-3xl border border-neutral-200 bg-white p-6">
         <p className="text-sm font-medium">მარაგი და ახალი მოდელები</p>
         <p className="mt-2 text-sm leading-6 text-neutral-500">
-          განახლება გადაიხაზავს იმ ზომებს, რომლებიც მაღაზიაში აღარ დევს. დამატება წამოიღებს ყველაზე
-          მოთხოვნად მოდელებს, რომლებიც ამ ფილიალშია და საიტზე ჯერ არ არის.
+          განახლება გადაიხაზავს იმ ზომებს, რომლებიც მაღაზიაში აღარ დევს. დამატება წამოიღებს
+          შემდეგ მოთხოვნად მოდელებს, რომლებიც ამ ფილიალშია და საიტზე ჯერ არ არის. სერვერზე
+          გაშვება ამ კომპიუტერზე შენახულ ფეხსაცმელს shopohit.com-ზე გადაიტანს.
         </p>
         <Suspense fallback={null}>
           <LocalScan />

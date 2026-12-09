@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react"
 import type { Metadata } from "next"
+import { io } from "next/cache"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { AdminShell } from "@/components/admin/admin-shell"
@@ -19,6 +20,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 }
 
 async function GuardedAdmin({ children }: { children: ReactNode }) {
+  await io()
   const jar = await cookies()
   if (!validSession(jar.get(ADMIN_COOKIE)?.value)) redirect("/admin/login")
   return <AdminShell>{children}</AdminShell>
