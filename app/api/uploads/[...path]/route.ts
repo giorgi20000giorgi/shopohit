@@ -30,9 +30,13 @@ async function serve(parts: string[]) {
   if (!file) return new Response(null, { status: 404 })
 
   try {
-    const info = await stat(file)
+    const info = await stat(/* turbopackIgnore: true */ file)
     if (!info.isFile()) return new Response(null, { status: 404 })
-    const [rootReal, fileReal, bytes] = await Promise.all([realpath(ROOT), realpath(file), readFile(file)])
+    const [rootReal, fileReal, bytes] = await Promise.all([
+      realpath(/* turbopackIgnore: true */ ROOT),
+      realpath(/* turbopackIgnore: true */ file),
+      readFile(/* turbopackIgnore: true */ file),
+    ])
     if (fileReal !== rootReal && !fileReal.startsWith(rootReal + path.sep)) {
       return new Response(null, { status: 404 })
     }
