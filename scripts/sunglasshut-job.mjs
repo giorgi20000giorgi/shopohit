@@ -23,6 +23,7 @@ const UNGROUPED = "prod_live_sgh_en-us__ungrouped"
 const ANGLES = [
   ["Front", "front"],
   ["Quarter", "quarter"],
+  ["30", "quarter"],
   ["Side", "side"],
   ["Back", "back"],
   ["Closed", "closed"],
@@ -149,7 +150,7 @@ function photoUrls(attachments) {
   const urls = []
   for (const [name, angle] of ANGLES) {
     const found = carousel.find((item) => item.name === name)
-    if (!found || urls.some((item) => item.url === found.url)) continue
+    if (!found || urls.some((item) => item.url === found.url || item.angle === angle)) continue
     urls.push({ url: found.url, angle })
   }
   return urls.slice(0, 4)
@@ -170,7 +171,7 @@ async function downloadImage(url) {
   const bytes = Buffer.from(await response.arrayBuffer())
   const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
   const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
-  if ((!png && !jpeg) || bytes.length < 1000 || bytes.length > 750_000) return null
+  if ((!png && !jpeg) || bytes.length < 1000 || bytes.length > 3_000_000) return null
   return { bytes, ext: png ? "png" : "jpg" }
 }
 
@@ -411,6 +412,66 @@ async function sync(site, token, fresh) {
   await writeProgress({ running: false, message: null, result: `სერვერზე გადავიდა ${targets.length} მოდელი.`, error: null })
 }
 
+async function refreshPhotos(app, key) {
+  const products = await readProducts()
+  const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
+  await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length || 0}`, result: null, error: null })
+  let done = 0
+  let filled = 0
+  for (const product of targets) {
+    done += 1
+    await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
+    let changed = false
+    for (const [index, color] of product.colors.entries()) {
+      if (color.images.length >= 2) continue
+      const sku = String(color.sizes.find((size) => size.sku)?.sku || "")
+      if (!/^[0-9]{8,14}$/.test(sku)) continue
+      await pause(400)
+      let json
+      try {
+        json = await algolia(app, key, UNGROUPED, {
+          query: "",
+          filters: `partnumberId:${sku}`,
+          hitsPerPage: 1,
+          attributesToRetrieve: ["attachments"],
+        })
+      } catch {
+        continue
+      }
+      const photos = photoUrls(json.hits?.[0]?.attachments)
+      const folderIndex = String(color.images[0] || "").match(/\/(\d+)-/)?.[1] ?? String(index)
+      const images = []
+      for (const photo of photos) {
+        const existing = color.images.find((image) => image.includes(`/${folderIndex}-${photo.angle}.`))
+        if (existing) {
+          images.push(existing)
+          continue
+        }
+        const file = await downloadImage(photo.url)
+        if (!file) continue
+        const filename = `${folderIndex}-${photo.angle}.${file.ext}`
+        const folder = new URL(`../public/uploads/products/${product.id}/`, import.meta.url)
+        await mkdir(folder, { recursive: true })
+        await writeFile(new URL(filename, folder), file.bytes)
+        images.push(`/uploads/products/${product.id}/${filename}`)
+      }
+      if (images.length > color.images.length) {
+        color.images = images
+        color.mainImage = 0
+        changed = true
+        filled += 1
+      }
+    }
+    if (changed) await writeProducts(products)
+  }
+  await writeProgress({
+    running: false,
+    message: null,
+    result: filled > 0 ? `ფოტო დაემატა ${filled} ფერს.` : "ახალი ფოტო არ იყო.",
+    error: null,
+  })
+}
+
 const mode = process.argv[2]
 const limit = Math.min(50, Math.max(1, Number(process.argv[3]) || 50))
 const app = readEnv("SUNGLASS_ALGOLIA_APP")
@@ -420,6 +481,7 @@ const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
 try {
   if (mode === "update") await updateExisting(app, key)
   else if (mode === "add") await addNew(app, key, limit)
+  else if (mode === "photos") await refreshPhotos(app, key)
   else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"), process.argv[3] === "fresh")
   else throw new Error("mode")
 } catch (error) {

@@ -33,6 +33,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const variant = localized.variants.find((item) => item.id === colorId) ?? localized.variants[0]
   const option = variant.options.find((item) => item.id === optionId) ?? variant.options[0]
   const image = variant.images[imageIndex] ?? variant.images[0]
+  const widePhoto = product.subcategorySlug === "sunglasses"
   const showColors = localized.variants.length > 1
   const optionSignatures = new Set(
     localized.variants.map((item) => item.options.map((option) => option.id).join("|")),
@@ -89,7 +90,12 @@ export function ProductDetail({ product }: { product: Product }) {
       </nav>
       <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
         <div>
-          <div className="relative aspect-square overflow-hidden rounded-3xl bg-[#f3f4f6]">
+          <div
+            className={cn(
+              "relative overflow-hidden rounded-3xl bg-[#f3f4f6]",
+              widePhoto ? "aspect-[2/1]" : "aspect-square",
+            )}
+          >
             {image && (
               <Image
                 src={image}
@@ -97,7 +103,7 @@ export function ProductDetail({ product }: { product: Product }) {
                 fill
                 priority
                 sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
+                className={widePhoto ? "object-contain" : "object-cover"}
               />
             )}
           </div>
@@ -114,7 +120,7 @@ export function ProductDetail({ product }: { product: Product }) {
                   )}
                   aria-label={t.product.image(index + 1)}
                 >
-                  <Image src={src} alt="" fill sizes="64px" className="object-cover" />
+                  <Image src={src} alt="" fill sizes="64px" className={widePhoto ? "object-contain" : "object-cover"} />
                 </button>
               ))}
             </div>

@@ -26,7 +26,11 @@ export function ProductCard({ product }: { product: Product }) {
               alt={`${item.brand} ${item.name}`}
               fill
               sizes="(min-width: 1024px) 25vw, 50vw"
-              className="object-cover transition duration-500 group-hover:scale-[1.03]"
+              className={
+                product.subcategorySlug === "sunglasses"
+                  ? "object-contain"
+                  : "object-cover transition duration-500 group-hover:scale-[1.03]"
+              }
             />
           )}
           {discount > 0 ? (

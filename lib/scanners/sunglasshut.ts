@@ -25,9 +25,9 @@ export function parseImageUpload(value: unknown) {
   const data = value.data
   if (typeof id !== "string" || !PRODUCT_ID.test(id)) return null
   if (typeof name !== "string" || !IMAGE_NAME.test(name)) return null
-  if (typeof data !== "string" || data.length < 100 || data.length > 1_100_000) return null
+  if (typeof data !== "string" || data.length < 100 || data.length > 4_200_000) return null
   const bytes = Buffer.from(data, "base64")
-  if (bytes.length < 1000 || bytes.length > 750_000) return null
+  if (bytes.length < 1000 || bytes.length > 3_000_000) return null
   const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
   const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
   if (name.endsWith(".png") ? !png : !jpeg) return null

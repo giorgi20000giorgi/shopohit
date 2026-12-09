@@ -53,7 +53,11 @@ export function PreviewCard({
       <article className="mt-4">
         <div className="relative aspect-square overflow-hidden rounded-2xl bg-neutral-100">
           {active?.image ? (
-            <img src={active.image} alt="" className="size-full object-cover" />
+            <img
+              src={active.image}
+              alt=""
+              className={kind === "sunglasses" ? "size-full object-contain" : "size-full object-cover"}
+            />
           ) : (
             <div className="flex size-full items-center justify-center text-neutral-300">
               <ImageIcon className="size-8" />

@@ -36,7 +36,15 @@ export function ProductList({ products }: { products: StoredProduct[] }) {
             <article className="overflow-hidden rounded-3xl border border-neutral-200 bg-white">
               <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)]">
                 <div className="relative min-h-32 bg-neutral-100">
-                  {image ? <Image src={image} alt="" fill sizes="128px" className="object-cover" /> : null}
+                  {image ? (
+                    <Image
+                      src={image}
+                      alt=""
+                      fill
+                      sizes="128px"
+                      className={product.kind === "sunglasses" ? "object-contain" : "object-cover"}
+                    />
+                  ) : null}
                 </div>
                 <div className="flex min-w-0 flex-col gap-2 p-3 sm:p-5">
                   <div className="min-w-0">
