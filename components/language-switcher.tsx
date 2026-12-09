@@ -81,7 +81,21 @@ export function LanguageSwitcher({ className }: { className?: string }) {
 function LocaleFlag({ code }: { code: string }) {
   return (
     <span className="block h-[18px] w-[27px] overflow-hidden rounded-[4px] ring-1 ring-black/10 ring-inset">
-      {code === "US" ? <FlagUS /> : code === "GE" ? <FlagGE /> : code === "UA" ? <FlagUA /> : <CodeMark code={code} />}
+      {code === "US" ? (
+        <FlagUS />
+      ) : code === "GE" ? (
+        <FlagGE />
+      ) : code === "UA" ? (
+        <FlagUA />
+      ) : code === "UZ" ? (
+        <FlagUZ />
+      ) : code === "AM" ? (
+        <FlagAM />
+      ) : code === "AZ" ? (
+        <FlagAZ />
+      ) : (
+        <CodeMark code={code} />
+      )}
     </span>
   )
 }
@@ -153,6 +167,46 @@ function FlagUA() {
     <svg viewBox="0 0 3 2" className="h-full w-full" aria-hidden>
       <rect width="3" height="1" fill="#005BBB" />
       <rect y="1" width="3" height="1" fill="#FFD500" />
+    </svg>
+  )
+}
+
+function FlagUZ() {
+  return (
+    <svg viewBox="0 0 30 20" className="h-full w-full" aria-hidden>
+      <rect width="30" height="20" fill="#1EB53A" />
+      <rect width="30" height="13.15" fill="#fff" />
+      <rect width="30" height="6.35" fill="#0099B5" />
+      <rect y="6.35" width="30" height="0.45" fill="#CE1126" />
+      <rect y="13.15" width="30" height="0.45" fill="#CE1126" />
+      <circle cx="4.2" cy="3.15" r="1.35" fill="#fff" />
+      <circle cx="4.7" cy="3.15" r="1.05" fill="#0099B5" />
+      <circle cx="7.1" cy="2.15" r="0.28" fill="#fff" />
+      <circle cx="8.1" cy="2.7" r="0.28" fill="#fff" />
+      <circle cx="8.55" cy="3.6" r="0.28" fill="#fff" />
+    </svg>
+  )
+}
+
+function FlagAM() {
+  return (
+    <svg viewBox="0 0 30 20" className="h-full w-full" aria-hidden>
+      <rect width="30" height="6.67" fill="#D90012" />
+      <rect y="6.67" width="30" height="6.66" fill="#0033A0" />
+      <rect y="13.33" width="30" height="6.67" fill="#F2A800" />
+    </svg>
+  )
+}
+
+function FlagAZ() {
+  return (
+    <svg viewBox="0 0 30 20" className="h-full w-full" aria-hidden>
+      <rect width="30" height="6.67" fill="#00B5E2" />
+      <rect y="6.67" width="30" height="6.66" fill="#EF3340" />
+      <rect y="13.33" width="30" height="6.67" fill="#509E2F" />
+      <circle cx="13.4" cy="10" r="2.15" fill="#fff" />
+      <circle cx="14.15" cy="10" r="1.7" fill="#EF3340" />
+      <polygon points="16.7,10 18.15,9.45 17.55,10 18.15,10.55" fill="#fff" />
     </svg>
   )
 }

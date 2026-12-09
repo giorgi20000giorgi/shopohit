@@ -34,5 +34,41 @@
     "currencySymbol": "$",
     "usdRate": 1,
     "forwarders": []
+  },
+  {
+    "id": "uz",
+    "name": "Oʻzbekiston",
+    "code": "UZ",
+    "languageName": "Oʻzbekcha",
+    "languageCode": "uz",
+    "visible": true,
+    "currencyCode": "UZS",
+    "currencySymbol": "so'm",
+    "usdRate": 12800,
+    "forwarders": []
+  },
+  {
+    "id": "am",
+    "name": "Հայաստան",
+    "code": "AM",
+    "languageName": "Հայերեն",
+    "languageCode": "hy",
+    "visible": true,
+    "currencyCode": "AMD",
+    "currencySymbol": "֏",
+    "usdRate": 385,
+    "forwarders": []
+  },
+  {
+    "id": "az",
+    "name": "Azərbaycan",
+    "code": "AZ",
+    "languageName": "Azərbaycan",
+    "languageCode": "az",
+    "visible": true,
+    "currencyCode": "AZN",
+    "currencySymbol": "₼",
+    "usdRate": 1.7,
+    "forwarders": []
   }
 ]

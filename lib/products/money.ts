@@ -11,6 +11,9 @@ const FALLBACK_RATES: Record<string, number> = {
   GEL: 2.75,
   UAH: 41.5,
   USD: 1,
+  UZS: 12800,
+  AMD: 385,
+  AZN: 1.7,
 }
 
 export function rateForCountry(country: { currencyCode?: string; usdRate?: unknown } | null) {
