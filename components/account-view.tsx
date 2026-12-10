@@ -104,9 +104,10 @@ export function AccountView({
 
 function errorMessage(
   error: string | null,
-  copy: { cancelled: string; notReady: string; failed: string },
+  copy: { cancelled: string; notReady: string; failed: string; blocked: string },
 ) {
   if (!error) return null
+  if (error === "Blocked") return copy.blocked
   if (error === "AccessDenied") return copy.cancelled
   if (error === "Configuration") return copy.notReady
   return copy.failed
@@ -121,9 +122,11 @@ function EmailForm({ mode }: { mode: "register" | "signin" }) {
       ? t.account.emailTaken
       : state.error === "weak"
         ? t.account.weak
-        : state.error === "bad"
-          ? t.account.badLogin
-          : state.error === "invalid"
+        : state.error === "blocked"
+          ? t.account.blocked
+          : state.error === "bad"
+            ? t.account.badLogin
+            : state.error === "invalid"
             ? t.account.badLogin
             : null
 

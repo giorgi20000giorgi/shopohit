@@ -9,7 +9,7 @@ import { useI18n } from "@/components/i18n-provider"
 export function AccountButton() {
   const { data, status } = useSession()
   const { t } = useI18n()
-  const signedIn = status === "authenticated" ? data?.user : null
+  const signedIn = status === "authenticated" && !data?.blocked ? data?.user : null
   const name = signedIn?.name || signedIn?.email || ""
   const image = signedIn?.image || ""
   return (

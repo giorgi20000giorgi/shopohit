@@ -54,7 +54,7 @@ export function authProviders() {
         const email = typeof credentials?.email === "string" ? credentials.email : ""
         const password = typeof credentials?.password === "string" ? credentials.password : ""
         const customer = await verifyEmailPassword(email, password)
-        if (!customer) return null
+        if (!customer || customer === "blocked") return null
         return { id: customer.id, email: customer.email, name: customer.name }
       },
     }),

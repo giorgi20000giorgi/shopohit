@@ -30,21 +30,23 @@ async function AccountGate({
   const rawError = params.error
   const error = Array.isArray(rawError) ? rawError[0] : rawError
   const enabled = enabledSocialProviders()
+  const blocked = session?.blocked === true
   const provider = session?.user?.provider
-  const user = session?.user
-    ? {
-        name: session.user.name ?? "",
-        email: session.user.email ?? "",
-        image: session.user.image ?? "",
-        provider: (provider ?? "") as AccountProvider | "",
-      }
-    : null
+  const user =
+    !blocked && session?.user
+      ? {
+          name: session.user.name ?? "",
+          email: session.user.email ?? "",
+          image: session.user.image ?? "",
+          provider: (provider ?? "") as AccountProvider | "",
+        }
+      : null
 
   return (
     <AccountView
       user={user}
       enabled={enabled}
-      error={typeof error === "string" ? error : null}
+      error={blocked ? "Blocked" : typeof error === "string" ? error : null}
     />
   )
 }

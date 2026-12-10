@@ -16,6 +16,18 @@ export type Customer = {
   name: string
   image: string
   passwordHash: string
+  blocked: boolean
+  createdAt: string
+  lastSeenAt: string
+}
+
+export type CustomerRecord = {
+  id: string
+  provider: AccountProvider
+  email: string
+  name: string
+  image: string
+  blocked: boolean
   createdAt: string
   lastSeenAt: string
 }
@@ -39,12 +51,16 @@ function cleanEmail(value: string) {
 
 function cleanImage(value: string) {
   const image = value.trim()
-  return /^https:\/\/[^\s]{1,400}$/.test(image) ? image : ""
+  return /^https:\/\/[^\s]{1,2000}$/.test(image) ? image : ""
+}
+
+function knownId(value: string) {
+  return /^(google|facebook|apple|email):[A-Za-z0-9._%+@-]{1,200}$/.test(value)
 }
 
 function cleanAccountId(value: string) {
   const id = value.trim()
-  return /^[A-Za-z0-9._@+-]{1,200}$/.test(id) ? id : ""
+  return /^[A-Za-z0-9._%+@-]{1,200}$/.test(id) ? id : ""
 }
 
 function cleanHash(value: unknown) {
@@ -68,6 +84,7 @@ function parseCustomer(value: unknown): Customer | null {
     name: typeof record.name === "string" ? clean(record.name, 120) : "",
     image: typeof record.image === "string" ? cleanImage(record.image) : "",
     passwordHash: cleanHash(record.passwordHash),
+    blocked: record.blocked === true,
     createdAt: typeof record.createdAt === "string" ? record.createdAt : new Date(0).toISOString(),
     lastSeenAt: typeof record.lastSeenAt === "string" ? record.lastSeenAt : new Date(0).toISOString(),
   }
@@ -98,6 +115,74 @@ async function writeCustomers(customers: Customer[]) {
 
 let writeQueue: Promise<void> = Promise.resolve()
 
+function enqueue<T>(task: () => Promise<T>) {
+  const run = writeQueue.then(task, task)
+  writeQueue = run.then(
+    () => undefined,
+    () => undefined,
+  )
+  return run
+}
+
+export function socialCustomerId(provider: string, providerAccountId: string) {
+  if (!isSocial(provider)) return ""
+  const accountId = cleanAccountId(providerAccountId)
+  return accountId ? `${provider}:${accountId}` : ""
+}
+
+function toRecord(customer: Customer): CustomerRecord {
+  return {
+    id: customer.id,
+    provider: customer.provider,
+    email: customer.email,
+    name: customer.name,
+    image: customer.image,
+    blocked: customer.blocked,
+    createdAt: customer.createdAt,
+    lastSeenAt: customer.lastSeenAt,
+  }
+}
+
+export function listCustomers() {
+  return enqueue(async () => {
+    const customers = await readCustomers()
+    return customers
+      .map(toRecord)
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+  })
+}
+
+export function accessBlocked(input: { id?: string; email?: string }) {
+  const id = input.id && knownId(input.id) ? input.id : ""
+  const email = input.email ? cleanEmail(input.email.toLowerCase()) : ""
+  const target = id || (email ? `email:${email}` : "")
+  if (!target) return Promise.resolve(false)
+  return enqueue(async () => {
+    const customers = await readCustomers()
+    return customers.some((customer) => customer.blocked && customer.id === target)
+  })
+}
+
+export function setCustomerBlocked(id: string, blocked: boolean) {
+  if (!knownId(id)) return Promise.resolve(false)
+  return enqueue(async () => {
+    const customers = await readCustomers()
+    if (!customers.some((customer) => customer.id === id)) return false
+    await writeCustomers(customers.map((customer) => (customer.id === id ? { ...customer, blocked } : customer)))
+    return true
+  })
+}
+
+export function deleteCustomer(id: string) {
+  if (!knownId(id)) return Promise.resolve(false)
+  return enqueue(async () => {
+    const customers = await readCustomers()
+    if (!customers.some((customer) => customer.id === id)) return false
+    await writeCustomers(customers.filter((customer) => customer.id !== id))
+    return true
+  })
+}
+
 export function saveCustomer(input: {
   provider: string
   providerAccountId: string
@@ -107,13 +192,13 @@ export function saveCustomer(input: {
 }) {
   if (!isSocial(input.provider)) return Promise.resolve()
   const provider = input.provider
-  const providerAccountId = cleanAccountId(input.providerAccountId)
-  if (!providerAccountId) return Promise.resolve()
-  const id = `${provider}:${providerAccountId}`
+  const id = socialCustomerId(provider, input.providerAccountId)
+  if (!id) return Promise.resolve()
+  const providerAccountId = id.slice(provider.length + 1)
   const email = cleanEmail(input.email)
   const name = clean(input.name, 120)
   const image = cleanImage(input.image)
-  const run = writeQueue.then(async () => {
+  return enqueue(async () => {
     const current = await readCustomers()
     const now = new Date().toISOString()
     const existing = current.find((customer) => customer.id === id)
@@ -133,16 +218,12 @@ export function saveCustomer(input: {
           name,
           image,
           passwordHash: "",
+          blocked: false,
           createdAt: now,
           lastSeenAt: now,
         }
     await writeCustomers([next, ...current.filter((customer) => customer.id !== id)])
   })
-  writeQueue = run.then(
-    () => undefined,
-    () => undefined,
-  )
-  return run
 }
 
 export function registerEmailCustomer(input: { name: string; email: string; password: string }) {
@@ -150,7 +231,7 @@ export function registerEmailCustomer(input: { name: string; email: string; pass
   const name = clean(input.name, 80)
   if (!email || name.length < 2) return Promise.resolve("invalid" as const)
   if (input.password.length < 8 || input.password.length > 200) return Promise.resolve("weak" as const)
-  const run = writeQueue.then(async () => {
+  return enqueue(async () => {
     const current = await readCustomers()
     if (current.some((customer) => customer.email.toLowerCase() === email)) return "exists" as const
     const now = new Date().toISOString()
@@ -162,37 +243,26 @@ export function registerEmailCustomer(input: { name: string; email: string; pass
       name,
       image: "",
       passwordHash: await hashPassword(input.password),
+      blocked: false,
       createdAt: now,
       lastSeenAt: now,
     }
     await writeCustomers([customer, ...current])
     return "ok" as const
   })
-  writeQueue = run.then(
-    () => undefined,
-    () => undefined,
-  )
-  return run
 }
 
-export async function verifyEmailPassword(emailRaw: string, password: string) {
+export function verifyEmailPassword(emailRaw: string, password: string) {
   const email = cleanEmail(emailRaw.toLowerCase())
-  if (!email || password.length < 1 || password.length > 200) return null
-  const current = await readCustomers()
-  const customer = current.find((item) => item.provider === "email" && item.email.toLowerCase() === email)
-  if (!customer?.passwordHash) return null
-  if (!(await passwordMatches(password, customer.passwordHash))) return null
-  const now = new Date().toISOString()
-  const run = writeQueue.then(async () => {
-    const latest = await readCustomers()
-    await writeCustomers(
-      latest.map((item) => (item.id === customer.id ? { ...item, lastSeenAt: now } : item)),
-    )
+  if (!email || password.length < 1 || password.length > 200) return Promise.resolve(null)
+  return enqueue(async () => {
+    const current = await readCustomers()
+    const customer = current.find((item) => item.provider === "email" && item.email.toLowerCase() === email)
+    if (!customer?.passwordHash) return null
+    if (!(await passwordMatches(password, customer.passwordHash))) return null
+    if (customer.blocked) return "blocked" as const
+    const now = new Date().toISOString()
+    await writeCustomers(current.map((item) => (item.id === customer.id ? { ...item, lastSeenAt: now } : item)))
+    return { id: customer.id, email: customer.email, name: customer.name }
   })
-  writeQueue = run.then(
-    () => undefined,
-    () => undefined,
-  )
-  await run
-  return { id: customer.id, email: customer.email, name: customer.name }
 }
