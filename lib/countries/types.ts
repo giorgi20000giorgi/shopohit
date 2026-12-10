@@ -1,11 +1,11 @@
+import type { PlaceRecord } from "@/lib/logistics/place"
+
 export const PUBLIC_COUNTRY_COOKIE = "shopohit-country"
 export const PUBLIC_LANG_COOKIE = "shopohit-lang"
 export const ADMIN_COUNTRY_COOKIE = "shopohit-admin-country"
 
-export type Forwarder = {
+export type Forwarder = PlaceRecord & {
   id: string
-  name: string
-  address: string
 }
 
 export type Country = {
@@ -24,7 +24,7 @@ export type Country = {
 
 export type CountryInput = Omit<Country, "id" | "visible" | "forwarders">
 
-/** What checkout will store. The warehouse address stays the saved forwarder address. */
+/** Checkout stores the forwarder id plus the shopper's room. The warehouse address is copied onto the order. */
 export type ForwarderRoom = {
   forwarderId: string
   roomId: string

@@ -1,0 +1,67 @@
+import { Suspense } from "react"
+import type { Metadata } from "next"
+import { AdminBack } from "@/components/admin/admin-back"
+import { requireAdmin } from "@/lib/admin/guard"
+import { formatPostalAddress } from "@/lib/logistics/place"
+import { listOrders } from "@/lib/orders/store"
+import type { RouteStop } from "@/lib/orders/types"
+
+export const metadata: Metadata = {
+  title: "შეკვეთები",
+}
+
+export default function OrdersPage() {
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10">
+      <div className="self-start">
+        <AdminBack />
+      </div>
+      <h1 className="mt-6 text-2xl font-semibold tracking-tight">შეკვეთები</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-500">
+        გაფორმებისას შეკვეთა ინახავს Pickup მაღაზიის და Drop-off საწყობის მისამართსა და კოორდინატებს. რუკა ამ ასლს
+        წაიკითხავს, მაშინაც კი, თუ ფილიალს ან საწყობს მერე შეცვლი.
+      </p>
+      <Suspense fallback={<div className="mt-6 h-40 animate-pulse rounded-3xl bg-neutral-100" />}>
+        <OrdersLoader />
+      </Suspense>
+    </div>
+  )
+}
+
+async function OrdersLoader() {
+  await requireAdmin()
+  const orders = await listOrders()
+  if (orders.length === 0) {
+    return <p className="mt-6 text-sm text-neutral-500">ჯერ შეკვეთა არ არის.</p>
+  }
+  return (
+    <ul className="mt-6 grid gap-4">
+      {orders.map((order) => (
+        <li key={order.id} className="rounded-3xl border border-neutral-200 p-4 sm:p-5">
+          <p className="text-sm font-semibold">{order.id}</p>
+          <p className="mt-1 text-xs text-neutral-500">
+            {new Intl.DateTimeFormat("ka-GE", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tbilisi" }).format(new Date(order.createdAt))}
+            {" · "}ოთახი {order.roomId}
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Stop title="A · Pickup" stop={order.pickup} />
+            <Stop title="B · Drop-off" stop={order.dropoff} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Stop({ title, stop }: { title: string; stop: RouteStop }) {
+  const point = stop.latitude !== null && stop.longitude !== null ? `${stop.latitude}, ${stop.longitude}` : "კოორდინატი არ არის"
+  return (
+    <div className="rounded-2xl bg-neutral-50 p-3">
+      <p className="text-xs font-medium text-neutral-500">{title}</p>
+      <p className="mt-1 text-sm font-semibold">{stop.name}</p>
+      <p className="mt-1 text-sm leading-6 text-neutral-700">{formatPostalAddress(stop.address) || "მისამართი არ არის"}</p>
+      <p className="mt-1 text-xs text-neutral-500">{point}</p>
+      {stop.placeId ? <p className="mt-1 text-xs text-neutral-500">{stop.placeId}</p> : null}
+    </div>
+  )
+}

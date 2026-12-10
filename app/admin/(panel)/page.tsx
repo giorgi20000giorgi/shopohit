@@ -1,10 +1,12 @@
 import Link from "next/link"
-import { Globe, Package, Plus, ScanLine, Users } from "lucide-react"
+import { Globe, MapPin, Package, Plus, Route, ScanLine, Users } from "lucide-react"
 
 const cards = [
   { href: "/admin/products" as const, title: "პროდუქტები", icon: Package },
   { href: "/admin/products/new" as const, title: "პროდუქტის დამატება", icon: Plus },
   { href: "/admin/countries" as const, title: "ქვეყნების მართვა", icon: Globe },
+  { href: "/admin/branches" as const, title: "ფილიალები", icon: MapPin },
+  { href: "/admin/orders" as const, title: "შეკვეთები", icon: Route },
   { href: "/admin/scanners" as const, title: "მაღაზიების სკანერი", icon: ScanLine },
   { href: "/admin/users" as const, title: "მომხმარებლები", icon: Users },
 ]

@@ -1,0 +1,53 @@
+[
+  {
+    "id": "famousfootwear-03591",
+    "store": "famousfootwear",
+    "storeCode": "03591",
+    "name": "Famous Footwear — Price's Corner",
+    "address": {
+      "street": "",
+      "addressLine2": "",
+      "city": "",
+      "state": "DE",
+      "zipCode": "",
+      "country": "US"
+    },
+    "latitude": null,
+    "longitude": null,
+    "placeId": ""
+  },
+  {
+    "id": "sunglasshut-6097",
+    "store": "sunglasshut",
+    "storeCode": "6097",
+    "name": "Sunglass Hut — Christiana Mall",
+    "address": {
+      "street": "411 Christiana",
+      "addressLine2": "",
+      "city": "",
+      "state": "DE",
+      "zipCode": "19702",
+      "country": "US"
+    },
+    "latitude": null,
+    "longitude": null,
+    "placeId": ""
+  },
+  {
+    "id": "uniqlo-129991",
+    "store": "uniqlo",
+    "storeCode": "129991",
+    "name": "UNIQLO — Christiana Mall",
+    "address": {
+      "street": "132 Christiana Mall",
+      "addressLine2": "",
+      "city": "",
+      "state": "DE",
+      "zipCode": "19702",
+      "country": "US"
+    },
+    "latitude": null,
+    "longitude": null,
+    "placeId": ""
+  }
+]

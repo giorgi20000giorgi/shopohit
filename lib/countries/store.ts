@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { createDefaultCountries } from "@/lib/countries/defaults"
+import { parseGeo, parsePostalAddress } from "@/lib/logistics/place"
 import type { Country, Forwarder } from "@/lib/countries/types"
 
 const directory = path.join(process.cwd(), "data")
@@ -12,12 +13,13 @@ function parseForwarders(value: unknown): Forwarder[] {
   for (const item of value) {
     if (!item || typeof item !== "object") continue
     const row = item as Partial<Forwarder>
-    if (typeof row.id !== "string" || typeof row.name !== "string" || typeof row.address !== "string") continue
+    if (typeof row.id !== "string" || typeof row.name !== "string") continue
     const name = row.name.trim()
-    const address = row.address.trim()
-    if (!name || !address || name.length > 80 || address.length > 500) continue
+    const address = parsePostalAddress(row.address)
+    if (!name || !address.street || name.length > 80) continue
     if (forwarders.some((entry) => entry.id === row.id)) continue
-    forwarders.push({ id: row.id, name, address })
+    const geo = parseGeo(row)
+    forwarders.push({ id: row.id, name, address, latitude: geo.latitude, longitude: geo.longitude, placeId: geo.placeId })
   }
   return forwarders
 }

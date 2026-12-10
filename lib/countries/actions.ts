@@ -85,10 +85,10 @@ export async function addForwarder(_state: ActionState, formData: FormData): Pro
   const country = countries.find((item) => item.id === countryId)
   if (!country) return { ok: false, error: "ქვეყანა ვერ მოიძებნა." }
   if (country.forwarders.length >= 30) return { ok: false, error: "ამ ქვეყანაზე 30 კომპანიაზე მეტს ვერ დაამატებ." }
-  if (country.forwarders.some((item) => item.name.toLowerCase() === parsed.name.toLowerCase())) {
+  if (country.forwarders.some((item) => item.name.toLowerCase() === parsed.data.name.toLowerCase())) {
     return { ok: false, error: "ასეთი სახელის კომპანია უკვე არის." }
   }
-  const forwarder = { id: crypto.randomUUID(), name: parsed.name, address: parsed.address }
+  const forwarder = { id: crypto.randomUUID(), ...parsed.data }
   await updateCountries((current) =>
     current.map((item) => (item.id === countryId ? { ...item, forwarders: [...item.forwarders, forwarder] } : item)),
   )
@@ -108,7 +108,7 @@ export async function updateForwarder(_state: ActionState, formData: FormData): 
   if (!country.forwarders.some((item) => item.id === forwarderId)) {
     return { ok: false, error: "კომპანია ვერ მოიძებნა." }
   }
-  if (country.forwarders.some((item) => item.id !== forwarderId && item.name.toLowerCase() === parsed.name.toLowerCase())) {
+  if (country.forwarders.some((item) => item.id !== forwarderId && item.name.toLowerCase() === parsed.data.name.toLowerCase())) {
     return { ok: false, error: "ასეთი სახელის კომპანია უკვე არის." }
   }
   await updateCountries((current) =>
@@ -117,7 +117,7 @@ export async function updateForwarder(_state: ActionState, formData: FormData): 
         ? {
             ...item,
             forwarders: item.forwarders.map((forwarder) =>
-              forwarder.id === forwarderId ? { ...forwarder, name: parsed.name, address: parsed.address } : forwarder,
+              forwarder.id === forwarderId ? { ...forwarder, ...parsed.data } : forwarder,
             ),
           }
         : item,

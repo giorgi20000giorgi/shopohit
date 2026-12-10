@@ -33,6 +33,7 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 data/customers.json
+data/orders.json
 data/scan-progress.json
 data/sgh-progress.json
 data/sgh-synced-ids.json

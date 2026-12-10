@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState, type ComponentProps } from "react"
 import { useRouter } from "next/navigation"
 import { useFormStatus } from "react-dom"
+import { PlaceFields } from "@/components/admin/place-fields"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { addCountry, addForwarder, deleteForwarder, setCountryVisibility, updateCountry, updateForwarder } from "@/lib/countries/actions"
@@ -104,8 +105,9 @@ function Forwarders({ countryId, forwarders }: { countryId: string; forwarders: 
     <div className="mt-6 border-t border-neutral-200 pt-5">
       <h3 className="text-sm font-semibold">გადამზიდი კომპანიები</h3>
       <p className="mt-1 text-sm leading-6 text-neutral-500">
-        Checkout-ზე კლიენტი ამ სიიდან აირჩევს კომპანიას და ჩაწერს მხოლოდ ოთახის ნომერს. საწყობის მისამართი აქ
-        ჩაწერილი დარჩება. ინგლისურ ქვეყანაზე სიაში ყველა ქვეყნის კომპანია ერთად გამოჩნდება.
+        Checkout-ზე კლიენტი ამ სიიდან აირჩევს კომპანიას და ჩაწერს მხოლოდ ოთახის ნომერს. საწყობის მისამართი,
+        განედი, გრძედი და Place ID აქ რჩება და შეკვეთაზე ასლის სახით ჩაიწერება, რომ რუკამ მარშრუტი აქედან წაიკითხოს.
+        ინგლისურ ქვეყანაზე სიაში ყველა ქვეყნის კომპანია ერთად გამოჩნდება.
       </p>
       {forwarders.length > 0 ? (
         <ul className="mt-4 grid gap-3">
@@ -193,23 +195,7 @@ function DeleteForwarderButton() {
 }
 
 function ForwarderFields({ forwarder }: { forwarder?: Country["forwarders"][number] }) {
-  return (
-    <>
-      <Field label="კომპანიის სახელი" name="name" defaultValue={forwarder?.name} placeholder="Inex" required maxLength={80} />
-      <label className="grid gap-1.5 text-sm">
-        <span className="font-medium text-neutral-700">დელავერის საწყობის მისამართი</span>
-        <textarea
-          name="address"
-          required
-          rows={3}
-          maxLength={500}
-          defaultValue={forwarder?.address}
-          placeholder={"123 Warehouse Ave\nNew Castle, DE 19720"}
-          className="w-full resize-y rounded-lg border border-input bg-white px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-        />
-      </label>
-    </>
-  )
+  return <PlaceFields place={forwarder} nameLabel="კომპანიის სახელი" namePlaceholder="Inex" />
 }
 
 function VisibilityButton({ visible }: { visible: boolean }) {

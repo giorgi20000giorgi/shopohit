@@ -29,7 +29,15 @@ export function lockedWarehouse(countries: Country[], choice: ForwarderRoom) {
   for (const country of countries) {
     const forwarder = country.forwarders.find((item) => item.id === choice.forwarderId)
     if (!forwarder) continue
-    return { name: forwarder.name, address: forwarder.address, roomId }
+    return {
+      id: forwarder.id,
+      name: forwarder.name,
+      address: forwarder.address,
+      latitude: forwarder.latitude,
+      longitude: forwarder.longitude,
+      placeId: forwarder.placeId,
+      roomId,
+    }
   }
   return null
 }
