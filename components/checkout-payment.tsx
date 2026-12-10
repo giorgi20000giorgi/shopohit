@@ -99,6 +99,7 @@ export function CheckoutPayment({
   pending,
   validate,
   onPaid,
+  className = "mt-10",
 }: {
   publishableKey: string
   draft: CheckoutDraft
@@ -106,6 +107,7 @@ export function CheckoutPayment({
   pending: boolean
   validate: () => boolean
   onPaid: (paymentIntentId: string) => Promise<void>
+  className?: string
 }) {
   const lineKey = draft.lines.map((line) => `${line.productId}:${line.qty}`).join(",")
   const linesRef = useRef(draft.lines)
@@ -131,12 +133,13 @@ export function CheckoutPayment({
   }, [publishableKey, lineKey])
 
   if (!publishableKey || !clientSecret) {
-    return <PaymentShell disabled paying={loading || pending} />
+    return <PaymentShell className={className} disabled paying={loading || pending} />
   }
 
   return (
     <Elements stripe={stripePromise(publishableKey)} options={{ clientSecret, appearance }}>
       <LivePayment
+        className={className}
         draft={draft}
         canPay={canPay}
         pending={pending}
@@ -148,12 +151,14 @@ export function CheckoutPayment({
 }
 
 function LivePayment({
+  className,
   draft,
   canPay,
   pending,
   validate,
   onPaid,
 }: {
+  className: string
   draft: CheckoutDraft
   canPay: boolean
   pending: boolean
@@ -210,7 +215,7 @@ function LivePayment({
   }
 
   return (
-    <div className="mt-10 grid gap-4">
+    <div className={`${className} grid gap-4`}>
       <ExpressCheckoutElement options={expressOptions} onClick={onWalletClick} onConfirm={(event) => void charge(event)} />
       <CardDivider label={t.checkout.payWithCard} />
       <div>
@@ -226,10 +231,10 @@ function LivePayment({
   )
 }
 
-function PaymentShell({ disabled, paying }: { disabled?: boolean; paying: boolean }) {
+function PaymentShell({ className, disabled, paying }: { className: string; disabled?: boolean; paying: boolean }) {
   const { t } = useI18n()
   return (
-    <div className="mt-10 grid gap-4">
+    <div className={`${className} grid gap-4`}>
       <div className="grid grid-cols-2 gap-3">
         <button type="button" disabled className="flex h-12 items-center justify-center gap-2 rounded-xl bg-black text-sm font-medium text-white disabled:opacity-100">
           <AppleMark />

@@ -234,17 +234,6 @@ export function CheckoutView({
             </div>
           )}
         </section>
-        <CheckoutPayment
-          publishableKey={publishableKey}
-          draft={draft}
-          canPay={carriers.length > 0}
-          pending={pending}
-          validate={validate}
-          onPaid={async (paymentIntentId) => {
-            await confirm(paymentIntentId)
-          }}
-        />
-        {message && <p className="mt-6 text-sm text-red-600">{message}</p>}
       </div>
       <aside className="h-fit min-w-0 rounded-3xl border border-neutral-200 bg-neutral-50 p-5 lg:sticky lg:top-24">
         <h2 className="text-sm font-medium">{t.checkout.summary}</h2>
@@ -271,16 +260,18 @@ export function CheckoutView({
           <span className="text-sm text-neutral-600">{t.checkout.total}</span>
           <span className="text-base font-semibold">{formatPrice(subtotal)}</span>
         </div>
-        {publishableKey ? null : (
-          <button
-            type="button"
-            disabled={pending || carriers.length === 0}
-            onClick={() => void confirm()}
-            className="mt-5 h-12 w-full rounded-xl bg-neutral-950 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60"
-          >
-            {pending ? t.checkout.confirming : t.checkout.confirm}
-          </button>
-        )}
+        <CheckoutPayment
+          className="mt-5"
+          publishableKey={publishableKey}
+          draft={draft}
+          canPay={carriers.length > 0}
+          pending={pending}
+          validate={validate}
+          onPaid={async (paymentIntentId) => {
+            await confirm(paymentIntentId)
+          }}
+        />
+        {message && <p className="text-sm text-red-600">{message}</p>}
       </aside>
     </div>
   )
