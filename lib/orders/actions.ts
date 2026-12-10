@@ -1,6 +1,5 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { getCustomerContact, setCustomerPhone } from "@/lib/auth/customers"
 import { forwardersForCheckout } from "@/lib/countries/forwarders"
@@ -97,7 +96,6 @@ export async function confirmCheckout(input: {
   }
 
   if (phone) await setCustomerPhone(customerId, phone)
-  revalidatePath("/admin/orders")
   return { ok: true, orderIds }
 }
 
