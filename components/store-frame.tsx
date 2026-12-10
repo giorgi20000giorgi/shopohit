@@ -1,6 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
+import { SessionProvider } from "next-auth/react"
 import type { ReactNode } from "react"
 import { CartDrawer } from "@/components/cart-drawer"
 import { Footer } from "@/components/footer"
@@ -32,12 +33,12 @@ export function StoreFrame({
   }
 
   return (
-    <>
+    <SessionProvider refetchOnWindowFocus={false}>
       {persistCode ? <PersistCountry code={persistCode} /> : null}
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />
       <CartDrawer />
-    </>
+    </SessionProvider>
   )
 }

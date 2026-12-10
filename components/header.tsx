@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ChevronDown, Menu, Search, ShoppingBag } from "lucide-react"
+import { AccountButton } from "@/components/account-button"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { Logo } from "@/components/logo"
 import { Container } from "@/components/container"
@@ -94,6 +95,7 @@ export function Header() {
           <SearchField />
         </form>
         <LanguageSwitcher className="ml-auto lg:ml-1" />
+        <AccountButton />
         <Button
           variant="ghost"
           size="icon"
@@ -159,6 +161,9 @@ export function Header() {
             <SheetTitle>{t.nav.menu}</SheetTitle>
           </SheetHeader>
           <nav className="flex flex-col gap-1 px-4 pb-8">
+            <Link href="/account" className="rounded-lg px-2 py-2.5 text-sm font-medium">
+              {t.nav.account}
+            </Link>
             {links.slice(0, 1).map((link) => (
               <Link key={link.href} href={link.href} className="rounded-lg px-2 py-2.5 text-sm font-medium">
                 {link.label}
