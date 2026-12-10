@@ -14,6 +14,7 @@ type CartContextValue = {
   addItem: (item: NewCartItem, qty?: number) => void
   updateQty: (lineId: string, qty: number) => void
   removeItem: (lineId: string) => void
+  clear: () => void
 }
 
 const CartContext = createContext<CartContextValue | null>(null)
@@ -51,6 +52,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem: (lineId) => {
         setItems((current) => current.filter((item) => item.lineId !== lineId))
       },
+      clear: () => setItems([]),
     }
   }, [items, open])
 

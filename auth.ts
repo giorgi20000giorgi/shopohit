@@ -51,6 +51,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
         }
         const provider = accountProvider(typeof token.provider === "string" ? token.provider : undefined)
         if (session.user && provider) session.user.provider = provider
+        if (typeof token.customerId === "string") session.customerId = token.customerId
         return session
       },
     },

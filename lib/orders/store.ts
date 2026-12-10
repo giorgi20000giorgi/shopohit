@@ -3,7 +3,7 @@ import path from "node:path"
 import { readBranches } from "@/lib/logistics/branches"
 import { parseGeo, parsePostalAddress, type PostalAddress } from "@/lib/logistics/place"
 import { readCountries } from "@/lib/countries/store"
-import type { Order, RouteStop } from "@/lib/orders/types"
+import type { Order, OrderContact, OrderLine, RouteStop } from "@/lib/orders/types"
 
 const directory = path.join(process.cwd(), "data")
 const file = path.join(directory, "orders.json")
@@ -24,6 +24,38 @@ function parseStop(value: unknown): RouteStop | null {
   return stop(row.id, row.name.trim(), parsePostalAddress(row.address), geo.latitude, geo.longitude, geo.placeId)
 }
 
+function clip(value: unknown, max: number) {
+  return typeof value === "string" ? value.replace(/[\u0000-\u001f]/g, "").trim().slice(0, max) : ""
+}
+
+function parseContact(value: unknown): OrderContact {
+  const row = value && typeof value === "object" ? (value as Partial<OrderContact>) : {}
+  return {
+    firstName: clip(row.firstName, 80),
+    lastName: clip(row.lastName, 80),
+    email: clip(row.email, 200),
+    phone: clip(row.phone, 20),
+  }
+}
+
+function parseLine(value: unknown): OrderLine | null {
+  if (!value || typeof value !== "object") return null
+  const row = value as Partial<OrderLine>
+  if (typeof row.productId !== "string" || typeof row.name !== "string" || typeof row.brand !== "string") return null
+  if (typeof row.qty !== "number" || typeof row.price !== "number") return null
+  if (!Number.isInteger(row.qty) || row.qty < 1 || row.qty > 20) return null
+  if (!Number.isFinite(row.price) || row.price < 0) return null
+  return {
+    productId: row.productId,
+    name: row.name,
+    brand: row.brand,
+    qty: row.qty,
+    price: row.price,
+    color: clip(row.color, 80),
+    optionLabel: clip(row.optionLabel, 80),
+  }
+}
+
 function parseOrder(value: unknown): Order | null {
   if (!value || typeof value !== "object") return null
   const row = value as Partial<Order>
@@ -32,7 +64,32 @@ function parseOrder(value: unknown): Order | null {
   const pickup = parseStop(row.pickup)
   const dropoff = parseStop(row.dropoff)
   if (!pickup || !dropoff) return null
-  return { id: row.id, createdAt: row.createdAt, customerId: row.customerId, roomId: row.roomId.trim(), pickup, dropoff }
+  const lines = Array.isArray(row.lines) ? row.lines.flatMap((item) => {
+    const line = parseLine(item)
+    return line ? [line] : []
+  }) : []
+  const total = lines.reduce((sum, line) => sum + line.price * line.qty, 0)
+  return {
+    id: row.id,
+    createdAt: row.createdAt,
+    customerId: row.customerId,
+    roomId: row.roomId.trim(),
+    contact: parseContact(row.contact),
+    lines,
+    total,
+    pickup,
+    dropoff,
+  }
+}
+
+function orderNumber(existing: Order[]) {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const bytes = crypto.getRandomValues(new Uint8Array(8))
+    const id = `SH-${[...bytes].map((byte) => alphabet[byte % alphabet.length]).join("")}`
+    if (!existing.some((order) => order.id === id)) return id
+  }
+  return `ord_${crypto.randomUUID()}`
 }
 
 async function writeOrders(orders: Order[]) {
@@ -60,26 +117,38 @@ export async function listOrders(): Promise<Order[]> {
 
 let writeQueue: Promise<void> = Promise.resolve()
 
-export function placeOrder(input: { customerId: string; branchId: string; forwarderId: string; roomId: string }) {
+export function placeOrder(input: {
+  customerId: string
+  branchId: string
+  forwarderId: string
+  roomId: string
+  contact: OrderContact
+  lines: OrderLine[]
+}) {
   const customerId = input.customerId.trim()
   const roomId = input.roomId.trim()
   const run = writeQueue.then(async () => {
     if (!customerId || customerId.length > 200) return { ok: false as const, error: "customer" as const }
     if (!roomId || roomId.length > 40) return { ok: false as const, error: "room" as const }
+    if (input.lines.length === 0) return { ok: false as const, error: "lines" as const }
     const [branches, countries] = await Promise.all([readBranches(), readCountries()])
     const branch = branches.find((item) => item.id === input.branchId)
     if (!branch) return { ok: false as const, error: "branch" as const }
     const forwarder = countries.flatMap((country) => country.forwarders).find((item) => item.id === input.forwarderId)
     if (!forwarder) return { ok: false as const, error: "forwarder" as const }
+    const current = await listOrders()
+    const lines = input.lines.map((line) => ({ ...line }))
     const order: Order = {
-      id: `ord_${crypto.randomUUID()}`,
+      id: orderNumber(current),
       createdAt: new Date().toISOString(),
       customerId,
       roomId,
+      contact: { ...input.contact },
+      lines,
+      total: lines.reduce((sum, line) => sum + line.price * line.qty, 0),
       pickup: stop(branch.id, branch.name, branch.address, branch.latitude, branch.longitude, branch.placeId),
       dropoff: stop(forwarder.id, forwarder.name, forwarder.address, forwarder.latitude, forwarder.longitude, forwarder.placeId),
     }
-    const current = await listOrders()
     await writeOrders([order, ...current])
     return { ok: true as const, order }
   })

@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { AdminBack } from "@/components/admin/admin-back"
 import { requireAdmin } from "@/lib/admin/guard"
 import { formatPostalAddress } from "@/lib/logistics/place"
+import { formatPrice } from "@/lib/catalog"
 import { listOrders } from "@/lib/orders/store"
 import type { RouteStop } from "@/lib/orders/types"
 
@@ -42,7 +43,27 @@ async function OrdersLoader() {
           <p className="mt-1 text-xs text-neutral-500">
             {new Intl.DateTimeFormat("ka-GE", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tbilisi" }).format(new Date(order.createdAt))}
             {" · "}ოთახი {order.roomId}
+            {order.total > 0 ? ` · ${formatPrice(order.total)}` : ""}
           </p>
+          {(order.contact.firstName || order.contact.email) && (
+            <p className="mt-3 text-sm text-neutral-700">
+              {[order.contact.firstName, order.contact.lastName].filter(Boolean).join(" ")}
+              {order.contact.email ? ` · ${order.contact.email}` : ""}
+              {order.contact.phone ? ` · ${order.contact.phone}` : ""}
+            </p>
+          )}
+          {order.lines.length > 0 && (
+            <ul className="mt-3 grid gap-1 text-sm">
+              {order.lines.map((line, index) => (
+                <li key={`${line.productId}-${index}`} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate">
+                    {line.brand} {line.name} × {line.qty}
+                  </span>
+                  <span className="shrink-0">{formatPrice(line.price * line.qty)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Stop title="A · Pickup" stop={order.pickup} />
             <Stop title="B · Drop-off" stop={order.dropoff} />

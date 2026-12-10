@@ -4,6 +4,7 @@ import type { AccountProvider } from "@/lib/auth/customers"
 declare module "next-auth" {
   interface Session {
     blocked?: boolean
+    customerId?: string
     user: {
       provider?: AccountProvider
     } & DefaultSession["user"]

@@ -10,11 +10,31 @@ export type RouteStop = {
   placeId: string
 }
 
+export type OrderContact = {
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+}
+
+export type OrderLine = {
+  productId: string
+  name: string
+  brand: string
+  qty: number
+  price: number
+  color: string
+  optionLabel: string
+}
+
 export type Order = {
   id: string
   createdAt: string
   customerId: string
   roomId: string
+  contact: OrderContact
+  lines: OrderLine[]
+  total: number
   pickup: RouteStop
   dropoff: RouteStop
 }

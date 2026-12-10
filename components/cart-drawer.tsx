@@ -15,21 +15,16 @@ import {
 import { useI18n } from "@/components/i18n-provider"
 import { formatPrice } from "@/lib/catalog"
 import { useCart } from "@/lib/cart"
-import { useState } from "react"
 
 export function CartDrawer() {
   const { items, open, setOpen, subtotal, updateQty, removeItem } = useCart()
   const { t, products } = useI18n()
-  const [notice, setNotice] = useState(false)
   const count = items.reduce((sum, item) => sum + item.qty, 0)
 
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        if (!next) setNotice(false)
-      }}
+      onOpenChange={setOpen}
     >
       <SheetContent className="w-full gap-0 p-0 data-[side=right]:sm:max-w-[420px]">
         <SheetHeader className="border-b border-neutral-200 pr-12">
@@ -43,7 +38,7 @@ export function CartDrawer() {
             <div className="grid min-h-48 place-items-center text-center">
               <div>
                 <p className="text-sm text-neutral-600">{t.cart.emptyHint}</p>
-                <Button className="mt-4" onClick={() => setOpen(false)} render={<Link href="/catalog" />}>
+                <Button className="mt-4" nativeButton={false} onClick={() => setOpen(false)} render={<Link href="/catalog" />}>
                   {t.cart.viewCatalog}
                 </Button>
               </div>
@@ -124,12 +119,9 @@ export function CartDrawer() {
               <span className="text-neutral-600">{t.cart.total}</span>
               <span className="text-base font-semibold">{formatPrice(subtotal)}</span>
             </div>
-            <Button className="h-11 w-full" onClick={() => setNotice(true)}>
+            <Button className="h-11 w-full" nativeButton={false} render={<Link href="/checkout" />} onClick={() => setOpen(false)}>
               {t.cart.checkout}
             </Button>
-            {notice && (
-              <p className="text-center text-xs leading-5 text-neutral-500">{t.cart.notice}</p>
-            )}
           </SheetFooter>
         )}
       </SheetContent>

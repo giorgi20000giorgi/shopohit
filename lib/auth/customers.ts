@@ -15,6 +15,7 @@ export type Customer = {
   email: string
   name: string
   image: string
+  phone: string
   passwordHash: string
   blocked: boolean
   createdAt: string
@@ -47,6 +48,13 @@ function clean(value: string, max: number) {
 function cleanEmail(value: string) {
   const email = clean(value, 200)
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : ""
+}
+
+function cleanPhone(value: string) {
+  const phone = value.replace(/[^\d+\-() ]/g, "").trim().slice(0, 20)
+  const digits = phone.replace(/\D/g, "")
+  if (!phone || digits.length < 6 || digits.length > 15) return ""
+  return phone
 }
 
 function cleanImage(value: string) {
@@ -83,6 +91,7 @@ function parseCustomer(value: unknown): Customer | null {
     email: typeof record.email === "string" ? cleanEmail(record.email) : "",
     name: typeof record.name === "string" ? clean(record.name, 120) : "",
     image: typeof record.image === "string" ? cleanImage(record.image) : "",
+    phone: typeof record.phone === "string" ? cleanPhone(record.phone) : "",
     passwordHash: cleanHash(record.passwordHash),
     blocked: record.blocked === true,
     createdAt: typeof record.createdAt === "string" ? record.createdAt : new Date(0).toISOString(),
@@ -208,6 +217,7 @@ export function saveCustomer(input: {
           email: email || existing.email,
           name: name || existing.name,
           image: image || existing.image,
+          phone: existing.phone,
           lastSeenAt: now,
         }
       : {
@@ -217,6 +227,7 @@ export function saveCustomer(input: {
           email,
           name,
           image,
+          phone: "",
           passwordHash: "",
           blocked: false,
           createdAt: now,
@@ -242,6 +253,7 @@ export function registerEmailCustomer(input: { name: string; email: string; pass
       email,
       name,
       image: "",
+      phone: "",
       passwordHash: await hashPassword(input.password),
       blocked: false,
       createdAt: now,
@@ -249,6 +261,27 @@ export function registerEmailCustomer(input: { name: string; email: string; pass
     }
     await writeCustomers([customer, ...current])
     return "ok" as const
+  })
+}
+
+export function getCustomerContact(id: string) {
+  if (!knownId(id)) return Promise.resolve(null)
+  return enqueue(async () => {
+    const customer = (await readCustomers()).find((item) => item.id === id)
+    if (!customer) return null
+    return { name: customer.name, email: customer.email, phone: customer.phone }
+  })
+}
+
+export function setCustomerPhone(id: string, phone: string) {
+  if (!knownId(id)) return Promise.resolve(false)
+  const next = cleanPhone(phone)
+  if (!next) return Promise.resolve(false)
+  return enqueue(async () => {
+    const customers = await readCustomers()
+    if (!customers.some((customer) => customer.id === id)) return false
+    await writeCustomers(customers.map((customer) => (customer.id === id ? { ...customer, phone: next } : customer)))
+    return true
   })
 }
 
