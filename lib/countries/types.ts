@@ -4,9 +4,17 @@ export const PUBLIC_COUNTRY_COOKIE = "shopohit-country"
 export const PUBLIC_LANG_COOKIE = "shopohit-lang"
 export const ADMIN_COUNTRY_COOKIE = "shopohit-admin-country"
 
+/** Shopper-facing copy on the checkout carrier card. The warehouse address stays off this set. */
+export type ForwarderNote = {
+  info: string
+  warning: string
+  registerUrl: string
+  registerLabel: string
+}
+
 export type Forwarder = PlaceRecord & {
   id: string
-}
+} & ForwarderNote
 
 export type Country = {
   id: string

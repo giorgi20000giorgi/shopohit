@@ -23,6 +23,10 @@ async function CheckoutGate() {
   const carriers = forwardersForCheckout(context.countries, context.country).map((item) => ({
     id: item.id,
     name: item.name,
+    info: item.info,
+    warning: item.warning,
+    registerUrl: item.registerUrl,
+    registerLabel: item.registerLabel,
   }))
   return (
     <CheckoutView

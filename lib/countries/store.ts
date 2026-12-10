@@ -7,6 +7,15 @@ import type { Country, Forwarder } from "@/lib/countries/types"
 const directory = path.join(process.cwd(), "data")
 const file = path.join(directory, "countries.json")
 
+function note(value: unknown, max: number) {
+  return typeof value === "string" ? value.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : ""
+}
+
+function noteUrl(value: unknown) {
+  const url = note(value, 300)
+  return /^https:\/\/[^\s]+$/.test(url) ? url : ""
+}
+
 function parseForwarders(value: unknown): Forwarder[] {
   if (!Array.isArray(value)) return []
   const forwarders: Forwarder[] = []
@@ -19,7 +28,18 @@ function parseForwarders(value: unknown): Forwarder[] {
     if (!name || !address.street || name.length > 80) continue
     if (forwarders.some((entry) => entry.id === row.id)) continue
     const geo = parseGeo(row)
-    forwarders.push({ id: row.id, name, address, latitude: geo.latitude, longitude: geo.longitude, placeId: geo.placeId })
+    forwarders.push({
+      id: row.id,
+      name,
+      address,
+      latitude: geo.latitude,
+      longitude: geo.longitude,
+      placeId: geo.placeId,
+      info: note(row.info, 400),
+      warning: note(row.warning, 400),
+      registerLabel: note(row.registerLabel, 80),
+      registerUrl: noteUrl(row.registerUrl),
+    })
   }
   return forwarders
 }

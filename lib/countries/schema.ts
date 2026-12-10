@@ -39,8 +39,22 @@ export function readCountryInput(formData: FormData): { data: CountryInput } | {
   }
 }
 
+function clipNote(value: string, max: number) {
+  return value.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max)
+}
+
 export function readForwarderInput(formData: FormData) {
-  return readPlaceInput(formData)
+  const place = readPlaceInput(formData)
+  if ("error" in place) return place
+  const info = clipNote(text(formData, "info"), 400)
+  const warning = clipNote(text(formData, "warning"), 400)
+  const registerLabel = clipNote(text(formData, "registerLabel"), 80)
+  const registerUrl = text(formData, "registerUrl")
+  if (registerUrl.length > 300) return { error: "რეგისტრაციის ლინკი ძალიან გრძელია." }
+  if (registerUrl && !/^https:\/\/[^\s]+$/.test(registerUrl)) {
+    return { error: "რეგისტრაციის ლინკი https-ით უნდა იწყებოდეს." }
+  }
+  return { data: { ...place.data, info, warning, registerUrl, registerLabel } }
 }
 
 export function duplicateCountryError(

@@ -107,7 +107,8 @@ function Forwarders({ countryId, forwarders }: { countryId: string; forwarders: 
       <p className="mt-1 text-sm leading-6 text-neutral-500">
         Checkout-ზე კლიენტი ამ სიიდან აირჩევს კომპანიას და ჩაწერს მხოლოდ ოთახის ნომერს. საწყობის მისამართი,
         განედი, გრძედი და Place ID აქ რჩება და შეკვეთაზე ასლის სახით ჩაიწერება, რომ რუკამ მარშრუტი აქედან წაიკითხოს.
-        ინგლისურ ქვეყანაზე სიაში ყველა ქვეყნის კომპანია ერთად გამოჩნდება.
+        ინგლისურ ქვეყანაზე სიაში ყველა ქვეყნის კომპანია ერთად გამოჩნდება. ინფო, გაფრთხილება და რეგისტრაციის ლინკი
+        checkout-ის ბარათზე ჩანს. ცარიელი ველი იქ არ გამოჩნდება.
       </p>
       {forwarders.length > 0 ? (
         <ul className="mt-4 grid gap-3">
@@ -195,7 +196,44 @@ function DeleteForwarderButton() {
 }
 
 function ForwarderFields({ forwarder }: { forwarder?: Country["forwarders"][number] }) {
-  return <PlaceFields place={forwarder} nameLabel="კომპანიის სახელი" namePlaceholder="Inex" />
+  return (
+    <div className="grid gap-3">
+      <PlaceFields place={forwarder} nameLabel="კომპანიის სახელი" namePlaceholder="Inex" />
+      <Field
+        label="ინფო (?)"
+        name="info"
+        defaultValue={forwarder?.info}
+        placeholder="კითხვის ნიშანზე ჩანს"
+        maxLength={400}
+      />
+      <label className="grid gap-1.5 text-sm">
+        <span className="font-medium text-neutral-700">გაფრთხილება</span>
+        <textarea
+          name="warning"
+          defaultValue={forwarder?.warning}
+          placeholder="კომპანიის ბარათზე ჩანს"
+          maxLength={400}
+          rows={3}
+          className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+        />
+      </label>
+      <Field
+        label="რეგისტრაციის ლინკი"
+        name="registerUrl"
+        defaultValue={forwarder?.registerUrl}
+        placeholder="https://"
+        maxLength={300}
+        inputMode="url"
+      />
+      <Field
+        label="ლინკის ტექსტი"
+        name="registerLabel"
+        defaultValue={forwarder?.registerLabel}
+        placeholder="არ გაქვს ოთახის ნომერი? დარეგისტრირდი აქ"
+        maxLength={80}
+      />
+    </div>
+  )
 }
 
 function VisibilityButton({ visible }: { visible: boolean }) {

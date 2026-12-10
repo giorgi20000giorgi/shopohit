@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -18,6 +18,15 @@ type Contact = {
   phone: string
 }
 
+type Carrier = {
+  id: string
+  name: string
+  info: string
+  warning: string
+  registerUrl: string
+  registerLabel: string
+}
+
 export function CheckoutView({
   signedIn,
   contact,
@@ -26,7 +35,7 @@ export function CheckoutView({
 }: {
   signedIn: boolean
   contact: Contact
-  carriers: { id: string; name: string }[]
+  carriers: Carrier[]
   publishableKey: string
 }) {
   const { t } = useI18n()
@@ -38,8 +47,10 @@ export function CheckoutView({
   const [phone, setPhone] = useState(contact.phone)
   const [forwarderId, setForwarderId] = useState("")
   const [roomId, setRoomId] = useState("")
+  const [step, setStep] = useState<1 | 2>(1)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<CheckoutError | null>(null)
+  const paymentRef = useRef<HTMLDivElement>(null)
   usePageTitle(t.checkout.title)
 
   const message =
@@ -99,6 +110,12 @@ export function CheckoutView({
     }
     setError(null)
     return true
+  }
+
+  function continueToPay() {
+    if (!validate()) return
+    setStep(2)
+    requestAnimationFrame(() => paymentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
   }
 
   useEffect(() => {
@@ -182,58 +199,91 @@ export function CheckoutView({
     )
   }
 
+  const carrier = carriers.find((item) => item.id === forwarderId)
+
   return (
     <div className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] gap-10 px-4 py-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-6 lg:py-16">
       <div className="min-w-0">
         <h1 className="text-3xl font-semibold tracking-tight">{t.checkout.title}</h1>
-        <section className="mt-10">
-          <h2 className="text-sm font-medium text-neutral-950">{t.checkout.contact}</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Field label={t.checkout.firstName} value={firstName} onChange={setFirstName} autoComplete="given-name" />
-            <Field label={t.checkout.lastName} value={lastName} onChange={setLastName} autoComplete="family-name" />
-            <Field label={t.checkout.email} value={email} onChange={setEmail} type="email" autoComplete="email" className="sm:col-span-2" />
-            <Field
-              label={t.checkout.phone}
-              hint={t.checkout.optional}
-              value={phone}
-              onChange={setPhone}
-              type="tel"
-              autoComplete="tel"
-              className="sm:col-span-2"
-            />
+        {step === 1 ? (
+          <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+            <section className="mt-10">
+              <h2 className="text-sm font-medium text-neutral-950">{t.checkout.contact}</h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <Field label={t.checkout.firstName} value={firstName} onChange={setFirstName} autoComplete="given-name" />
+                <Field label={t.checkout.lastName} value={lastName} onChange={setLastName} autoComplete="family-name" />
+                <Field label={t.checkout.email} value={email} onChange={setEmail} type="email" autoComplete="email" className="sm:col-span-2" />
+                <Field
+                  label={t.checkout.phone}
+                  hint={t.checkout.optional}
+                  value={phone}
+                  onChange={setPhone}
+                  type="tel"
+                  autoComplete="tel"
+                  className="sm:col-span-2"
+                />
+              </div>
+            </section>
+            <section className="mt-10">
+              <h2 className="text-sm font-medium text-neutral-950">{t.checkout.carrier}</h2>
+              <p className="mt-1 text-sm text-neutral-500">{t.checkout.carrierHint}</p>
+              {carriers.length === 0 ? (
+                <p className="mt-4 text-sm text-neutral-600">{t.checkout.noCarrier}</p>
+              ) : (
+                <div className="mt-4 grid gap-2">
+                  {carriers.map((item) => (
+                    <CarrierCard
+                      key={item.id}
+                      carrier={item}
+                      selected={item.id === forwarderId}
+                      onSelect={() => setForwarderId(item.id)}
+                    />
+                  ))}
+                </div>
+              )}
+              <div className="mt-4">
+                <Field label={t.checkout.room} value={roomId} onChange={setRoomId} placeholder={t.checkout.roomPlaceholder} autoComplete="off" />
+              </div>
+              <button
+                type="button"
+                onClick={continueToPay}
+                className="mt-6 h-12 w-full rounded-xl bg-neutral-950 text-sm font-medium text-white hover:bg-neutral-800"
+              >
+                {t.checkout.continueToPay}
+              </button>
+              {message && <p className="mt-3 text-sm text-red-600">{message}</p>}
+            </section>
           </div>
-        </section>
-        <section className="mt-10">
-          <h2 className="text-sm font-medium text-neutral-950">{t.checkout.carrier}</h2>
-          <p className="mt-1 text-sm text-neutral-500">{t.checkout.carrierHint}</p>
-          {carriers.length === 0 ? (
-            <p className="mt-4 text-sm text-neutral-600">{t.checkout.noCarrier}</p>
-          ) : (
-            <div className="mt-4 grid gap-2">
-              {carriers.map((carrier) => {
-                const selected = carrier.id === forwarderId
-                return (
-                  <button
-                    key={carrier.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setForwarderId(carrier.id)}
-                    className={`rounded-2xl border px-4 py-3 text-left text-sm font-medium transition ${
-                      selected ? "border-neutral-950 bg-neutral-950 text-white" : "border-neutral-200 bg-white hover:border-neutral-400"
-                    }`}
-                  >
-                    {carrier.name}
-                  </button>
-                )
-              })}
+        ) : (
+          <div ref={paymentRef} className="animate-in fade-in slide-in-from-top-2 mt-10 duration-300">
+            <div className="flex items-start justify-between gap-4 rounded-3xl border border-neutral-200 px-5 py-4">
+              <div className="min-w-0 text-sm">
+                <p className="font-medium">
+                  {firstName.trim()} {lastName.trim()}
+                </p>
+                <p className="mt-1 truncate text-neutral-500">{email.trim()}</p>
+                {phone.trim() ? <p className="truncate text-neutral-500">{phone.trim()}</p> : null}
+                <p className="mt-3 font-medium">{carrier?.name}</p>
+                <p className="text-neutral-500">{roomId.trim()}</p>
+              </div>
+              <button type="button" onClick={() => setStep(1)} className="shrink-0 text-sm font-medium underline underline-offset-4">
+                {t.checkout.change}
+              </button>
             </div>
-          )}
-          {forwarderId && (
-            <div className="mt-4">
-              <Field label={t.checkout.room} value={roomId} onChange={setRoomId} placeholder={t.checkout.roomPlaceholder} autoComplete="off" />
-            </div>
-          )}
-        </section>
+            <CheckoutPayment
+              className="mt-8"
+              publishableKey={publishableKey}
+              draft={draft}
+              canPay={carriers.length > 0}
+              pending={pending}
+              validate={validate}
+              onPaid={async (paymentIntentId) => {
+                await confirm(paymentIntentId)
+              }}
+            />
+            {message && <p className="mt-3 text-sm text-red-600">{message}</p>}
+          </div>
+        )}
       </div>
       <aside className="h-fit min-w-0 rounded-3xl border border-neutral-200 bg-neutral-50 p-5 lg:sticky lg:top-24">
         <h2 className="text-sm font-medium">{t.checkout.summary}</h2>
@@ -260,19 +310,65 @@ export function CheckoutView({
           <span className="text-sm text-neutral-600">{t.checkout.total}</span>
           <span className="text-base font-semibold">{formatPrice(subtotal)}</span>
         </div>
-        <CheckoutPayment
-          className="mt-5"
-          publishableKey={publishableKey}
-          draft={draft}
-          canPay={carriers.length > 0}
-          pending={pending}
-          validate={validate}
-          onPaid={async (paymentIntentId) => {
-            await confirm(paymentIntentId)
-          }}
-        />
-        {message && <p className="text-sm text-red-600">{message}</p>}
       </aside>
+    </div>
+  )
+}
+
+function CarrierCard({
+  carrier,
+  selected,
+  onSelect,
+}: {
+  carrier: Carrier
+  selected: boolean
+  onSelect: () => void
+}) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const label = carrier.registerLabel || t.checkout.register
+  return (
+    <div
+      className={`rounded-2xl border px-4 py-3 transition ${
+        selected ? "border-neutral-950 bg-neutral-950 text-white" : "border-neutral-200 bg-white"
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <button type="button" aria-pressed={selected} onClick={onSelect} className="min-w-0 flex-1 text-left text-sm font-medium">
+          {carrier.name}
+        </button>
+        {carrier.info ? (
+          <button
+            type="button"
+            aria-label={t.checkout.carrierInfo}
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+            className={`grid size-7 shrink-0 place-items-center rounded-full border text-xs font-semibold ${
+              selected ? "border-white/40 text-white hover:border-white" : "border-neutral-300 text-neutral-600 hover:border-neutral-950"
+            }`}
+          >
+            ?
+          </button>
+        ) : null}
+      </div>
+      {open && carrier.info ? (
+        <p role="tooltip" className="mt-3 rounded-xl bg-white px-3 py-2 text-sm leading-6 font-normal text-neutral-700">
+          {carrier.info}
+        </p>
+      ) : null}
+      {carrier.warning ? (
+        <p className={`mt-2 text-sm leading-6 ${selected ? "text-white/80" : "text-neutral-600"}`}>{carrier.warning}</p>
+      ) : null}
+      {carrier.registerUrl ? (
+        <a
+          href={carrier.registerUrl}
+          target="_blank"
+          rel="noreferrer"
+          className={`mt-2 inline-block text-sm underline underline-offset-4 ${selected ? "text-white" : "text-neutral-950"}`}
+        >
+          {label}
+        </a>
+      ) : null}
     </div>
   )
 }
