@@ -4,6 +4,7 @@ import { CheckoutView } from "@/components/checkout-view"
 import { forwardersForCheckout } from "@/lib/countries/forwarders"
 import { getPublicContext } from "@/lib/countries/context"
 import { checkoutContact } from "@/lib/orders/actions"
+import { stripePublishableKey } from "@/lib/stripe"
 
 export const metadata: Metadata = {
   title: "შეკვეთა",
@@ -28,6 +29,7 @@ async function CheckoutGate() {
       signedIn={contact !== null}
       contact={contact ?? { firstName: "", lastName: "", email: "", phone: "" }}
       carriers={carriers}
+      publishableKey={stripePublishableKey()}
     />
   )
 }

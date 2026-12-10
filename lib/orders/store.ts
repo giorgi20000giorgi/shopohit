@@ -69,6 +69,9 @@ function parseOrder(value: unknown): Order | null {
     return line ? [line] : []
   }) : []
   const total = lines.reduce((sum, line) => sum + line.price * line.qty, 0)
+  const paymentIntentId = typeof row.paymentIntentId === "string" && /^pi_[A-Za-z0-9_]+$/.test(row.paymentIntentId)
+    ? row.paymentIntentId
+    : undefined
   return {
     id: row.id,
     createdAt: row.createdAt,
@@ -77,6 +80,7 @@ function parseOrder(value: unknown): Order | null {
     contact: parseContact(row.contact),
     lines,
     total,
+    ...(paymentIntentId ? { paymentIntentId } : {}),
     pickup,
     dropoff,
   }
@@ -124,9 +128,11 @@ export function placeOrder(input: {
   roomId: string
   contact: OrderContact
   lines: OrderLine[]
+  paymentIntentId?: string
 }) {
   const customerId = input.customerId.trim()
   const roomId = input.roomId.trim()
+  const paymentIntentId = input.paymentIntentId?.trim() ?? ""
   const run = writeQueue.then(async () => {
     if (!customerId || customerId.length > 200) return { ok: false as const, error: "customer" as const }
     if (!roomId || roomId.length > 40) return { ok: false as const, error: "room" as const }
@@ -137,6 +143,10 @@ export function placeOrder(input: {
     const forwarder = countries.flatMap((country) => country.forwarders).find((item) => item.id === input.forwarderId)
     if (!forwarder) return { ok: false as const, error: "forwarder" as const }
     const current = await listOrders()
+    if (paymentIntentId) {
+      const prior = current.find((order) => order.paymentIntentId === paymentIntentId && order.pickup.id === branch.id)
+      if (prior) return { ok: true as const, order: prior }
+    }
     const lines = input.lines.map((line) => ({ ...line }))
     const order: Order = {
       id: orderNumber(current),
@@ -146,6 +156,7 @@ export function placeOrder(input: {
       contact: { ...input.contact },
       lines,
       total: lines.reduce((sum, line) => sum + line.price * line.qty, 0),
+      ...(paymentIntentId ? { paymentIntentId } : {}),
       pickup: stop(branch.id, branch.name, branch.address, branch.latitude, branch.longitude, branch.placeId),
       dropoff: stop(forwarder.id, forwarder.name, forwarder.address, forwarder.latitude, forwarder.longitude, forwarder.placeId),
     }

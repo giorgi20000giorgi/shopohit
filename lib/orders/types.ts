@@ -35,6 +35,7 @@ export type Order = {
   contact: OrderContact
   lines: OrderLine[]
   total: number
+  paymentIntentId?: string
   pickup: RouteStop
   dropoff: RouteStop
 }

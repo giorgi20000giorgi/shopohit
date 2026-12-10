@@ -6,10 +6,11 @@ import { forwardersForCheckout } from "@/lib/countries/forwarders"
 import { getPublicContext } from "@/lib/countries/context"
 import { branchForSource, readBranches } from "@/lib/logistics/branches"
 import { placeOrder } from "@/lib/orders/store"
-import type { OrderLine } from "@/lib/orders/types"
+import type { OrderContact, OrderLine } from "@/lib/orders/types"
 import { readStoredProducts } from "@/lib/products/store"
+import { stripeServer } from "@/lib/stripe"
 
-export type CheckoutError = "auth" | "contact" | "phone" | "room" | "forwarder" | "empty" | "pickup" | "save"
+export type CheckoutError = "auth" | "contact" | "phone" | "room" | "forwarder" | "empty" | "pickup" | "payment" | "save"
 
 export type CheckoutLineInput = {
   productId: string
@@ -30,7 +31,19 @@ function phoneOrEmpty(value: string) {
   return phone
 }
 
-export async function confirmCheckout(input: {
+type PreparedCheckout =
+  | { ok: false; error: CheckoutError }
+  | {
+      ok: true
+      customerId: string
+      forwarderId: string
+      roomId: string
+      contact: OrderContact
+      groups: Map<string, OrderLine[]>
+      amount: number
+    }
+
+async function prepareCheckout(input: {
   firstName: string
   lastName: string
   email: string
@@ -38,7 +51,7 @@ export async function confirmCheckout(input: {
   forwarderId: string
   roomId: string
   lines: CheckoutLineInput[]
-}): Promise<{ ok: true; orderIds: string[] } | { ok: false; error: CheckoutError }> {
+}): Promise<PreparedCheckout> {
   const session = await auth()
   const customerId = session?.customerId ?? ""
   if (!customerId || session?.blocked) return { ok: false, error: "auth" }
@@ -81,21 +94,106 @@ export async function confirmCheckout(input: {
     groups.set(branch.id, [...(groups.get(branch.id) ?? []), line])
   }
 
+  const amount = [...groups.values()].flat().reduce((sum, line) => sum + Math.round(line.price * 100) * line.qty, 0)
+  if (amount < 50) return { ok: false, error: "payment" }
+  return {
+    ok: true,
+    customerId,
+    forwarderId: input.forwarderId,
+    roomId,
+    contact: { firstName, lastName, email, phone },
+    groups,
+    amount,
+  }
+}
+
+export async function beginCheckoutPayment(input: {
+  lines: CheckoutLineInput[]
+  attempt: string
+}): Promise<{ ok: true; clientSecret: string } | { ok: false; error: CheckoutError }> {
+  const stripe = stripeServer()
+  if (!stripe) return { ok: false, error: "payment" }
+  const attempt = text(input.attempt, 40)
+  if (!/^[0-9a-f-]{36}$/i.test(attempt)) return { ok: false, error: "payment" }
+  const session = await auth()
+  const customerId = session?.customerId ?? ""
+  if (!customerId || session?.blocked) return { ok: false, error: "auth" }
+  if (!Array.isArray(input.lines) || input.lines.length === 0 || input.lines.length > 30) {
+    return { ok: false, error: "empty" }
+  }
+
+  const [branches, products] = await Promise.all([readBranches(), readStoredProducts()])
+  const byId = new Map(products.map((product) => [product.id, product]))
+  const priced: { productId: string; qty: number; cents: number }[] = []
+  for (const raw of input.lines) {
+    if (!raw || typeof raw.productId !== "string" || typeof raw.qty !== "number") return { ok: false, error: "empty" }
+    if (!Number.isInteger(raw.qty) || raw.qty < 1 || raw.qty > 20) return { ok: false, error: "empty" }
+    const product = byId.get(raw.productId)
+    const branch = product ? branchForSource(branches, product.source) : null
+    if (!product || !branch) return { ok: false, error: "pickup" }
+    priced.push({ productId: product.id, qty: raw.qty, cents: Math.round(product.priceUsd * 100) * raw.qty })
+  }
+  const amount = priced.reduce((sum, line) => sum + line.cents, 0)
+  if (amount < 50) return { ok: false, error: "payment" }
+
+  const fingerprint = priced
+    .map((line) => `${line.productId}:${line.qty}`)
+    .sort()
+    .join(",")
+  const intent = await stripe.paymentIntents.create(
+    {
+      amount,
+      currency: "usd",
+      allowed_payment_method_types: ["card"],
+      metadata: { customerId },
+    },
+    { idempotencyKey: `checkout_${customerId}_${attempt}_${amount}_${fingerprint}`.slice(0, 255) },
+  )
+  if (!intent.client_secret) return { ok: false, error: "payment" }
+  return { ok: true, clientSecret: intent.client_secret }
+}
+
+export async function confirmCheckout(input: {
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  forwarderId: string
+  roomId: string
+  lines: CheckoutLineInput[]
+  paymentIntentId?: string
+}): Promise<{ ok: true; orderIds: string[] } | { ok: false; error: CheckoutError }> {
+  const prepared = await prepareCheckout(input)
+  if (!prepared.ok) return prepared
+
+  const stripe = stripeServer()
+  let paymentIntentId = ""
+  if (stripe) {
+    paymentIntentId = text(input.paymentIntentId ?? "", 80)
+    if (!/^pi_[A-Za-z0-9_]+$/.test(paymentIntentId)) return { ok: false, error: "payment" }
+    const intent = await stripe.paymentIntents.retrieve(paymentIntentId)
+    if (intent.status !== "succeeded" || intent.currency !== "usd" || intent.amount !== prepared.amount) {
+      return { ok: false, error: "payment" }
+    }
+    if (intent.metadata.customerId !== prepared.customerId) return { ok: false, error: "payment" }
+  }
+
   const orderIds: string[] = []
-  for (const [branchId, lines] of groups) {
+  for (const [branchId, lines] of prepared.groups) {
     const placed = await placeOrder({
-      customerId,
+      customerId: prepared.customerId,
       branchId,
-      forwarderId: input.forwarderId,
-      roomId,
-      contact: { firstName, lastName, email, phone },
+      forwarderId: prepared.forwarderId,
+      roomId: prepared.roomId,
+      contact: prepared.contact,
       lines,
+      paymentIntentId,
     })
     if (!placed.ok) return { ok: false, error: "save" }
     orderIds.push(placed.order.id)
   }
 
-  if (phone) await setCustomerPhone(customerId, phone)
+  if (prepared.contact.phone) await setCustomerPhone(prepared.customerId, prepared.contact.phone)
   return { ok: true, orderIds }
 }
 

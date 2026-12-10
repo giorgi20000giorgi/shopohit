@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ComponentProps, type ReactNode } from "react"
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { useI18n, usePageTitle } from "@/components/i18n-provider"
 import { formatPrice } from "@/lib/catalog"
 import { useCart } from "@/lib/cart"
+import { CheckoutPayment, checkoutDraftStorageKey, clearCheckoutSession, type CheckoutDraft } from "@/components/checkout-payment"
 import { confirmCheckout, type CheckoutError } from "@/lib/orders/actions"
 
 type Contact = {
@@ -21,10 +22,12 @@ export function CheckoutView({
   signedIn,
   contact,
   carriers,
+  publishableKey,
 }: {
   signedIn: boolean
   contact: Contact
   carriers: { id: string; name: string }[]
+  publishableKey: string
 }) {
   const { t } = useI18n()
   const router = useRouter()
@@ -52,11 +55,84 @@ export function CheckoutView({
               ? t.checkout.empty
               : error === "auth"
                 ? t.checkout.signIn
-                : error
-                  ? t.checkout.failed
-                  : null
+                : error === "payment"
+                  ? t.checkout.paymentFailed
+                  : error
+                    ? t.checkout.failed
+                    : null
 
-  async function confirm() {
+  const draft: CheckoutDraft = {
+    firstName,
+    lastName,
+    email,
+    phone,
+    forwarderId,
+    roomId,
+    lines: items.map((item) => ({
+      productId: item.productSlug,
+      qty: item.qty,
+      color: item.color,
+      optionLabel: item.optionLabel,
+    })),
+  }
+
+  function validate() {
+    const phoneValue = phone.replace(/[^\d+\-() ]/g, "").trim()
+    if (phoneValue) {
+      const digits = phoneValue.replace(/\D/g, "")
+      if (digits.length < 6 || digits.length > 15) {
+        setError("phone")
+        return false
+      }
+    }
+    if (firstName.trim().length < 1 || lastName.trim().length < 1 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("contact")
+      return false
+    }
+    if (!forwarderId || carriers.length === 0) {
+      setError("forwarder")
+      return false
+    }
+    if (!/^[A-Za-z0-9-]{2,40}$/.test(roomId.trim())) {
+      setError("room")
+      return false
+    }
+    setError(null)
+    return true
+  }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get("redirect_status") !== "succeeded") return
+    const paymentIntentId = params.get("payment_intent") ?? ""
+    if (!/^pi_[A-Za-z0-9_]+$/.test(paymentIntentId)) return
+    const raw = sessionStorage.getItem(checkoutDraftStorageKey())
+    if (!raw) return
+    let saved: CheckoutDraft
+    try {
+      saved = JSON.parse(raw) as CheckoutDraft
+    } catch {
+      return
+    }
+    let cancel = false
+    setPending(true)
+    void confirmCheckout({ ...saved, paymentIntentId }).then((result) => {
+      if (cancel) return
+      if (!result.ok) {
+        setError(result.error)
+        setPending(false)
+        return
+      }
+      clearCheckoutSession()
+      clear()
+      router.replace(`/checkout/success?n=${encodeURIComponent(result.orderIds.join(","))}`)
+    })
+    return () => {
+      cancel = true
+    }
+  }, [clear, router])
+
+  async function confirm(paymentIntentId?: string) {
     setError(null)
     setPending(true)
     try {
@@ -67,18 +143,15 @@ export function CheckoutView({
         phone,
         forwarderId,
         roomId,
-        lines: items.map((item) => ({
-          productId: item.productSlug,
-          qty: item.qty,
-          color: item.color,
-          optionLabel: item.optionLabel,
-        })),
+        lines: draft.lines,
+        paymentIntentId,
       })
       if (!result.ok) {
         setError(result.error)
         setPending(false)
         return
       }
+      clearCheckoutSession()
       clear()
       router.push(`/checkout/success?n=${encodeURIComponent(result.orderIds.join(","))}`)
     } catch {
@@ -161,6 +234,16 @@ export function CheckoutView({
             </div>
           )}
         </section>
+        <CheckoutPayment
+          publishableKey={publishableKey}
+          draft={draft}
+          canPay={carriers.length > 0}
+          pending={pending}
+          validate={validate}
+          onPaid={async (paymentIntentId) => {
+            await confirm(paymentIntentId)
+          }}
+        />
         {message && <p className="mt-6 text-sm text-red-600">{message}</p>}
       </div>
       <aside className="h-fit min-w-0 rounded-3xl border border-neutral-200 bg-neutral-50 p-5 lg:sticky lg:top-24">
@@ -188,14 +271,16 @@ export function CheckoutView({
           <span className="text-sm text-neutral-600">{t.checkout.total}</span>
           <span className="text-base font-semibold">{formatPrice(subtotal)}</span>
         </div>
-        <button
-          type="button"
-          disabled={pending || carriers.length === 0}
-          onClick={() => void confirm()}
-          className="mt-5 h-12 w-full rounded-xl bg-neutral-950 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60"
-        >
-          {pending ? t.checkout.confirming : t.checkout.confirm}
-        </button>
+        {publishableKey ? null : (
+          <button
+            type="button"
+            disabled={pending || carriers.length === 0}
+            onClick={() => void confirm()}
+            className="mt-5 h-12 w-full rounded-xl bg-neutral-950 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60"
+          >
+            {pending ? t.checkout.confirming : t.checkout.confirm}
+          </button>
+        )}
       </aside>
     </div>
   )
