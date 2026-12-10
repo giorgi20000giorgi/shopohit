@@ -1,16 +1,16 @@
 import type { DefaultSession } from "next-auth"
-import type { SocialProvider } from "@/lib/auth/customers"
+import type { AccountProvider } from "@/lib/auth/customers"
 
 declare module "next-auth" {
   interface Session {
     user: {
-      provider?: SocialProvider
+      provider?: AccountProvider
     } & DefaultSession["user"]
   }
 }
 
 declare module "@auth/core/jwt" {
   interface JWT {
-    provider?: SocialProvider
+    provider?: AccountProvider
   }
 }

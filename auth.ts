@@ -1,10 +1,10 @@
 import { connection } from "next/server"
 import NextAuth from "next-auth"
-import { saveCustomer, type SocialProvider } from "@/lib/auth/customers"
+import { saveCustomer, type AccountProvider } from "@/lib/auth/customers"
 import { authProviders } from "@/lib/auth/providers"
 
-function socialProvider(value: string | undefined): SocialProvider | undefined {
-  if (value === "google" || value === "facebook" || value === "apple") return value
+function accountProvider(value: string | undefined): AccountProvider | undefined {
+  if (value === "google" || value === "facebook" || value === "apple" || value === "email") return value
   return undefined
 }
 
@@ -25,13 +25,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
         return profile.email_verified === true
       },
       async jwt({ token, account, user }) {
-        const provider = socialProvider(account?.provider)
+        const provider = account?.provider === "credentials" ? "email" : accountProvider(account?.provider)
         if (provider) token.provider = provider
         if (user?.name && user.name !== user.email) token.name = user.name
         return token
       },
       async session({ session, token }) {
-        const provider = socialProvider(typeof token.provider === "string" ? token.provider : undefined)
+        const provider = accountProvider(typeof token.provider === "string" ? token.provider : undefined)
         if (session.user && provider) session.user.provider = provider
         return session
       },

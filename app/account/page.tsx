@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { AccountView } from "@/components/account-view"
-import type { SocialProvider } from "@/lib/auth/customers"
+import type { AccountProvider } from "@/lib/auth/customers"
 import { enabledSocialProviders } from "@/lib/auth/providers"
 
 export const metadata: Metadata = {
@@ -36,7 +36,7 @@ async function AccountGate({
         name: session.user.name ?? "",
         email: session.user.email ?? "",
         image: session.user.image ?? "",
-        provider: (provider ?? "") as SocialProvider | "",
+        provider: (provider ?? "") as AccountProvider | "",
       }
     : null
 
@@ -45,7 +45,6 @@ async function AccountGate({
       user={user}
       enabled={enabled}
       error={typeof error === "string" ? error : null}
-      showSetup={process.env.NODE_ENV === "development"}
     />
   )
 }

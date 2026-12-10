@@ -1,24 +1,31 @@
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { hashPassword, passwordMatches } from "./password"
 
 const directory = path.join(process.cwd(), "data")
 const file = path.join(directory, "customers.json")
 
 export type SocialProvider = "google" | "facebook" | "apple"
+export type AccountProvider = SocialProvider | "email"
 
 export type Customer = {
   id: string
-  provider: SocialProvider
+  provider: AccountProvider
   providerAccountId: string
   email: string
   name: string
   image: string
+  passwordHash: string
   createdAt: string
   lastSeenAt: string
 }
 
-function isProvider(value: string): value is SocialProvider {
+function isSocial(value: string): value is SocialProvider {
   return value === "google" || value === "facebook" || value === "apple"
+}
+
+function isAccount(value: string): value is AccountProvider {
+  return isSocial(value) || value === "email"
 }
 
 function clean(value: string, max: number) {
@@ -37,13 +44,18 @@ function cleanImage(value: string) {
 
 function cleanAccountId(value: string) {
   const id = value.trim()
-  return /^[A-Za-z0-9._-]{1,200}$/.test(id) ? id : ""
+  return /^[A-Za-z0-9._@+-]{1,200}$/.test(id) ? id : ""
+}
+
+function cleanHash(value: unknown) {
+  if (typeof value !== "string") return ""
+  return /^scrypt:16384:8:1:[0-9a-f]{32}:[0-9a-f]{64}$/i.test(value) ? value : ""
 }
 
 function parseCustomer(value: unknown): Customer | null {
   if (!value || typeof value !== "object") return null
   const record = value as Record<string, unknown>
-  if (typeof record.provider !== "string" || !isProvider(record.provider)) return null
+  if (typeof record.provider !== "string" || !isAccount(record.provider)) return null
   if (typeof record.providerAccountId !== "string") return null
   const providerAccountId = cleanAccountId(record.providerAccountId)
   if (!providerAccountId) return null
@@ -55,6 +67,7 @@ function parseCustomer(value: unknown): Customer | null {
     email: typeof record.email === "string" ? cleanEmail(record.email) : "",
     name: typeof record.name === "string" ? clean(record.name, 120) : "",
     image: typeof record.image === "string" ? cleanImage(record.image) : "",
+    passwordHash: cleanHash(record.passwordHash),
     createdAt: typeof record.createdAt === "string" ? record.createdAt : new Date(0).toISOString(),
     lastSeenAt: typeof record.lastSeenAt === "string" ? record.lastSeenAt : new Date(0).toISOString(),
   }
@@ -92,7 +105,7 @@ export function saveCustomer(input: {
   name: string
   image: string
 }) {
-  if (!isProvider(input.provider)) return Promise.resolve()
+  if (!isSocial(input.provider)) return Promise.resolve()
   const provider = input.provider
   const providerAccountId = cleanAccountId(input.providerAccountId)
   if (!providerAccountId) return Promise.resolve()
@@ -119,6 +132,7 @@ export function saveCustomer(input: {
           email,
           name,
           image,
+          passwordHash: "",
           createdAt: now,
           lastSeenAt: now,
         }
@@ -129,4 +143,56 @@ export function saveCustomer(input: {
     () => undefined,
   )
   return run
+}
+
+export function registerEmailCustomer(input: { name: string; email: string; password: string }) {
+  const email = cleanEmail(input.email.toLowerCase())
+  const name = clean(input.name, 80)
+  if (!email || name.length < 2) return Promise.resolve("invalid" as const)
+  if (input.password.length < 8 || input.password.length > 200) return Promise.resolve("weak" as const)
+  const run = writeQueue.then(async () => {
+    const current = await readCustomers()
+    if (current.some((customer) => customer.email.toLowerCase() === email)) return "exists" as const
+    const now = new Date().toISOString()
+    const customer: Customer = {
+      id: `email:${email}`,
+      provider: "email",
+      providerAccountId: email,
+      email,
+      name,
+      image: "",
+      passwordHash: await hashPassword(input.password),
+      createdAt: now,
+      lastSeenAt: now,
+    }
+    await writeCustomers([customer, ...current])
+    return "ok" as const
+  })
+  writeQueue = run.then(
+    () => undefined,
+    () => undefined,
+  )
+  return run
+}
+
+export async function verifyEmailPassword(emailRaw: string, password: string) {
+  const email = cleanEmail(emailRaw.toLowerCase())
+  if (!email || password.length < 1 || password.length > 200) return null
+  const current = await readCustomers()
+  const customer = current.find((item) => item.provider === "email" && item.email.toLowerCase() === email)
+  if (!customer?.passwordHash) return null
+  if (!(await passwordMatches(password, customer.passwordHash))) return null
+  const now = new Date().toISOString()
+  const run = writeQueue.then(async () => {
+    const latest = await readCustomers()
+    await writeCustomers(
+      latest.map((item) => (item.id === customer.id ? { ...item, lastSeenAt: now } : item)),
+    )
+  })
+  writeQueue = run.then(
+    () => undefined,
+    () => undefined,
+  )
+  await run
+  return { id: customer.id, email: customer.email, name: customer.name }
 }

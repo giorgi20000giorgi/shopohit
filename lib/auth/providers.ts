@@ -1,8 +1,9 @@
 import Apple from "next-auth/providers/apple"
+import Credentials from "next-auth/providers/credentials"
 import Facebook from "next-auth/providers/facebook"
 import Google from "next-auth/providers/google"
 import { appleClientSecret, appleReady } from "@/lib/auth/apple-secret"
-import type { SocialProvider } from "@/lib/auth/customers"
+import { verifyEmailPassword, type SocialProvider } from "@/lib/auth/customers"
 
 function pair(idName: string, secretName: string) {
   const id = process.env[idName]?.trim() ?? ""
@@ -43,5 +44,20 @@ export function authProviders() {
   const appleId = process.env.AUTH_APPLE_ID?.trim() ?? ""
   const appleSecret = appleClientSecret()
   if (appleId && appleSecret) providers.push(Apple({ clientId: appleId, clientSecret: appleSecret }))
+  providers.push(
+    Credentials({
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        const email = typeof credentials?.email === "string" ? credentials.email : ""
+        const password = typeof credentials?.password === "string" ? credentials.password : ""
+        const customer = await verifyEmailPassword(email, password)
+        if (!customer) return null
+        return { id: customer.id, email: customer.email, name: customer.name }
+      },
+    }),
+  )
   return providers
 }

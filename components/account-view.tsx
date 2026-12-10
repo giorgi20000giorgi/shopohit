@@ -1,34 +1,36 @@
 "use client"
 
-import { useState } from "react"
+import { useActionState, useState } from "react"
 import { signIn, signOut } from "next-auth/react"
+import { AppleMark, FacebookMark, GoogleMark } from "@/components/brand-marks"
 import { Logo } from "@/components/logo"
+import { Input } from "@/components/ui/input"
 import { useI18n, usePageTitle } from "@/components/i18n-provider"
-import type { SocialProvider } from "@/lib/auth/customers"
+import { registerWithEmail, signInWithEmail, type EmailAuthState } from "@/lib/auth/actions"
+import type { AccountProvider, SocialProvider } from "@/lib/auth/customers"
 
 const providers: SocialProvider[] = ["google", "facebook", "apple"]
+const initialEmailState: EmailAuthState = { error: null }
 
 export function AccountView({
   user,
   enabled,
   error,
-  showSetup,
 }: {
   user: {
     name: string
     email: string
     image: string
-    provider: SocialProvider | ""
+    provider: AccountProvider | ""
   } | null
   enabled: Record<SocialProvider, boolean>
   error: string | null
-  showSetup: boolean
 }) {
   const { t } = useI18n()
-  usePageTitle(user ? t.account.title : t.account.signInTitle)
+  const [mode, setMode] = useState<"register" | "signin">("register")
   const [pending, setPending] = useState<SocialProvider | "out" | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
-  const visible = providers.filter((provider) => enabled[provider] || showSetup)
+  usePageTitle(user ? t.account.title : mode === "register" ? t.account.registerTitle : t.account.signInTitle)
   const notice = localError ?? errorMessage(error, t.account)
 
   async function start(provider: SocialProvider) {
@@ -59,10 +61,12 @@ export function AccountView({
           <SignedIn user={user} pending={pending === "out"} onSignOut={leave} />
         ) : (
           <>
-            <h1 className="mt-8 text-2xl font-semibold tracking-tight">{t.account.signInTitle}</h1>
+            <h1 className="mt-8 text-2xl font-semibold tracking-tight">
+              {mode === "register" ? t.account.registerTitle : t.account.signInTitle}
+            </h1>
             <p className="mt-2 text-sm leading-6 text-neutral-500">{t.account.lead}</p>
             <div className="mt-6 grid gap-3">
-              {visible.map((provider) => (
+              {providers.map((provider) => (
                 <ProviderButton
                   key={provider}
                   provider={provider}
@@ -70,18 +74,27 @@ export function AccountView({
                   pendingLabel={t.account.signingIn}
                   pending={pending === provider}
                   disabled={pending !== null}
-                  ready={enabled[provider]}
                   onClick={() => void start(provider)}
                 />
               ))}
-              {visible.length === 0 ? (
-                <p className="text-sm leading-6 text-neutral-500">{t.account.unavailable}</p>
-              ) : null}
             </div>
+            <div className="my-5 flex items-center gap-3 text-xs text-neutral-400">
+              <span className="h-px flex-1 bg-neutral-200" />
+              {t.account.or}
+              <span className="h-px flex-1 bg-neutral-200" />
+            </div>
+            <EmailForm key={mode} mode={mode} />
+            <button
+              type="button"
+              className="mt-4 text-sm text-neutral-600 underline-offset-4 hover:underline"
+              onClick={() => {
+                setLocalError(null)
+                setMode((current) => (current === "register" ? "signin" : "register"))
+              }}
+            >
+              {mode === "register" ? t.account.switchToSignIn : t.account.switchToRegister}
+            </button>
             {notice ? <p className="mt-4 text-sm text-red-600">{notice}</p> : null}
-            {showSetup && visible.some((provider) => !enabled[provider]) ? (
-              <p className="mt-4 text-xs leading-5 text-neutral-400">{t.account.setup}</p>
-            ) : null}
           </>
         )}
       </div>
@@ -99,19 +112,77 @@ function errorMessage(
   return copy.failed
 }
 
+function EmailForm({ mode }: { mode: "register" | "signin" }) {
+  const { t } = useI18n()
+  const action = mode === "register" ? registerWithEmail : signInWithEmail
+  const [state, formAction, pending] = useActionState(action, initialEmailState)
+  const message =
+    state.error === "exists"
+      ? t.account.emailTaken
+      : state.error === "weak"
+        ? t.account.weak
+        : state.error === "bad"
+          ? t.account.badLogin
+          : state.error === "invalid"
+            ? t.account.badLogin
+            : null
+
+  return (
+    <form action={formAction} className="grid gap-3">
+      {mode === "register" ? (
+        <label className="grid gap-1.5 text-sm">
+          <span className="font-medium">{t.account.name}</span>
+          <Input name="name" autoComplete="name" required minLength={2} className="h-11" />
+        </label>
+      ) : null}
+      <label className="grid gap-1.5 text-sm">
+        <span className="font-medium">{t.account.email}</span>
+        <Input name="email" type="email" autoComplete="email" required className="h-11" />
+      </label>
+      <label className="grid gap-1.5 text-sm">
+        <span className="font-medium">{t.account.password}</span>
+        <Input
+          name="password"
+          type="password"
+          autoComplete={mode === "register" ? "new-password" : "current-password"}
+          required
+          minLength={mode === "register" ? 8 : 1}
+          className="h-11"
+        />
+      </label>
+      {message ? <p className="text-sm text-red-600">{message}</p> : null}
+      <button
+        type="submit"
+        disabled={pending}
+        className="h-12 rounded-xl bg-neutral-950 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60"
+      >
+        {pending ? t.account.signingIn : mode === "register" ? t.account.create : t.account.signInTitle}
+      </button>
+    </form>
+  )
+}
+
 function SignedIn({
   user,
   pending,
   onSignOut,
 }: {
-  user: { name: string; email: string; image: string; provider: SocialProvider | "" }
+  user: { name: string; email: string; image: string; provider: AccountProvider | "" }
   pending: boolean
   onSignOut: () => void
 }) {
   const { t } = useI18n()
   const label = user.name || user.email || t.account.title
   const providerName =
-    user.provider === "google" ? "Google" : user.provider === "facebook" ? "Facebook" : user.provider === "apple" ? "Apple" : ""
+    user.provider === "google"
+      ? "Google"
+      : user.provider === "facebook"
+        ? "Facebook"
+        : user.provider === "apple"
+          ? "Apple"
+          : user.provider === "email"
+            ? t.account.email
+            : ""
 
   return (
     <>
@@ -170,7 +241,6 @@ function ProviderButton({
   pendingLabel,
   pending,
   disabled,
-  ready,
   onClick,
 }: {
   provider: SocialProvider
@@ -178,14 +248,13 @@ function ProviderButton({
   pendingLabel: string
   pending: boolean
   disabled: boolean
-  ready: boolean
   onClick: () => void
 }) {
   const tone =
     provider === "facebook"
-      ? "bg-[#1877F2] text-white hover:bg-[#1666d8]"
+      ? "bg-[#0866FF] text-white hover:bg-[#0654d4]"
       : provider === "apple"
-        ? "bg-neutral-950 text-white hover:bg-neutral-800"
+        ? "bg-black text-white hover:bg-neutral-800"
         : "border border-neutral-300 bg-white text-neutral-950 hover:bg-neutral-50"
   return (
     <button
@@ -193,39 +262,12 @@ function ProviderButton({
       onClick={onClick}
       disabled={disabled}
       aria-busy={pending}
-      className={`relative flex h-12 w-full items-center justify-center rounded-xl px-12 text-sm font-medium transition disabled:opacity-60 ${tone} ${ready ? "" : "opacity-80"}`}
+      className={`relative flex h-12 w-full items-center justify-center rounded-xl px-12 text-sm font-medium transition disabled:opacity-60 ${tone}`}
     >
       <span className="absolute left-4 grid size-5 place-items-center">
         {provider === "google" ? <GoogleMark /> : provider === "facebook" ? <FacebookMark /> : <AppleMark />}
       </span>
       {pending ? pendingLabel : label}
     </button>
-  )
-}
-
-function GoogleMark() {
-  return (
-    <svg viewBox="0 0 48 48" className="size-5" aria-hidden>
-      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3.1l5.7-5.7C34.2 6.1 29.4 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.3-.4-3.5z" />
-      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 12 24 12c3.1 0 5.8 1.2 8 3.1l5.7-5.7C34.2 6.1 29.4 4 24 4 16.3 4 9.6 8.3 6.3 14.7z" />
-      <path fill="#4CAF50" d="M24 44c5.2 0 10-2 13.6-5.2l-6.3-5.3C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-1.1 3.2-3.5 5.7-6.6 7.1l.1.1 6.3 5.3C37.4 38.2 44 33 44 24c0-1.2-.1-2.3-.4-3.5z" />
-    </svg>
-  )
-}
-
-function FacebookMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5 fill-white" aria-hidden>
-      <path d="M14.5 8.5V6.7c0-.6.4-.7.7-.7H17V3.5h-2.2C12.4 3.5 11 4.9 11 7.2v1.3H9v2.6h2V21h2.7v-9.9h2.2l.3-2.6h-2.7z" />
-    </svg>
-  )
-}
-
-function AppleMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5 fill-white" aria-hidden>
-      <path d="M16.4 12.6c0-2.2 1.8-3.3 1.9-3.3-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.6.8-3.3.8s-1.7-.8-2.9-.8c-1.5 0-2.8.9-3.6 2.2-1.5 2.7-.4 6.6 1.1 8.8.7 1.1 1.6 2.2 2.8 2.2 1.1 0 1.5-.7 2.8-.7s1.7.7 2.9.7 1.9-1.1 2.6-2.1c.8-1.2 1.2-2.4 1.2-2.4s-2.3-.9-2.3-3.7zM14.8 6.4c.6-.7 1-1.8.9-2.9-1 .1-2 .6-2.6 1.4-.6.7-1.1 1.7-.9 2.7 1 .1 2-.5 2.6-1.2z" />
-    </svg>
   )
 }
