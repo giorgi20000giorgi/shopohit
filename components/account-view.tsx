@@ -41,7 +41,7 @@ export function AccountView({
     setLocalError(null)
     setPending(provider)
     try {
-      await signIn(provider, { callbackUrl: "/account" })
+      await signIn(provider, { callbackUrl: "/" })
     } catch {
       setPending(null)
       setLocalError(t.account.failed)
