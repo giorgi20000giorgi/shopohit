@@ -4,7 +4,7 @@ import { readBranches } from "@/lib/logistics/branches"
 import { parseGeo, parsePostalAddress, type PostalAddress } from "@/lib/logistics/place"
 import { readCountries } from "@/lib/countries/store"
 import { parseStoredStatus } from "@/lib/orders/status"
-import type { Order, OrderContact, OrderLine, RouteStop } from "@/lib/orders/types"
+import type { Order, OrderActor, OrderContact, OrderLine, RouteStop } from "@/lib/orders/types"
 
 const directory = path.join(process.cwd(), "data")
 const file = path.join(directory, "orders.json")
@@ -27,6 +27,15 @@ function parseStop(value: unknown): RouteStop | null {
 
 function clip(value: unknown, max: number) {
   return typeof value === "string" ? value.replace(/[\u0000-\u001f]/g, "").trim().slice(0, max) : ""
+}
+
+function parseActor(value: unknown): OrderActor | undefined {
+  if (!value || typeof value !== "object") return undefined
+  const row = value as Partial<OrderActor>
+  const id = clip(row.id, 220)
+  const name = clip(row.name, 120)
+  if (!/^[A-Za-z0-9:@._%+-]{1,220}$/.test(id) || !name) return undefined
+  return { id, name }
 }
 
 function parseContact(value: unknown): OrderContact {
@@ -78,6 +87,8 @@ function parseOrder(value: unknown): Order | null {
     ? row.deliveryPhoto
     : undefined
   const atPackingStation = (status === "in_transit" || status === "delivered") && row.atPackingStation === true
+  const pickedUpBy = parseActor(row.pickedUpBy)
+  const deliveredBy = parseActor(row.deliveredBy)
   return {
     id: row.id,
     createdAt: row.createdAt,
@@ -90,6 +101,8 @@ function parseOrder(value: unknown): Order | null {
     ...(status ? { status } : {}),
     ...(atPackingStation ? { atPackingStation: true } : {}),
     ...(status === "delivered" && deliveryPhoto ? { deliveryPhoto } : {}),
+    ...(pickedUpBy ? { pickedUpBy } : {}),
+    ...(deliveredBy ? { deliveredBy } : {}),
     pickup,
     dropoff,
   }

@@ -10,6 +10,8 @@ export type MileageRecord = {
   orderIds: string[]
   miles: number
   amount: number
+  actorId?: string
+  actorName?: string
 }
 
 const directory = path.join(process.cwd(), "data")
@@ -39,7 +41,10 @@ function parseRecord(value: unknown): MileageRecord | null {
   const miles = money(row.miles)
   const amount = money(row.amount)
   if (miles === null || amount === null) return null
-  return { id: row.id, at: new Date(row.at).toISOString(), from, to, purpose, orderIds, miles, amount }
+  const actorId = clip(row.actorId, 220)
+  const actorName = clip(row.actorName, 120)
+  const actor = /^[A-Za-z0-9:@._%+-]{1,220}$/.test(actorId) && actorName ? { actorId, actorName } : {}
+  return { id: row.id, at: new Date(row.at).toISOString(), from, to, purpose, orderIds, miles, amount, ...actor }
 }
 
 async function writeMileage(records: MileageRecord[]) {

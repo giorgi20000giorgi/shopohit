@@ -29,7 +29,7 @@ export default function AdminMapPage() {
 }
 
 async function MapWorkspace() {
-  await requireAdmin()
+  await requireAdmin("map")
   try {
     await fillMissingCoordinates()
   } catch {

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Glasses, Shirt, Store } from "lucide-react"
 import { AdminBack } from "@/components/admin/admin-back"
+import { requireAdmin } from "@/lib/admin/guard"
 
 export const metadata: Metadata = {
   title: "მაღაზიების სკანერი",
@@ -13,7 +14,8 @@ const scanners = [
   { href: "/admin/scanners/uniqlo" as const, title: "uniqlo.com", icon: Shirt },
 ]
 
-export default function ScannersPage() {
+export default async function ScannersPage() {
+  await requireAdmin("scanners")
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
       <div>

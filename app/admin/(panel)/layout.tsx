@@ -1,11 +1,8 @@
 import { Suspense, type ReactNode } from "react"
 import type { Metadata } from "next"
-import { io } from "next/cache"
-import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
 import { AdminShell } from "@/components/admin/admin-shell"
 import { Logo } from "@/components/logo"
-import { ADMIN_COOKIE, validSession } from "@/lib/admin/session"
+import { requireAdmin } from "@/lib/admin/guard"
 
 export const metadata: Metadata = {
   title: "ადმინი",
@@ -20,9 +17,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 }
 
 async function GuardedAdmin({ children }: { children: ReactNode }) {
-  await io()
-  const jar = await cookies()
-  if (!validSession(jar.get(ADMIN_COOKIE)?.value)) redirect("/admin/login")
+  await requireAdmin()
   return <AdminShell>{children}</AdminShell>
 }
 

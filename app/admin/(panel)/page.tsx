@@ -1,25 +1,30 @@
 import Link from "next/link"
-import { DollarSign, Globe, Map, MapPin, Package, Plus, Route, ScanLine, Users } from "lucide-react"
+import { DollarSign, Globe, Map, MapPin, Package, Plus, Receipt, Route, ScanLine, Users } from "lucide-react"
+import { adminCards, type AdminCardId } from "@/lib/admin/cards"
+import { hasAdminCard, requireAdmin } from "@/lib/admin/guard"
 
-const cards = [
-  { href: "/admin/products" as const, title: "პროდუქტები", icon: Package },
-  { href: "/admin/products/new" as const, title: "პროდუქტის დამატება", icon: Plus },
-  { href: "/admin/countries" as const, title: "ქვეყნების მართვა", icon: Globe },
-  { href: "/admin/branches" as const, title: "ფილიალები", icon: MapPin },
-  { href: "/admin/orders" as const, title: "შეკვეთები", icon: Route },
-  { href: "/admin/scanners" as const, title: "მაღაზიების სკანერი", icon: ScanLine },
-  { href: "/admin/users" as const, title: "მომხმარებლები", icon: Users },
-  { href: "/admin/prices" as const, title: "ფასების მართვა", icon: DollarSign },
-  { href: "/admin/map" as const, title: "რუკა", icon: Map },
-]
+const icons: Record<AdminCardId, typeof Package> = {
+  products: Package,
+  "product-new": Plus,
+  countries: Globe,
+  branches: MapPin,
+  orders: Route,
+  scanners: ScanLine,
+  users: Users,
+  prices: DollarSign,
+  map: Map,
+  finance: Receipt,
+}
 
-export default function AdminPage() {
+export default async function AdminPage() {
+  const actor = await requireAdmin()
+  const visible = adminCards.filter((card) => hasAdminCard(actor, card.id))
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12">
       <h1 className="sr-only">ადმინი</h1>
       <div className="grid gap-4 sm:grid-cols-2">
-        {cards.map((card) => {
-          const Icon = card.icon
+        {visible.map((card) => {
+          const Icon = icons[card.id]
           return (
             <Link
               key={card.href}

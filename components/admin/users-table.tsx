@@ -3,6 +3,9 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Input } from "@/components/ui/input"
+import { saveAdminAccess } from "@/lib/admin/access-actions"
+import { adminCards, type AdminCardId } from "@/lib/admin/cards"
+import type { AdminGrant } from "@/lib/admin/access-store"
 import { blockCustomer, removeCustomer } from "@/lib/admin/customer-actions"
 import type { AccountProvider, CustomerRecord } from "@/lib/auth/customers"
 
@@ -23,7 +26,15 @@ function formatWhen(iso: string) {
   }).format(date)
 }
 
-export function UsersTable({ customers }: { customers: CustomerRecord[] }) {
+export function UsersTable({
+  customers,
+  grants,
+  canManage,
+}: {
+  customers: CustomerRecord[]
+  grants: AdminGrant[]
+  canManage: boolean
+}) {
   const [query, setQuery] = useState("")
   const needle = query.trim().toLowerCase()
   const visible = needle
@@ -68,7 +79,12 @@ export function UsersTable({ customers }: { customers: CustomerRecord[] }) {
             </thead>
             <tbody>
               {visible.map((customer) => (
-                <UserRow key={customer.id} customer={customer} />
+                <UserRow
+                  key={customer.id}
+                  customer={customer}
+                  cards={grants.find((grant) => grant.customerId === customer.id)?.cards ?? []}
+                  canManage={canManage}
+                />
               ))}
             </tbody>
           </table>
@@ -78,10 +94,11 @@ export function UsersTable({ customers }: { customers: CustomerRecord[] }) {
   )
 }
 
-function UserRow({ customer }: { customer: CustomerRecord }) {
+function UserRow({ customer, cards, canManage }: { customer: CustomerRecord; cards: AdminCardId[]; canManage: boolean }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [confirming, setConfirming] = useState(false)
+  const [accessOpen, setAccessOpen] = useState(false)
   const [error, setError] = useState("")
   const name = customer.name || "—"
 
@@ -141,6 +158,16 @@ function UserRow({ customer }: { customer: CustomerRecord }) {
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
+            {canManage ? (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => setAccessOpen(true)}
+                className="h-8 rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-950 hover:border-neutral-950 disabled:opacity-60"
+              >
+                ადმინ წვდომა / უფლებები
+              </button>
+            ) : null}
             <button
               type="button"
               disabled={pending}
@@ -163,8 +190,85 @@ function UserRow({ customer }: { customer: CustomerRecord }) {
           </div>
         )}
         {error ? <p className="mt-1 text-xs text-red-600">{error}</p> : null}
+        {accessOpen ? <AccessDialog customer={customer} cards={cards} onClose={() => setAccessOpen(false)} /> : null}
       </td>
     </tr>
+  )
+}
+
+function AccessDialog({
+  customer,
+  cards,
+  onClose,
+}: {
+  customer: CustomerRecord
+  cards: AdminCardId[]
+  onClose: () => void
+}) {
+  const router = useRouter()
+  const [selected, setSelected] = useState<AdminCardId[]>(cards)
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState("")
+
+  function toggle(id: AdminCardId) {
+    setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+  }
+
+  function save() {
+    setError("")
+    startTransition(async () => {
+      const result = await saveAdminAccess(customer.id, selected)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      router.refresh()
+      onClose()
+    })
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-label="ადმინ წვდომა"
+        className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 className="text-base font-semibold">ადმინ წვდომა / უფლებები</h2>
+        <p className="mt-1 text-sm text-neutral-500">{customer.name || customer.email || "მომხმარებელი"}</p>
+        <ul className="mt-4 grid gap-2">
+          {adminCards.map((card) => (
+            <li key={card.id}>
+              <label className="flex min-h-11 items-center gap-3 rounded-2xl border border-neutral-200 px-3 py-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(card.id)}
+                  onChange={() => toggle(card.id)}
+                  className="size-4"
+                />
+                {card.title}
+              </label>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs leading-5 text-neutral-500">ყველა მონიშვნის მოხსნა ადმინ-პანელის წვდომას უქმებს.</p>
+        {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+        <div className="mt-4 flex gap-2">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={save}
+            className="h-11 flex-1 rounded-xl bg-neutral-950 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {pending ? "ინახება..." : "შენახვა"}
+          </button>
+          <button type="button" disabled={pending} onClick={onClose} className="h-11 rounded-xl border border-neutral-200 px-4 text-sm font-medium">
+            გაუქმება
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 

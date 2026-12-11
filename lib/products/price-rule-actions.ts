@@ -7,7 +7,7 @@ import { priceRuleKey, rulesFromDrafts, type PriceRuleDraft } from "@/lib/produc
 import { writePriceRules } from "@/lib/products/price-rules-store"
 
 export async function savePriceRules(drafts: PriceRuleDraft[]) {
-  await requireAdmin()
+  await requireAdmin("prices")
   const allowed = new Set<string>()
   for (const category of categories) {
     for (const sub of category.subcategories) allowed.add(priceRuleKey(category.slug, sub.slug))

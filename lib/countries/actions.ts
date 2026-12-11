@@ -32,7 +32,7 @@ export async function applyDetectedCountry(geoCode: string | null) {
 }
 
 export async function selectAdminCountry(code: string) {
-  await requireAdmin()
+  await requireAdmin("countries")
   const countries = await readCountries()
   const country = countries.find((item) => item.code === code.toUpperCase())
   if (!country) return
@@ -41,7 +41,7 @@ export async function selectAdminCountry(code: string) {
 }
 
 export async function addCountry(_state: ActionState, formData: FormData): Promise<ActionState> {
-  await requireAdmin()
+  await requireAdmin("countries")
   const parsed = readCountryInput(formData)
   if ("error" in parsed) return { ok: false, error: parsed.error }
   const countries = await readCountries()
@@ -60,7 +60,7 @@ export async function addCountry(_state: ActionState, formData: FormData): Promi
 }
 
 export async function updateCountry(_state: ActionState, formData: FormData): Promise<ActionState> {
-  await requireAdmin()
+  await requireAdmin("countries")
   const id = String(formData.get("id") ?? "")
   const parsed = readCountryInput(formData)
   if ("error" in parsed) return { ok: false, error: parsed.error }
@@ -78,7 +78,7 @@ export async function updateCountry(_state: ActionState, formData: FormData): Pr
 }
 
 export async function addForwarder(_state: ActionState, formData: FormData): Promise<ActionState> {
-  await requireAdmin()
+  await requireAdmin("countries")
   const countryId = String(formData.get("countryId") ?? "")
   const parsed = readForwarderInput(formData)
   if ("error" in parsed) return { ok: false, error: parsed.error }
@@ -99,7 +99,7 @@ export async function addForwarder(_state: ActionState, formData: FormData): Pro
 }
 
 export async function updateForwarder(_state: ActionState, formData: FormData): Promise<ActionState> {
-  await requireAdmin()
+  await requireAdmin("countries")
   const countryId = String(formData.get("countryId") ?? "")
   const forwarderId = String(formData.get("forwarderId") ?? "")
   const parsed = readForwarderInput(formData)
@@ -131,7 +131,7 @@ export async function updateForwarder(_state: ActionState, formData: FormData): 
 }
 
 export async function deleteForwarder(formData: FormData) {
-  await requireAdmin()
+  await requireAdmin("countries")
   const countryId = String(formData.get("countryId") ?? "")
   const forwarderId = String(formData.get("forwarderId") ?? "")
   await updateCountries((current) =>
@@ -145,7 +145,7 @@ export async function deleteForwarder(formData: FormData) {
 }
 
 export async function setCountryVisibility(formData: FormData) {
-  await requireAdmin()
+  await requireAdmin("countries")
   const id = String(formData.get("id") ?? "")
   const visible = formData.get("visible") === "true"
   await updateCountries((countries) =>

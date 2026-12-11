@@ -47,7 +47,6 @@ function safeKept(productId: string, value: unknown) {
 }
 
 export async function saveProduct(formData: FormData): Promise<SaveResult> {
-  await requireAdmin()
   const raw = formData.get("payload")
   if (typeof raw !== "string") return { ok: false, error: "მონაცემები არასწორია" }
 
@@ -66,6 +65,7 @@ export async function saveProduct(formData: FormData): Promise<SaveResult> {
 
   const requestedId = formData.get("id")
   const editing = typeof requestedId === "string" && /^p_[a-z0-9]+_[a-z0-9]+$/.test(requestedId)
+  await requireAdmin(editing ? "products" : "product-new")
   const existing = editing ? (await readStoredProducts()).find((item) => item.id === requestedId) : undefined
   if (editing && !existing) return { ok: false, error: "პროდუქტი ვერ მოიძებნა" }
 

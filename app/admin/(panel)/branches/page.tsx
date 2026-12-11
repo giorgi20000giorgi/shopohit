@@ -28,7 +28,7 @@ export default function BranchesPage() {
 }
 
 async function BranchesLoader() {
-  await requireAdmin()
+  await requireAdmin("branches")
   const branches = await readBranches()
   return (
     <div className="mt-6">

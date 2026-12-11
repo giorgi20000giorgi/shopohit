@@ -52,12 +52,12 @@ async function anotherScanRunning(current: string) {
 }
 
 export async function readFamousScan() {
-  await requireAdmin()
+  await requireAdmin("scanners")
   return readProgress()
 }
 
 export async function startFamousScan(mode: "update" | "add" | "sync", count = 50) {
-  await requireAdmin()
+  await requireAdmin("scanners")
   const host = (await headers()).get("host") ?? ""
   if (process.env.NODE_ENV === "production" || !localHost(host)) {
     return { ...idle, error: "სკანერი მხოლოდ ლოკალურ კომპიუტერზე ეშვება." }
@@ -81,12 +81,12 @@ export async function startFamousScan(mode: "update" | "add" | "sync", count = 5
 }
 
 export async function readSunglassScan() {
-  await requireAdmin()
+  await requireAdmin("scanners")
   return readProgress(sunglassProgress)
 }
 
 export async function startSunglassScan(mode: "update" | "add" | "sync", count = 50) {
-  await requireAdmin()
+  await requireAdmin("scanners")
   const host = (await headers()).get("host") ?? ""
   if (process.env.NODE_ENV === "production" || !localHost(host)) {
     return { ...idle, error: "სკანერი მხოლოდ ლოკალურ კომპიუტერზე ეშვება." }
@@ -110,12 +110,12 @@ export async function startSunglassScan(mode: "update" | "add" | "sync", count =
 }
 
 export async function readUniqloScan() {
-  await requireAdmin()
+  await requireAdmin("scanners")
   return readProgress(uniqloProgress)
 }
 
 export async function startUniqloScan(mode: "update" | "add" | "sync", count = 100) {
-  await requireAdmin()
+  await requireAdmin("scanners")
   const host = (await headers()).get("host") ?? ""
   if (process.env.NODE_ENV === "production" || !localHost(host)) {
     return { ...idle, error: "სკანერი მხოლოდ ლოკალურ კომპიუტერზე ეშვება." }

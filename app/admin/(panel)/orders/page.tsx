@@ -31,7 +31,7 @@ export default function OrdersPage() {
 }
 
 async function OrdersLoader() {
-  await requireAdmin()
+  await requireAdmin("orders")
   const orders = await listOrders()
   if (orders.length === 0) {
     return <p className="mt-6 text-sm text-neutral-500">ჯერ შეკვეთა არ არის.</p>

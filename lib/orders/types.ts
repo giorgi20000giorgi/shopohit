@@ -27,6 +27,11 @@ export type OrderLine = {
   optionLabel: string
 }
 
+export type OrderActor = {
+  id: string
+  name: string
+}
+
 export type Order = {
   id: string
   createdAt: string
@@ -40,6 +45,8 @@ export type Order = {
   status?: "processing" | "in_transit" | "delivered"
   atPackingStation?: boolean
   deliveryPhoto?: string
+  pickedUpBy?: OrderActor
+  deliveredBy?: OrderActor
   pickup: RouteStop
   dropoff: RouteStop
 }

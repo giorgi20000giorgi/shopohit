@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { AdminBack } from "@/components/admin/admin-back"
 import { UsersTable } from "@/components/admin/users-table"
+import { listAdminAccess } from "@/lib/admin/access-store"
 import { requireAdmin } from "@/lib/admin/guard"
 import { listCustomers } from "@/lib/auth/customers"
 
@@ -27,7 +28,7 @@ export default function UsersPage() {
 }
 
 async function UsersLoader() {
-  await requireAdmin()
-  const customers = await listCustomers()
-  return <UsersTable customers={customers} />
+  const actor = await requireAdmin("users")
+  const [customers, grants] = await Promise.all([listCustomers(), listAdminAccess()])
+  return <UsersTable customers={customers} grants={grants} canManage={actor.role === "super"} />
 }

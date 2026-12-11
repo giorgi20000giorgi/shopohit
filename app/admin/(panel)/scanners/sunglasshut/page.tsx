@@ -3,12 +3,14 @@ import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { AdminBack } from "@/components/admin/admin-back"
 import { SunglassScanPanel } from "@/components/admin/sunglass-scan-panel"
+import { requireAdmin } from "@/lib/admin/guard"
 
 export const metadata: Metadata = {
   title: "sunglasshut.com",
 }
 
-export default function SunglassHutScannerPage() {
+export default async function SunglassHutScannerPage() {
+  await requireAdmin("scanners")
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
       <div>

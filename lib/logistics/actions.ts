@@ -12,7 +12,7 @@ function identityFromForm(formData: FormData) {
 }
 
 export async function saveBranch(_state: ActionState, formData: FormData): Promise<ActionState> {
-  await requireAdmin()
+  await requireAdmin("branches")
   const id = String(formData.get("id") ?? "").trim()
   const identity = identityFromForm(formData)
   if ("error" in identity) return { ok: false, error: identity.error }
@@ -26,7 +26,7 @@ export async function saveBranch(_state: ActionState, formData: FormData): Promi
 }
 
 export async function createBranch(_state: ActionState, formData: FormData): Promise<ActionState> {
-  await requireAdmin()
+  await requireAdmin("branches")
   const identity = identityFromForm(formData)
   if ("error" in identity) return { ok: false, error: identity.error }
   const parsed = readPlaceInput(formData)

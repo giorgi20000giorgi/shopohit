@@ -3,7 +3,7 @@
 import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { revalidatePath } from "next/cache"
-import { requireAdmin } from "@/lib/admin/guard"
+import { adminStamp, requireAdmin } from "@/lib/admin/guard"
 import { drivingMiles, mileageAmount } from "@/lib/logistics/osm"
 import { readPackingStation } from "@/lib/logistics/packing-station"
 import { appendMileage, type MileageRecord } from "@/lib/orders/mileage"
@@ -37,6 +37,7 @@ async function milesBetween(
   to: { latitude: number; longitude: number; label: string },
   purpose: string,
   orderIds: string[],
+  actor: { id: string; name: string },
 ): Promise<MileageRecord | null> {
   const miles = await drivingMiles(from, to)
   if (miles === null) return null
@@ -49,11 +50,13 @@ async function milesBetween(
     orderIds,
     miles,
     amount: mileageAmount(miles),
+    actorId: actor.id,
+    actorName: actor.name,
   }
 }
 
 export async function departForPickup(orderIds: string[]): Promise<MapActionResult> {
-  await requireAdmin()
+  await requireAdmin("map")
   const ids = cleanIds(orderIds)
   if (!ids) return { ok: false, error: "შეკვეთა ვერ მოიძებნა." }
   const wanted = new Set(ids)
@@ -72,7 +75,7 @@ export async function departForPickup(orderIds: string[]): Promise<MapActionResu
 }
 
 export async function markPickedUp(orderIds: string[]): Promise<MapActionResult> {
-  await requireAdmin()
+  const actor = await requireAdmin("map")
   const ids = cleanIds(orderIds)
   if (!ids) return { ok: false, error: "შეკვეთა ვერ მოიძებნა." }
   const wanted = new Set(ids)
@@ -85,7 +88,9 @@ export async function markPickedUp(orderIds: string[]): Promise<MapActionResult>
   const matchedIds = new Set(matched.map((order) => order.id))
   await updateStoredOrders((orders) =>
     orders.map((order) =>
-      matchedIds.has(order.id) && order.status === "processing" ? { ...order, status: "in_transit" } : order,
+      matchedIds.has(order.id) && order.status === "processing"
+        ? { ...order, status: "in_transit", pickedUpBy: adminStamp(actor) }
+        : order,
     ),
   )
   revalidateOrderViews()
@@ -93,7 +98,8 @@ export async function markPickedUp(orderIds: string[]): Promise<MapActionResult>
 }
 
 export async function markAtPackingStation(orderIds: string[]): Promise<MapActionResult> {
-  await requireAdmin()
+  const actor = await requireAdmin("map")
+  const by = adminStamp(actor)
   const ids = cleanIds(orderIds)
   if (!ids) return { ok: false, error: "შეკვეთა ვერ მოიძებნა." }
   const station = await readPackingStation()
@@ -124,6 +130,7 @@ export async function markAtPackingStation(orderIds: string[]): Promise<MapActio
       { latitude: station.latitude, longitude: station.longitude, label: station.name },
       "მაღაზიიდან Packing Station-ში",
       group.orderIds,
+      by,
     )
     if (!record) return { ok: false, error: "მანძილი ვერ დაითვალა. Packing Station-ში მიტანა არ ჩაიწერა." }
     records.push(record)
@@ -147,7 +154,8 @@ export async function markAtPackingStation(orderIds: string[]): Promise<MapActio
 }
 
 export async function deliverOrders(_state: MapActionResult, formData: FormData): Promise<MapActionResult> {
-  await requireAdmin()
+  const actor = await requireAdmin("map")
+  const by = adminStamp(actor)
   const ids = cleanIds(formData.getAll("orderId").filter((value): value is string => typeof value === "string"))
   if (!ids) return { ok: false, error: "შეკვეთა ვერ მოიძებნა." }
   const photo = formData.get("photo")
@@ -216,7 +224,7 @@ export async function deliverOrders(_state: MapActionResult, formData: FormData)
     await updateStoredOrders((orders) =>
       orders.map((order) =>
         matchedIds.has(order.id) && order.status === "in_transit"
-          ? { ...order, status: "delivered", deliveryPhoto: photoPath }
+          ? { ...order, status: "delivered", deliveryPhoto: photoPath, deliveredBy: by }
           : order,
       ),
     )
@@ -233,6 +241,7 @@ export async function deliverOrders(_state: MapActionResult, formData: FormData)
         { latitude: dropoff.latitude, longitude: dropoff.longitude, label: dropoff.name },
         group.purpose,
         group.orderIds,
+        by,
       )
       if (record) records.push(record)
       else milesReady = false

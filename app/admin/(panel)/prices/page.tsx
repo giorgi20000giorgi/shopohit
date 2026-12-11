@@ -25,7 +25,7 @@ export default function PricesPage() {
 }
 
 async function PricesLoader() {
-  await requireAdmin()
+  await requireAdmin("prices")
   const rules = await readPriceRules()
   const catalog = categories.map((category) => ({
     slug: category.slug,

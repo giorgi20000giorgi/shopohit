@@ -3,13 +3,15 @@ import type { Metadata } from "next"
 import { AdminBack } from "@/components/admin/admin-back"
 import { ProductEditor } from "@/components/admin/product/editor"
 import { buildAdminCatalog, collectBrands } from "@/lib/products/menu"
+import { requireAdmin } from "@/lib/admin/guard"
 import { readStoredProducts } from "@/lib/products/store"
 
 export const metadata: Metadata = {
   title: "პროდუქტის რედაქტირება",
 }
 
-export default function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin("products")
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10">
       <div className="self-start">
