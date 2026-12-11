@@ -18,8 +18,9 @@ function parseGrant(value: unknown): AdminGrant | null {
   if (!value || typeof value !== "object") return null
   const row = value as { customerId?: unknown; cards?: unknown }
   if (typeof row.customerId !== "string" || !knownCustomer(row.customerId)) return null
-  if (!Array.isArray(row.cards)) return null
-  const cards = adminCards.map((card) => card.id).filter((id) => row.cards.includes(id))
+  const listed = row.cards
+  if (!Array.isArray(listed)) return null
+  const cards = adminCards.map((card) => card.id).filter((id) => listed.includes(id))
   if (cards.length === 0) return null
   return { customerId: row.customerId, cards }
 }

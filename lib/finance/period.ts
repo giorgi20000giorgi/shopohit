@@ -1,5 +1,7 @@
 export type FinancePeriod =
-  | { kind: "day" | "month" | "year" }
+  | { kind: "day" }
+  | { kind: "month" }
+  | { kind: "year" }
   | { kind: "range"; from: string; to: string }
 
 const zone = "America/New_York"
@@ -35,7 +37,9 @@ export function readFinanceQuery(params: Record<string, string | string[] | unde
   const to = one(params, "to")
   const actor = one(params, "actor").slice(0, 220)
   let range: FinancePeriod = { kind: "year" }
-  if (period === "day" || period === "month" || period === "year") range = { kind: period }
+  if (period === "day") range = { kind: "day" }
+  else if (period === "month") range = { kind: "month" }
+  else if (period === "year") range = { kind: "year" }
   else if (period === "range" && dayPattern.test(from) && dayPattern.test(to) && from <= to) {
     range = { kind: "range", from, to }
   }
