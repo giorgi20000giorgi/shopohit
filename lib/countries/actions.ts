@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin/guard"
 import { syncCountryCookies, writeAdminCountry, writePublicCountry } from "@/lib/countries/cookies"
 import { duplicateCountryError, readCountryInput, readForwarderInput } from "@/lib/countries/schema"
 import { readCountries, updateCountries } from "@/lib/countries/store"
+import { locatePlace } from "@/lib/logistics/osm"
 import type { ActionState, Country } from "@/lib/countries/types"
 
 function revalidateCountryViews() {
@@ -88,7 +89,8 @@ export async function addForwarder(_state: ActionState, formData: FormData): Pro
   if (country.forwarders.some((item) => item.name.toLowerCase() === parsed.data.name.toLowerCase())) {
     return { ok: false, error: "ასეთი სახელის კომპანია უკვე არის." }
   }
-  const forwarder = { id: crypto.randomUUID(), ...parsed.data }
+  const located = await locatePlace(parsed.data)
+  const forwarder = { id: crypto.randomUUID(), ...located }
   await updateCountries((current) =>
     current.map((item) => (item.id === countryId ? { ...item, forwarders: [...item.forwarders, forwarder] } : item)),
   )
@@ -111,13 +113,14 @@ export async function updateForwarder(_state: ActionState, formData: FormData): 
   if (country.forwarders.some((item) => item.id !== forwarderId && item.name.toLowerCase() === parsed.data.name.toLowerCase())) {
     return { ok: false, error: "ასეთი სახელის კომპანია უკვე არის." }
   }
+  const located = await locatePlace(parsed.data)
   await updateCountries((current) =>
     current.map((item) =>
       item.id === countryId
         ? {
             ...item,
             forwarders: item.forwarders.map((forwarder) =>
-              forwarder.id === forwarderId ? { ...forwarder, ...parsed.data } : forwarder,
+              forwarder.id === forwarderId ? { ...forwarder, ...located } : forwarder,
             ),
           }
         : item,

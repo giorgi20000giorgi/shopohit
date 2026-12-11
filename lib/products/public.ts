@@ -1,3 +1,6 @@
+import { customerUnitPrice } from "@/lib/products/price-adjust"
+import { activeShelf } from "@/lib/products/sale-window"
+import { readPriceRules } from "@/lib/products/price-rules-store"
 import { readStoredProducts } from "@/lib/products/store"
 import type { StoredProduct } from "@/lib/products/types"
 import type { Product, ProductOption, ProductVariant } from "@/lib/types"
@@ -113,12 +116,18 @@ function variantsOf(product: StoredProduct): Array<ProductVariant | null> {
 }
 
 export async function readAddedProducts() {
-  const stored = await readStoredProducts()
+  const [stored, rules] = await Promise.all([readStoredProducts(), readPriceRules()])
   return stored
     .slice()
     .reverse()
     .flatMap((item) => {
-      const product = toPublicProduct(item)
+      const shelf = activeShelf(item)
+      const shown = customerUnitPrice(shelf, rules)
+      const priced =
+        shown.price === shelf.priceUsd && shown.compareAt === shelf.compareAtUsd
+          ? shelf
+          : { ...shelf, priceUsd: shown.price, compareAtUsd: shown.compareAt }
+      const product = toPublicProduct(priced)
       return product ? [product] : []
     })
 }

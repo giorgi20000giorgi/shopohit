@@ -17,8 +17,8 @@ export default function BranchesPage() {
       </div>
       <h1 className="mt-6 text-2xl font-semibold tracking-tight">ფილიალები</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-500">
-        პიკაპი მხოლოდ ამ სამი დელავერის ფილიალია. მისამართი ცალკე ველებშია, განედი, გრძედი და Place ID კი რუკის A
-        წერტილისთვის. შეკვეთისას ეს მონაცემი ასლის სახით ინახება.
+        ნებისმიერი მაღაზიის ფილიალი აქ ინახება: მაღაზიის კოდი, ფილიალის კოდი, ქუჩა, ქალაქი, შტატი, ZIP, ქვეყანა,
+        განედი და გრძედი. ახალი ფილიალი იგივე ველებით ემატება.
       </p>
       <Suspense fallback={<div className="mt-6 h-40 animate-pulse rounded-3xl bg-neutral-100" />}>
         <BranchesLoader />

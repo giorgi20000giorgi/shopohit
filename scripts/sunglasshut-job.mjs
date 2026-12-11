@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
 import { BaseScannerEngine, priceOf as markedPrice, withRetry } from "./scanners/engine.mjs"
+import { pricedSale } from "./scanners/sale-end.mjs"
 
 const engine = new BaseScannerEngine({
   store: "sunglasshut",
@@ -156,7 +157,11 @@ function priceOf(hit) {
   const offer = Number(price?.offerPrice)
   const list = Number(price?.listPrice)
   if (!Number.isFinite(offer) || offer <= 0) return null
-  return { offer, list: Number.isFinite(list) ? list : offer }
+  return {
+    offer,
+    list: Number.isFinite(list) ? list : offer,
+    endsAt: price?.endDate ?? price?.offerEndDate ?? price?.validUntil ?? price?.end ?? null,
+  }
 }
 
 async function downloadImage(url) {
@@ -276,7 +281,7 @@ async function buildProduct(app, key, group) {
     source: `${SOURCE_PREFIX}${hashGroup(group)}`,
     sourceUrl: `https://www.sunglasshut.com/us/${page}`,
     store: "Sunglass Hut — Christiana Mall",
-    ...markedPrice(priced.offer, priced.list > priced.offer ? priced.list : null),
+    ...pricedSale(markedPrice, priced.offer, priced.list, priced.endsAt),
     weightKg: 0.25,
     delivery: "7d",
     descriptions: { ka: "", en: "" },

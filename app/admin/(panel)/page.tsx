@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Globe, MapPin, Package, Plus, Route, ScanLine, Users } from "lucide-react"
+import { DollarSign, Globe, Map, MapPin, Package, Plus, Route, ScanLine, Users } from "lucide-react"
 
 const cards = [
   { href: "/admin/products" as const, title: "პროდუქტები", icon: Package },
@@ -9,6 +9,8 @@ const cards = [
   { href: "/admin/orders" as const, title: "შეკვეთები", icon: Route },
   { href: "/admin/scanners" as const, title: "მაღაზიების სკანერი", icon: ScanLine },
   { href: "/admin/users" as const, title: "მომხმარებლები", icon: Users },
+  { href: "/admin/prices" as const, title: "ფასების მართვა", icon: DollarSign },
+  { href: "/admin/map" as const, title: "რუკა", icon: Map },
 ]
 
 export default function AdminPage() {

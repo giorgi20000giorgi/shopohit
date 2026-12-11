@@ -2,6 +2,7 @@ import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import type { ProductPayload, StoredProduct } from "@/lib/products/types"
 import { resolveKind } from "@/lib/products/catalog"
+import { readSaleEndsAt } from "@/lib/products/sale-window"
 import { internalStoreName } from "@/lib/products/stores"
 
 const directory = path.join(process.cwd(), "data")
@@ -44,6 +45,7 @@ function parseStored(value: unknown): StoredProduct | null {
     sellingPrice: typeof value.sellingPrice === "number" && value.sellingPrice > 0 ? value.sellingPrice : undefined,
     priceUsd: value.priceUsd,
     compareAtUsd: typeof value.compareAtUsd === "number" ? value.compareAtUsd : null,
+    saleEndsAt: readSaleEndsAt(value.saleEndsAt),
     weightKg: value.weightKg,
     delivery: value.delivery,
     descriptions: isRecord(value.descriptions)
@@ -111,6 +113,7 @@ export function upsertProduct(product: StoredProduct) {
         costUsd: product.costUsd ?? current[index].costUsd,
         storePrice: product.storePrice ?? current[index].storePrice,
         sellingPrice: product.sellingPrice ?? current[index].sellingPrice,
+        saleEndsAt: product.saleEndsAt ?? current[index].saleEndsAt,
       }
     }
     await writeProducts(next)
@@ -136,6 +139,7 @@ export function replaceProduct(product: StoredProduct) {
       costUsd: product.costUsd ?? current[index].costUsd,
       storePrice: product.storePrice ?? current[index].storePrice,
       sellingPrice: product.sellingPrice ?? current[index].sellingPrice,
+      saleEndsAt: product.saleEndsAt ?? current[index].saleEndsAt,
     }
     await writeProducts(next)
   })

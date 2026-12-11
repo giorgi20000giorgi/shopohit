@@ -7,6 +7,9 @@ import { getPublicContext } from "@/lib/countries/context"
 import { branchForSource, readBranches } from "@/lib/logistics/branches"
 import { placeOrder } from "@/lib/orders/store"
 import type { OrderContact, OrderLine } from "@/lib/orders/types"
+import { customerUnitPrice } from "@/lib/products/price-adjust"
+import { activeShelf } from "@/lib/products/sale-window"
+import { readPriceRules } from "@/lib/products/price-rules-store"
 import { readStoredProducts } from "@/lib/products/store"
 import { stripeServer } from "@/lib/stripe"
 
@@ -70,7 +73,12 @@ async function prepareCheckout(input: {
     return { ok: false, error: "empty" }
   }
 
-  const [context, branches, products] = await Promise.all([getPublicContext(), readBranches(), readStoredProducts()])
+  const [context, branches, products, rules] = await Promise.all([
+    getPublicContext(),
+    readBranches(),
+    readStoredProducts(),
+    readPriceRules(),
+  ])
   const allowed = new Set(forwardersForCheckout(context.countries, context.country).map((item) => item.id))
   if (!allowed.has(input.forwarderId)) return { ok: false, error: "forwarder" }
 
@@ -87,7 +95,7 @@ async function prepareCheckout(input: {
       name: product.name,
       brand: product.brand,
       qty: raw.qty,
-      price: product.priceUsd,
+      price: customerUnitPrice(activeShelf(product), rules).price,
       color: text(typeof raw.color === "string" ? raw.color : "", 80),
       optionLabel: text(typeof raw.optionLabel === "string" ? raw.optionLabel : "", 80),
     }
@@ -122,7 +130,7 @@ export async function beginCheckoutPayment(input: {
     return { ok: false, error: "empty" }
   }
 
-  const [branches, products] = await Promise.all([readBranches(), readStoredProducts()])
+  const [branches, products, rules] = await Promise.all([readBranches(), readStoredProducts(), readPriceRules()])
   const byId = new Map(products.map((product) => [product.id, product]))
   const priced: { productId: string; qty: number; cents: number }[] = []
   for (const raw of input.lines) {
@@ -131,7 +139,8 @@ export async function beginCheckoutPayment(input: {
     const product = byId.get(raw.productId)
     const branch = product ? branchForSource(branches, product.source) : null
     if (!product || !branch) return { ok: false, error: "pickup" }
-    priced.push({ productId: product.id, qty: raw.qty, cents: Math.round(product.priceUsd * 100) * raw.qty })
+    const unit = customerUnitPrice(activeShelf(product), rules).price
+    priced.push({ productId: product.id, qty: raw.qty, cents: Math.round(unit * 100) * raw.qty })
   }
   const amount = priced.reduce((sum, line) => sum + line.cents, 0)
   if (amount < 50) return { ok: false, error: "payment" }

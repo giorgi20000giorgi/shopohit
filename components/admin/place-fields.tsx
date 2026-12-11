@@ -46,34 +46,29 @@ export function PlaceFields({
       <Field
         label="ქვეყანა"
         name="country"
-        defaultValue={place?.address.country}
-        placeholder="US"
+        defaultValue={place?.address.country || "US"}
         required
         maxLength={2}
         className="uppercase"
       />
-      <Field
-        label="განედი"
-        name="latitude"
-        defaultValue={place?.latitude == null ? "" : String(place.latitude)}
-        placeholder="39.6789"
-        inputMode="decimal"
-      />
-      <Field
-        label="გრძედი"
-        name="longitude"
-        defaultValue={place?.longitude == null ? "" : String(place.longitude)}
-        placeholder="-75.6501"
-        inputMode="decimal"
-      />
-      <Field
-        label="Place ID"
-        name="placeId"
-        defaultValue={place?.placeId}
-        placeholder="ChIJ..."
-        maxLength={200}
-        className="sm:col-span-2"
-      />
+      {place?.latitude != null && place.longitude != null ? (
+        <>
+          <Field
+            label="განედი"
+            name="latitude"
+            defaultValue={String(place.latitude)}
+            inputMode="decimal"
+          />
+          <Field
+            label="გრძედი"
+            name="longitude"
+            defaultValue={String(place.longitude)}
+            inputMode="decimal"
+          />
+          <input type="hidden" name="placeId" value={place.placeId} />
+          {place.placeId ? <p className="text-xs text-neutral-500 sm:col-span-2">{place.placeId}</p> : null}
+        </>
+      ) : null}
     </div>
   )
 }

@@ -1,0 +1,14 @@
+{
+  "name": "Packing Station",
+  "address": {
+    "street": "3910 Lancaster Pike",
+    "addressLine2": "",
+    "city": "Wilmington",
+    "state": "DE",
+    "zipCode": "19805",
+    "country": "US"
+  },
+  "latitude": 39.755227,
+  "longitude": -75.595893,
+  "placeId": ""
+}

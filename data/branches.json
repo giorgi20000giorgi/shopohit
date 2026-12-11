@@ -5,16 +5,16 @@
     "storeCode": "03591",
     "name": "Famous Footwear — Price's Corner",
     "address": {
-      "street": "",
+      "street": "3232 Kirkwood Highway",
       "addressLine2": "",
-      "city": "",
+      "city": "Wilmington",
       "state": "DE",
-      "zipCode": "",
+      "zipCode": "19808",
       "country": "US"
     },
-    "latitude": null,
-    "longitude": null,
-    "placeId": ""
+    "latitude": 39.735009,
+    "longitude": -75.625254,
+    "placeId": "way:920588138"
   },
   {
     "id": "sunglasshut-6097",
@@ -22,15 +22,15 @@
     "storeCode": "6097",
     "name": "Sunglass Hut — Christiana Mall",
     "address": {
-      "street": "411 Christiana",
+      "street": "411 Christiana Mall",
       "addressLine2": "",
-      "city": "",
+      "city": "Newark",
       "state": "DE",
       "zipCode": "19702",
       "country": "US"
     },
-    "latitude": null,
-    "longitude": null,
+    "latitude": 39.679138,
+    "longitude": -75.652471,
     "placeId": ""
   },
   {
@@ -40,14 +40,14 @@
     "name": "UNIQLO — Christiana Mall",
     "address": {
       "street": "132 Christiana Mall",
-      "addressLine2": "",
-      "city": "",
+      "addressLine2": "Unit 1575",
+      "city": "Newark",
       "state": "DE",
       "zipCode": "19702",
       "country": "US"
     },
-    "latitude": null,
-    "longitude": null,
-    "placeId": ""
+    "latitude": 39.67828,
+    "longitude": -75.65245,
+    "placeId": "way:143259361"
   }
 ]

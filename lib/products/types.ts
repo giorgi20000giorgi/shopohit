@@ -111,6 +111,8 @@ export type StoredProduct = {
   sellingPrice?: number
   priceUsd: number
   compareAtUsd: number | null
+  /** Store sale end minus 48 hours. Absent when the store gave no exact end date. */
+  saleEndsAt?: string
   weightKg: number
   delivery: "48h" | "7d"
   descriptions: Record<string, string>

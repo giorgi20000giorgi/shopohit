@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input"
 import { useI18n, usePageTitle } from "@/components/i18n-provider"
 import { registerWithEmail, signInWithEmail, type EmailAuthState } from "@/lib/auth/actions"
 import type { AccountProvider, SocialProvider } from "@/lib/auth/customers"
+import type { AccountOrder } from "@/lib/orders/present"
+import type { OrderProgress } from "@/lib/orders/status"
 
 const providers: SocialProvider[] = ["google", "facebook", "apple"]
 const initialEmailState: EmailAuthState = { error: null }
@@ -16,6 +18,7 @@ export function AccountView({
   user,
   enabled,
   error,
+  orders,
 }: {
   user: {
     name: string
@@ -25,6 +28,7 @@ export function AccountView({
   } | null
   enabled: Record<SocialProvider, boolean>
   error: string | null
+  orders: AccountOrder[]
 }) {
   const { t } = useI18n()
   const [mode, setMode] = useState<"register" | "signin">("register")
@@ -54,11 +58,11 @@ export function AccountView({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 px-4 py-16">
+    <div className={`mx-auto flex w-full flex-1 px-4 py-16 ${user ? "max-w-lg" : "max-w-md"}`}>
       <div className="w-full rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
         <Logo />
         {user ? (
-          <SignedIn user={user} pending={pending === "out"} onSignOut={leave} />
+          <SignedIn user={user} pending={pending === "out"} onSignOut={leave} orders={orders} />
         ) : (
           <>
             <h1 className="mt-8 text-2xl font-semibold tracking-tight">
@@ -169,12 +173,14 @@ function SignedIn({
   user,
   pending,
   onSignOut,
+  orders,
 }: {
   user: { name: string; email: string; image: string; provider: AccountProvider | "" }
   pending: boolean
   onSignOut: () => void
+  orders: AccountOrder[]
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const label = user.name || user.email || t.account.title
   const providerName =
     user.provider === "google"
@@ -211,6 +217,45 @@ function SignedIn({
           </div>
         ) : null}
       </dl>
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold">{t.account.orders}</h2>
+        {orders.length === 0 ? (
+          <p className="mt-2 text-sm text-neutral-500">{t.account.noOrders}</p>
+        ) : (
+          <ul className="mt-3 grid gap-3">
+            {orders.map((order) => (
+              <li key={order.id} className="rounded-2xl border border-neutral-200 p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm font-semibold">{order.id}</p>
+                  <span className="rounded-full bg-neutral-100 px-2 py-1 text-xs font-medium">{statusLabel(order.progress, t.account)}</span>
+                </div>
+                <p className="mt-1 text-xs text-neutral-500">
+                  {orderDate(order.createdAt, locale)}
+                  {order.roomId ? ` · ${t.account.room} ${order.roomId}` : ""}
+                  {order.dropoffName ? ` · ${order.dropoffName}` : ""}
+                </p>
+                {order.lines.length > 0 ? (
+                  <ul className="mt-2 grid gap-1 text-sm">
+                    {order.lines.map((line, index) => (
+                      <li key={`${order.id}-${index}`}>
+                        {line.brand} {line.name}
+                        {line.optionLabel ? ` · ${line.optionLabel}` : ""}
+                        {line.color ? ` · ${line.color}` : ""} × {line.qty}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {order.deliveryPhoto ? (
+                  <a href={order.deliveryPhoto} target="_blank" rel="noreferrer" className="mt-3 block">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={order.deliveryPhoto} alt={t.account.deliveryPhoto} className="h-28 w-full rounded-xl object-cover" />
+                  </a>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <button
         type="button"
         onClick={onSignOut}
@@ -221,6 +266,31 @@ function SignedIn({
       </button>
     </>
   )
+}
+
+const localeTag: Record<string, string> = {
+  ka: "ka-GE",
+  en: "en-US",
+  uk: "uk-UA",
+  uz: "uz-UZ",
+  hy: "hy-AM",
+  az: "az-AZ",
+}
+
+function orderDate(value: string, locale: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+  return new Intl.DateTimeFormat(localeTag[locale] ?? "en-US", { dateStyle: "medium", timeStyle: "short" }).format(date)
+}
+
+function statusLabel(
+  progress: OrderProgress,
+  copy: { statusPaid: string; statusProcessing: string; statusTransit: string; statusDelivered: string },
+) {
+  if (progress === "processing") return copy.statusProcessing
+  if (progress === "in_transit") return copy.statusTransit
+  if (progress === "delivered") return copy.statusDelivered
+  return copy.statusPaid
 }
 
 function Avatar({ name, image }: { name: string; image: string }) {

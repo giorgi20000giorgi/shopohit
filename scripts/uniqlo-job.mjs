@@ -4,6 +4,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import jpeg from "jpeg-js"
 import { BaseScannerEngine, priceOf, withRetry } from "./scanners/engine.mjs"
+import { earliestSaleEnd, pricedSale } from "./scanners/sale-end.mjs"
 
 const engine = new BaseScannerEngine({
   store: "uniqlo",
@@ -239,13 +240,14 @@ function weightKg(name, kids) {
   return 0.3
 }
 
-function readPrice(prices) {
+function readPrice(prices, flags) {
   const base = Number(prices?.base?.value)
   const promo = Number(prices?.promo?.value)
   const cost = Number.isFinite(promo) && promo > 0 ? promo : base
   if (!Number.isFinite(cost) || cost <= 0 || cost > 2000) return null
   const compare = Number.isFinite(base) && base > cost + 0.009 ? base : null
-  return { cost, compare }
+  const ends = Array.isArray(flags?.priceFlags) ? flags.priceFlags.map((flag) => flag?.effectiveTime?.end) : []
+  return { cost, compare, endsAt: compare ? earliestSaleEnd(ends) : null }
 }
 
 function imageUrl(entry) {
@@ -398,7 +400,8 @@ async function buildProduct(item, bucket) {
   if (!bucket.genders.includes(gender)) return null
   const l2s = Array.isArray(detail.l2s) ? detail.l2s : []
   if (![...stock.values()].some((qty) => qty === 1)) return null
-  const priced = readPrice(l2s.find((row) => stock.get(String(row.l2Id)) === 1)?.prices || detail.prices)
+  const inStore = l2s.find((row) => stock.get(String(row.l2Id)) === 1)
+  const priced = readPrice(inStore?.prices || detail.prices, inStore?.flags || detail.representative?.flags)
   const name = String(detail.name || item.name || "").trim()
   if (!name || name.length < 2 || !priced) return null
   const kids = bucket.key === "kids"
@@ -496,7 +499,7 @@ async function buildProduct(item, bucket) {
     source: `${SOURCE_PREFIX}${code.code}`,
     sourceUrl: `https://www.uniqlo.com/us/en/products/${code.code}/${code.group}`,
     store: "UNIQLO — Christiana Mall",
-    ...priceOf(priced.cost, priced.compare),
+    ...pricedSale(priceOf, priced.cost, priced.compare ?? priced.cost, priced.endsAt),
     weightKg: weightKg(name, kids),
     delivery: "7d",
     descriptions: { ka: "", en: "" },

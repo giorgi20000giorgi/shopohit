@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
 import { BaseScannerEngine, priceOf, withRetry } from "./scanners/engine.mjs"
+import { pricedSale } from "./scanners/sale-end.mjs"
 
 const engine = new BaseScannerEngine({
   store: "famousfootwear",
@@ -363,7 +364,7 @@ async function buildProduct(token, group, skus) {
     brand: brandName(first.branddisplayname || first.brand).slice(0, 40),
     source: `${SOURCE_PREFIX}${group}`,
     store: "Famous Footwear — Price's Corner",
-    ...priceOf(price, Number.isFinite(original) && original > price ? original : null),
+    ...pricedSale(priceOf, price, Number.isFinite(original) ? original : price, null),
     weightKg: weightKg(name),
     delivery: "7d",
     descriptions: { ka: "", en: "" },

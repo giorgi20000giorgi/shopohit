@@ -9,7 +9,27 @@
     "currencyCode": "GEL",
     "currencySymbol": "₾",
     "usdRate": 2.7,
-    "forwarders": []
+    "forwarders": [
+      {
+        "id": "51308820-0c28-4fb5-9c30-d6d6b9baa10e",
+        "name": "Gflex",
+        "address": {
+          "street": "3605 old capitol trail",
+          "addressLine2": "suit c2",
+          "city": "Wilmington",
+          "state": "DELAWARE",
+          "zipCode": "19808",
+          "country": "US"
+        },
+        "latitude": null,
+        "longitude": null,
+        "placeId": "",
+        "info": "",
+        "warning": "",
+        "registerUrl": "",
+        "registerLabel": ""
+      }
+    ]
   },
   {
     "id": "ua",

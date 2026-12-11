@@ -36,6 +36,10 @@ export type Order = {
   lines: OrderLine[]
   total: number
   paymentIntentId?: string
+  /** Missing status means the order is paid and waiting for pickup. */
+  status?: "processing" | "in_transit" | "delivered"
+  atPackingStation?: boolean
+  deliveryPhoto?: string
   pickup: RouteStop
   dropoff: RouteStop
 }

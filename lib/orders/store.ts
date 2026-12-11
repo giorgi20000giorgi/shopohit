@@ -3,6 +3,7 @@ import path from "node:path"
 import { readBranches } from "@/lib/logistics/branches"
 import { parseGeo, parsePostalAddress, type PostalAddress } from "@/lib/logistics/place"
 import { readCountries } from "@/lib/countries/store"
+import { parseStoredStatus } from "@/lib/orders/status"
 import type { Order, OrderContact, OrderLine, RouteStop } from "@/lib/orders/types"
 
 const directory = path.join(process.cwd(), "data")
@@ -72,6 +73,11 @@ function parseOrder(value: unknown): Order | null {
   const paymentIntentId = typeof row.paymentIntentId === "string" && /^pi_[A-Za-z0-9_]+$/.test(row.paymentIntentId)
     ? row.paymentIntentId
     : undefined
+  const status = parseStoredStatus(row.status)
+  const deliveryPhoto = typeof row.deliveryPhoto === "string" && /^\/uploads\/orders\/[A-Za-z0-9_-]{4,40}\/delivery\.(jpg|png|webp)$/.test(row.deliveryPhoto)
+    ? row.deliveryPhoto
+    : undefined
+  const atPackingStation = (status === "in_transit" || status === "delivered") && row.atPackingStation === true
   return {
     id: row.id,
     createdAt: row.createdAt,
@@ -81,6 +87,9 @@ function parseOrder(value: unknown): Order | null {
     lines,
     total,
     ...(paymentIntentId ? { paymentIntentId } : {}),
+    ...(status ? { status } : {}),
+    ...(atPackingStation ? { atPackingStation: true } : {}),
+    ...(status === "delivered" && deliveryPhoto ? { deliveryPhoto } : {}),
     pickup,
     dropoff,
   }
@@ -162,6 +171,20 @@ export function placeOrder(input: {
     }
     await writeOrders([order, ...current])
     return { ok: true as const, order }
+  })
+  writeQueue = run.then(
+    () => undefined,
+    () => undefined,
+  )
+  return run
+}
+
+export function updateStoredOrders(mutate: (orders: Order[]) => Order[]) {
+  const run = writeQueue.then(async () => {
+    const current = await listOrders()
+    const next = mutate(current)
+    await writeOrders(next)
+    return next
   })
   writeQueue = run.then(
     () => undefined,

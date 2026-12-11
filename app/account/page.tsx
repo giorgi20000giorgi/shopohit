@@ -4,6 +4,8 @@ import { auth } from "@/auth"
 import { AccountView } from "@/components/account-view"
 import type { AccountProvider } from "@/lib/auth/customers"
 import { enabledSocialProviders } from "@/lib/auth/providers"
+import { toAccountOrder } from "@/lib/orders/present"
+import { listOrders } from "@/lib/orders/store"
 
 export const metadata: Metadata = {
   title: "ანგარიში",
@@ -32,6 +34,7 @@ async function AccountGate({
   const enabled = enabledSocialProviders()
   const blocked = session?.blocked === true
   const provider = session?.user?.provider
+  const customerId = !blocked && typeof session?.customerId === "string" ? session.customerId : ""
   const user =
     !blocked && session?.user
       ? {
@@ -41,12 +44,16 @@ async function AccountGate({
           provider: (provider ?? "") as AccountProvider | "",
         }
       : null
+  const orders = customerId
+    ? (await listOrders()).filter((order) => order.customerId === customerId).map(toAccountOrder)
+    : []
 
   return (
     <AccountView
       user={user}
       enabled={enabled}
       error={blocked ? "Blocked" : typeof error === "string" ? error : null}
+      orders={orders}
     />
   )
 }

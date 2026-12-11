@@ -3,6 +3,7 @@ import path from "node:path"
 import { revalidatePath } from "next/cache"
 import { authorizeUpload } from "@/lib/scanners/famousfootwear"
 import { listedPrices } from "@/lib/products/markup"
+import { readSaleEndsAt } from "@/lib/products/sale-window"
 import { upsertProduct } from "@/lib/products/store"
 import { internalStoreName } from "@/lib/products/stores"
 import type { StoredProduct } from "@/lib/products/types"
@@ -112,6 +113,7 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
     sellingPrice: sell,
     priceUsd,
     compareAtUsd: typeof compareAtUsd === "number" ? compareAtUsd : null,
+    saleEndsAt: readSaleEndsAt(value.saleEndsAt),
     weightKg: value.weightKg,
     delivery: "7d",
     descriptions: { ka: customerText(ka), en: customerText(en) },

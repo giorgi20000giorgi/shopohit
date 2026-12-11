@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin/guard"
 import { formatPostalAddress } from "@/lib/logistics/place"
 import { formatPrice } from "@/lib/catalog"
 import { listOrders } from "@/lib/orders/store"
+import { orderProgress, orderStatusKa } from "@/lib/orders/status"
 import type { RouteStop } from "@/lib/orders/types"
 
 export const metadata: Metadata = {
@@ -39,7 +40,10 @@ async function OrdersLoader() {
     <ul className="mt-6 grid gap-4">
       {orders.map((order) => (
         <li key={order.id} className="rounded-3xl border border-neutral-200 p-4 sm:p-5">
-          <p className="text-sm font-semibold">{order.id}</p>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm font-semibold">{order.id}</p>
+            <span className="rounded-full bg-neutral-100 px-2 py-1 text-xs font-medium">{orderStatusKa(orderProgress(order))}</span>
+          </div>
           <p className="mt-1 text-xs text-neutral-500">
             {new Intl.DateTimeFormat("ka-GE", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tbilisi" }).format(new Date(order.createdAt))}
             {" · "}ოთახი {order.roomId}
@@ -57,13 +61,22 @@ async function OrdersLoader() {
               {order.lines.map((line, index) => (
                 <li key={`${line.productId}-${index}`} className="flex justify-between gap-3">
                   <span className="min-w-0 truncate">
-                    {line.brand} {line.name} × {line.qty}
+                    {line.brand} {line.name}
+                    {line.optionLabel ? ` · ${line.optionLabel}` : ""}
+                    {line.color ? ` · ${line.color}` : ""} × {line.qty}
                   </span>
                   <span className="shrink-0">{formatPrice(line.price * line.qty)}</span>
                 </li>
               ))}
             </ul>
           )}
+          {order.deliveryPhoto ? (
+            <a href={order.deliveryPhoto} target="_blank" rel="noreferrer" className="mt-4 inline-block">
+              {/* Uploads are served by the local files route, outside the image optimizer. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={order.deliveryPhoto} alt="ჩაბარების ფოტო" className="h-28 w-40 rounded-xl object-cover" />
+            </a>
+          ) : null}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Stop title="A · Pickup" stop={order.pickup} />
             <Stop title="B · Drop-off" stop={order.dropoff} />
