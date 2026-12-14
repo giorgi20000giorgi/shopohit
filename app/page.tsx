@@ -3,6 +3,7 @@ import { AllProducts, AllProductsFallback } from "@/components/all-products"
 import { HeroSlider } from "@/components/hero-slider"
 import { ProductSection } from "@/components/product-section"
 import { TrustBar } from "@/components/trust-bar"
+import { HomeHotSales } from "@/components/hot-sales/home-section"
 import { saleProducts } from "@/lib/catalog"
 import { readAddedProducts } from "@/lib/products/public"
 
@@ -16,6 +17,9 @@ export default function HomePage() {
       </Suspense>
       <Suspense>
         <HomeSales />
+      </Suspense>
+      <Suspense>
+        <HomeHotSales />
       </Suspense>
     </>
   )
