@@ -315,21 +315,23 @@ export function CheckoutView({
                 {t.checkout.change}
               </button>
             </div>
-            <label className="mt-6 flex items-start gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-6 text-neutral-700">
-              <input
-                type="checkbox"
-                checked={termsAccepted}
-                onChange={(event) => acceptTerms(event.target.checked)}
-                className="mt-1 size-4 shrink-0 accent-neutral-950"
-              />
-              <span>
-                {freightTermsText(carrier?.name ?? "", roomId)}
-                {t.checkout.termsLocal(carrier?.name ?? "", roomId.trim()) !== freightTermsText(carrier?.name ?? "", roomId) ? (
-                  <span className="mt-2 block text-neutral-500">{t.checkout.termsLocal(carrier?.name ?? "", roomId)}</span>
-                ) : null}
-              </span>
-            </label>
-            <SignaturePad label={t.checkout.signature} clearLabel={t.checkout.clearSignature} onChange={setCustomerSignature} />
+            <div className="mt-6 rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-6 text-neutral-700">
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={termsAccepted}
+                  onChange={(event) => acceptTerms(event.target.checked)}
+                  className="mt-1 size-4 shrink-0 accent-neutral-950"
+                />
+                <span>
+                  {freightTermsText(carrier?.name ?? "", roomId)}
+                  {t.checkout.termsLocal(carrier?.name ?? "", roomId.trim()) !== freightTermsText(carrier?.name ?? "", roomId) ? (
+                    <span className="mt-2 block text-neutral-500">{t.checkout.termsLocal(carrier?.name ?? "", roomId)}</span>
+                  ) : null}
+                </span>
+              </label>
+              <SignaturePad label={t.checkout.signBelow} clearLabel={t.checkout.clearSignature} onChange={setCustomerSignature} />
+            </div>
             <CheckoutPayment
               className="mt-8"
               publishableKey={publishableKey}

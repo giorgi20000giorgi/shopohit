@@ -109,7 +109,7 @@ export function SignaturePad({
         onPointerMove={move}
         onPointerUp={finish}
         onPointerCancel={finish}
-        className="h-28 w-full touch-none rounded-2xl border border-neutral-200 bg-white"
+        className="h-[100px] w-[300px] max-w-full touch-none rounded-xl border border-neutral-200 bg-white"
       />
     </div>
   )

@@ -197,7 +197,7 @@ function LivePayment({
 
   async function charge(event?: StripeExpressCheckoutElementConfirmEvent) {
     if (!stripe || !elements) return
-    if (!validate()) {
+    if (!canPay || !validate()) {
       event?.paymentFailed({ reason: "fail" })
       return
     }
@@ -229,7 +229,7 @@ function LivePayment({
   }
 
   function onWalletClick(event: StripeExpressCheckoutElementClickEvent) {
-    if (!validate()) {
+    if (!canPay || !validate()) {
       event.reject()
       return
     }
@@ -237,46 +237,55 @@ function LivePayment({
     event.resolve()
   }
 
+  const locked = !canPay
+
   return (
-    <div className={`${className} grid gap-4`}>
-      <ExpressCheckoutElement options={expressOptions} onClick={onWalletClick} onConfirm={(event) => void charge(event)} />
-      <CardDivider label={t.checkout.payWithCard} />
-      <div>
-        <div className="mb-2 flex justify-end gap-1.5">
-          <VisaMark />
-          <MastercardMark />
+    <div className={`${className} grid gap-3`}>
+      {locked ? <p className="text-sm text-neutral-500">{t.checkout.payLockedHint}</p> : null}
+      <div className={`grid gap-4 ${locked ? "pointer-events-none opacity-50" : ""}`} aria-disabled={locked}>
+        <ExpressCheckoutElement options={expressOptions} onClick={onWalletClick} onConfirm={(event) => void charge(event)} />
+        <CardDivider label={t.checkout.payWithCard} />
+        <div>
+          <div className="mb-2 flex justify-end gap-1.5">
+            <VisaMark />
+            <MastercardMark />
+          </div>
+          <PaymentElement options={cardOptions} />
         </div>
-        <PaymentElement options={cardOptions} />
+        {cardError ? <p className="text-sm text-red-600">{cardError}</p> : null}
+        <PayButton disabled={locked || busy} muted={busy} label={busy ? t.checkout.paying : t.checkout.pay} onClick={() => void charge()} />
       </div>
-      {cardError ? <p className="text-sm text-red-600">{cardError}</p> : null}
-      <PayButton disabled={!canPay || busy} muted={busy} label={busy ? t.checkout.paying : t.checkout.pay} onClick={() => void charge()} />
     </div>
   )
 }
 
 function PaymentShell({ className, disabled, paying }: { className: string; disabled?: boolean; paying: boolean }) {
   const { t } = useI18n()
+  const locked = Boolean(disabled)
   return (
-    <div className={`${className} grid gap-4`}>
-      <div className="grid grid-cols-2 gap-3">
-        <button type="button" disabled className="flex h-12 items-center justify-center gap-2 rounded-xl bg-black text-sm font-medium text-white disabled:opacity-100">
-          <AppleMark />
-          Apple Pay
-        </button>
-        <button type="button" disabled className="flex h-12 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white text-sm font-medium text-neutral-950 disabled:opacity-100">
-          <GoogleMark />
-          Google Pay
-        </button>
-      </div>
-      <CardDivider label={t.checkout.payWithCard} />
-      <div className="grid gap-3">
-        <ShellField label={t.checkout.cardNumber} logos={<><VisaMark /><MastercardMark /></>} />
+    <div className={`${className} grid gap-3`}>
+      {locked ? <p className="text-sm text-neutral-500">{t.checkout.payLockedHint}</p> : null}
+      <div className={`grid gap-4 ${locked ? "pointer-events-none opacity-50" : ""}`} aria-disabled={locked}>
         <div className="grid grid-cols-2 gap-3">
-          <ShellField label={t.checkout.expiry} hint="MM / YY" />
-          <ShellField label={t.checkout.cvc} hint="CVC" />
+          <button type="button" disabled className="flex h-12 items-center justify-center gap-2 rounded-xl bg-black text-sm font-medium text-white disabled:opacity-100">
+            <AppleMark />
+            Apple Pay
+          </button>
+          <button type="button" disabled className="flex h-12 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white text-sm font-medium text-neutral-950 disabled:opacity-100">
+            <GoogleMark />
+            Google Pay
+          </button>
         </div>
+        <CardDivider label={t.checkout.payWithCard} />
+        <div className="grid gap-3">
+          <ShellField label={t.checkout.cardNumber} logos={<><VisaMark /><MastercardMark /></>} />
+          <div className="grid grid-cols-2 gap-3">
+            <ShellField label={t.checkout.expiry} hint="MM / YY" />
+            <ShellField label={t.checkout.cvc} hint="CVC" />
+          </div>
+        </div>
+        <PayButton disabled={locked || paying} muted={paying || locked} label={paying ? t.checkout.paying : t.checkout.pay} />
       </div>
-      <PayButton disabled={disabled || paying} muted={paying || Boolean(disabled)} label={paying ? t.checkout.paying : t.checkout.pay} />
     </div>
   )
 }
