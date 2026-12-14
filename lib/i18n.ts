@@ -142,6 +142,9 @@ const ka = {
     carrierInfo: "დამატებითი ინფორმაცია",
     register: "არ გაქვს ოთახის ნომერი? დარეგისტრირდი აქ",
     termsRequired: "გადახდამდე დაადასტურე, რომ შეკვეთა არჩეულ გადამზიდთან მივა.",
+    signature: "ხელმოწერა",
+    clearSignature: "Clear",
+    signatureRequired: "გადახდამდე მოაწერე ხელი ველში.",
     termsLocal: (carrier: string, room: string) =>
       `ვადასტურებ, რომ შეკვეთა მივა არჩეულ გადამზიდთან (${carrier}, ოთახი #${room}). ვაღიარებ, რომ გამყიდველის პასუხისმგებლობა სრულდება ამ აშშ საწყობის მისამართზე დადასტურებული ჩაბარების შემდეგ.`,
   },
@@ -351,6 +354,9 @@ const en: Messages = {
     carrierInfo: "More about this forwarder",
     register: "No room number yet? Register here",
     termsRequired: "Confirm the freight-forwarder delivery terms before paying.",
+    signature: "Signature",
+    clearSignature: "Clear",
+    signatureRequired: "Sign in the box before paying.",
     termsLocal: (carrier: string, room: string) =>
       `I confirm that my order will be delivered to my selected freight forwarder (${carrier}, Room #${room}). I acknowledge that the seller's responsibility ends upon confirmed delivery to this US warehouse address.`,
   },
@@ -560,6 +566,9 @@ const uk: Messages = {
     carrierInfo: "Докладніше про перевізника",
     register: "Немає номера кімнати? Зареєструйтесь тут",
     termsRequired: "Перед оплатою підтвердіть доставку до обраного перевізника.",
+    signature: "Підпис",
+    clearSignature: "Clear",
+    signatureRequired: "Поставте підпис перед оплатою.",
     termsLocal: (carrier: string, room: string) =>
       `Підтверджую, що замовлення буде доставлено обраному перевізнику (${carrier}, кімната #${room}). Визнаю, що відповідальність продавця закінчується після підтвердженої доставки на цю адресу складу в США.`,
   },
@@ -771,6 +780,9 @@ const uz: Messages = {
     carrierInfo: "Tashuvchi haqida",
     register: "Xona raqamingiz yo‘qmi? Bu yerda ro‘yxatdan o‘ting",
     termsRequired: "To‘lovdan oldin tanlangan tashuvchiga yetkazishni tasdiqlang.",
+    signature: "Imzo",
+    clearSignature: "Clear",
+    signatureRequired: "To‘lovdan oldin imzo qo‘ying.",
     termsLocal: (carrier: string, room: string) =>
       `Buyurtmam tanlangan tashuvchiga (${carrier}, xona #${room}) yetkazilishini tasdiqlayman. Sotuvchining javobgarligi ushbu AQSH ombor manziliga tasdiqlangan yetkazib berishdan keyin tugashini tan olaman.`,
   },
@@ -979,6 +991,9 @@ const hy: Messages = {
     carrierInfo: "Ավելին փոխադրողի մասին",
     register: "Սենյակի համար չունե՞ք։ Գրանցվեք այստեղ",
     termsRequired: "Վճարելուց առաջ հաստատեք առաքումը ընտրված փոխադրողին։",
+    signature: "Ստորագրություն",
+    clearSignature: "Clear",
+    signatureRequired: "Վճարելուց առաջ ստորագրեք։",
     termsLocal: (carrier: string, room: string) =>
       `Հաստատում եմ, որ պատվերը կառաքվի ընտրված փոխադրողին (${carrier}, սենյակ #${room}): Ընդունում եմ, որ վաճառողի պատասխանատվությունն ավարտվում է ԱՄՆ այս պահեստի հասցեին հաստատված առաքումից հետո:`,
   },
@@ -1187,6 +1202,9 @@ const az: Messages = {
     carrierInfo: "Daşıyıcı haqqında",
     register: "Otaq nömrəniz yoxdur? Burada qeydiyyatdan keçin",
     termsRequired: "Ödənişdən əvvəl seçilmiş daşıyıcıya çatdırılmanı təsdiqləyin.",
+    signature: "İmza",
+    clearSignature: "Clear",
+    signatureRequired: "Ödənişdən əvvəl imza atın.",
     termsLocal: (carrier: string, room: string) =>
       `Sifarişimin seçilmiş daşıyıcıya (${carrier}, otaq #${room}) çatdırılacağını təsdiqləyirəm. Satıcının məsuliyyətinin bu ABŞ anbar ünvanına təsdiqlənmiş çatdırılmadan sonra bitdiyini qəbul edirəm.`,
   },

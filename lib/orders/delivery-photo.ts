@@ -155,6 +155,14 @@ export function compressPhoto(photo: PdfPhoto) {
   return deflateSync(photo.rgb)
 }
 
+export function decodeSignaturePng(value: string | undefined): PdfPhoto | null {
+  if (!value || !value.startsWith("data:image/png;base64,")) return null
+  const bytes = Buffer.from(value.slice("data:image/png;base64,".length).replace(/\s/g, ""), "base64")
+  if (bytes.length < 24 || bytes.length > 140000) return null
+  const decoded = decodePng(bytes)
+  return decoded ? fit(decoded, 900) : null
+}
+
 export async function loadDeliveryPhoto(photoPath: string | undefined): Promise<PdfPhoto | null> {
   if (!photoPath || !PHOTO_PATH.test(photoPath)) return null
   const file = path.join(process.cwd(), "public", photoPath.replace(/^\//, ""))

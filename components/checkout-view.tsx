@@ -9,6 +9,7 @@ import { useI18n, usePageTitle } from "@/components/i18n-provider"
 import { formatPrice } from "@/lib/catalog"
 import { useCart } from "@/lib/cart"
 import { CheckoutPayment, checkoutDraftStorageKey, clearCheckoutSession, type CheckoutDraft } from "@/components/checkout-payment"
+import { SignaturePad } from "@/components/signature-pad"
 import { confirmCheckout, type CheckoutError } from "@/lib/orders/actions"
 import { freightTermsText, TERMS_VERSION } from "@/lib/orders/terms"
 
@@ -50,6 +51,7 @@ export function CheckoutView({
   const [roomId, setRoomId] = useState("")
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [termsAcceptedAt, setTermsAcceptedAt] = useState("")
+  const [customerSignature, setCustomerSignature] = useState("")
   const [step, setStep] = useState<1 | 2>(1)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<CheckoutError | null>(null)
@@ -73,7 +75,9 @@ export function CheckoutView({
                   ? t.checkout.paymentFailed
                   : error === "terms"
                     ? t.checkout.termsRequired
-                    : error
+                    : error === "signature"
+                      ? t.checkout.signatureRequired
+                      : error
                       ? t.checkout.failed
                       : null
 
@@ -88,6 +92,7 @@ export function CheckoutView({
     termsAcceptedAt,
     termsVersion: TERMS_VERSION,
     userAgent: typeof navigator === "undefined" ? "" : navigator.userAgent,
+    customerSignature,
     lines: items.map((item) => ({
       productId: item.productSlug,
       qty: item.qty,
@@ -121,6 +126,10 @@ export function CheckoutView({
       setError("terms")
       return false
     }
+    if (step === 2 && !customerSignature) {
+      setError("signature")
+      return false
+    }
     setError(null)
     return true
   }
@@ -129,6 +138,7 @@ export function CheckoutView({
     if (!validate()) return
     setTermsAccepted(false)
     setTermsAcceptedAt("")
+    setCustomerSignature("")
     setStep(2)
     requestAnimationFrame(() => paymentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
   }
@@ -187,6 +197,7 @@ export function CheckoutView({
         termsAcceptedAt: draft.termsAcceptedAt,
         termsVersion: draft.termsVersion,
         userAgent: draft.userAgent || navigator.userAgent,
+        customerSignature: draft.customerSignature,
       })
       if (!result.ok) {
         setError(result.error)
@@ -296,6 +307,7 @@ export function CheckoutView({
                 onClick={() => {
                   setTermsAccepted(false)
                   setTermsAcceptedAt("")
+                  setCustomerSignature("")
                   setStep(1)
                 }}
                 className="shrink-0 text-sm font-medium underline underline-offset-4"
@@ -317,11 +329,12 @@ export function CheckoutView({
                 ) : null}
               </span>
             </label>
+            <SignaturePad label={t.checkout.signature} clearLabel={t.checkout.clearSignature} onChange={setCustomerSignature} />
             <CheckoutPayment
               className="mt-8"
               publishableKey={publishableKey}
               draft={draft}
-              canPay={carriers.length > 0 && termsAccepted}
+              canPay={carriers.length > 0 && termsAccepted && customerSignature.length > 0}
               pending={pending}
               validate={validate}
               onPaid={async (paymentIntentId) => {

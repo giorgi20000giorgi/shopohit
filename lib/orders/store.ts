@@ -3,7 +3,7 @@ import path from "node:path"
 import { readBranches } from "@/lib/logistics/branches"
 import { parseGeo, parsePostalAddress, type PostalAddress } from "@/lib/logistics/place"
 import { readCountries } from "@/lib/countries/store"
-import { parseClientIp, parseIsoDate, parseUserAgent } from "@/lib/orders/audit"
+import { parseClientIp, parseCustomerSignature, parseIsoDate, parseUserAgent } from "@/lib/orders/audit"
 import { parseStoredStatus } from "@/lib/orders/status"
 import { TERMS_VERSION } from "@/lib/orders/terms"
 import type { Order, OrderActor, OrderContact, OrderLine, RouteStop } from "@/lib/orders/types"
@@ -88,6 +88,7 @@ function parseOrder(value: unknown): Order | null {
   const userAgent = parseUserAgent(row.userAgent)
   const termsAcceptedAt = parseIsoDate(row.termsAcceptedAt)
   const termsVersion = row.termsVersion === TERMS_VERSION ? TERMS_VERSION : clip(row.termsVersion, 40)
+  const customerSignature = parseCustomerSignature(row.customerSignature)
   const status = parseStoredStatus(row.status)
   const deliveryPhoto = typeof row.deliveryPhoto === "string" && /^\/uploads\/orders\/[A-Za-z0-9_-]{4,40}\/delivery\.(jpg|png|webp)$/.test(row.deliveryPhoto)
     ? row.deliveryPhoto
@@ -108,6 +109,7 @@ function parseOrder(value: unknown): Order | null {
     ...(userAgent ? { userAgent } : {}),
     ...(termsAcceptedAt ? { termsAcceptedAt } : {}),
     ...(termsVersion ? { termsVersion } : {}),
+    ...(customerSignature ? { customerSignature } : {}),
     ...(status ? { status } : {}),
     ...(atPackingStation ? { atPackingStation: true } : {}),
     ...(status === "delivered" && deliveryPhoto ? { deliveryPhoto } : {}),
@@ -165,6 +167,7 @@ export function placeOrder(input: {
   userAgent?: string
   termsAcceptedAt?: string
   termsVersion?: string
+  customerSignature?: string
 }) {
   const customerId = input.customerId.trim()
   const roomId = input.roomId.trim()
@@ -173,6 +176,7 @@ export function placeOrder(input: {
   const userAgent = parseUserAgent(input.userAgent)
   const termsAcceptedAt = parseIsoDate(input.termsAcceptedAt)
   const termsVersion = input.termsVersion === TERMS_VERSION ? TERMS_VERSION : ""
+  const customerSignature = parseCustomerSignature(input.customerSignature)
   const run = writeQueue.then(async () => {
     if (!customerId || customerId.length > 200) return { ok: false as const, error: "customer" as const }
     if (!roomId || roomId.length > 40) return { ok: false as const, error: "room" as const }
@@ -201,6 +205,7 @@ export function placeOrder(input: {
       ...(userAgent ? { userAgent } : {}),
       ...(termsAcceptedAt ? { termsAcceptedAt } : {}),
       ...(termsVersion ? { termsVersion } : {}),
+      ...(customerSignature ? { customerSignature } : {}),
       pickup: stop(branch.id, branch.name, branch.address, branch.latitude, branch.longitude, branch.placeId),
       dropoff: stop(forwarder.id, forwarder.name, forwarder.address, forwarder.latitude, forwarder.longitude, forwarder.placeId),
     }

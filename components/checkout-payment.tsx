@@ -21,6 +21,7 @@ export type CheckoutDraft = {
   termsAcceptedAt: string
   termsVersion: string
   userAgent: string
+  customerSignature: string
   lines: { productId: string; qty: number; color: string; optionLabel: string }[]
 }
 

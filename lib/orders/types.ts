@@ -45,6 +45,7 @@ export type Order = {
   userAgent?: string
   termsAcceptedAt?: string
   termsVersion?: string
+  customerSignature?: string
   /** Missing status means the order is paid and waiting for pickup. */
   status?: "processing" | "in_transit" | "delivered"
   atPackingStation?: boolean

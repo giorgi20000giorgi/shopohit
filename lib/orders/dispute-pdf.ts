@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { formatPostalAddress } from "@/lib/logistics/place"
 import { shortUserAgent } from "@/lib/orders/audit"
-import { compressPhoto, loadDeliveryPhoto, type PdfPhoto } from "@/lib/orders/delivery-photo"
+import { compressPhoto, decodeSignaturePng, loadDeliveryPhoto, type PdfPhoto } from "@/lib/orders/delivery-photo"
 import { orderProgress } from "@/lib/orders/status"
 import { freightTermsText } from "@/lib/orders/terms"
 import type { Order } from "@/lib/orders/types"
@@ -37,7 +37,7 @@ type GlyphFont = {
 type DrawOp =
   | { kind: "text"; text: string; size: number; x: number; y: number; color?: [number, number, number] }
   | { kind: "line"; x1: number; y1: number; x2: number; y2: number }
-  | { kind: "image"; x: number; y: number; w: number; h: number }
+  | { kind: "image"; name: "Drop" | "Sign"; x: number; y: number; w: number; h: number }
 
 function money(value: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value)
@@ -371,7 +371,7 @@ function evidenceLines(order: Order) {
   }
 }
 
-function layout(order: Order, font: GlyphFont | null, photo: PdfPhoto | null) {
+function layout(order: Order, font: GlyphFont | null, photo: PdfPhoto | null, signature: PdfPhoto | null) {
   const data = evidenceLines(order)
   const pages: DrawOp[][] = [[]]
   let y = PAGE_HEIGHT - MARGIN
@@ -418,7 +418,7 @@ function layout(order: Order, font: GlyphFont | null, photo: PdfPhoto | null) {
     const drawH = photo.height * scale
     ensure(drawH + 12)
     y -= drawH
-    add({ kind: "image", x: MARGIN, y, w: drawW, h: drawH })
+    add({ kind: "image", name: "Drop", x: MARGIN, y, w: drawW, h: drawH })
     y -= 12
   } else {
     write(order.deliveryPhoto ? "The stored drop-off photo could not be embedded." : "No drop-off photo is stored on this order.", 10, [0.35, 0.35, 0.35], 4)
@@ -429,6 +429,21 @@ function layout(order: Order, font: GlyphFont | null, photo: PdfPhoto | null) {
   write(data.terms, 10, [0.12, 0.12, 0.12], 5)
   y -= 6
   write(`The customer accepted these terms at ${stamp(order.termsAcceptedAt)} (version ${order.termsVersion || "unrecorded"}).`, 10, [0.12, 0.12, 0.12], 5)
+  write(`Client IP address: ${order.clientIp || "Not recorded"}`, 10, [0.12, 0.12, 0.12], 6)
+  y -= 4
+  write("Customer signature", 12, [0.05, 0.05, 0.05], 8)
+  if (signature) {
+    const maxHeight = 120
+    const scale = Math.min(CONTENT_WIDTH / signature.width, maxHeight / signature.height, 1)
+    const drawW = signature.width * scale
+    const drawH = signature.height * scale
+    ensure(drawH + 12)
+    y -= drawH
+    add({ kind: "image", name: "Sign", x: MARGIN, y, w: drawW, h: drawH })
+    y -= 12
+  } else {
+    write("No signature is stored on this order.", 10, [0.35, 0.35, 0.35], 4)
+  }
   write("This packet was generated from the merchant order record for submission with a Stripe dispute response.", 9, [0.35, 0.35, 0.35], 4)
 
   return { pages, texts: pages.flatMap((page) => page.flatMap((op) => (op.kind === "text" ? [op.text] : []))) }
@@ -445,7 +460,7 @@ function renderPage(ops: DrawOp[], font: GlyphFont | null) {
     if (op.kind === "image") {
       lines.push("q")
       lines.push(`${op.w.toFixed(2)} 0 0 ${op.h.toFixed(2)} ${op.x.toFixed(2)} ${op.y.toFixed(2)} cm`)
-      lines.push("/Im1 Do")
+      lines.push(`/${op.name} Do`)
       lines.push("Q")
       continue
     }
@@ -463,7 +478,8 @@ function renderPage(ops: DrawOp[], font: GlyphFont | null) {
 
 export async function buildDisputePdf(order: Order) {
   const [font, photo] = await Promise.all([loadFont(), loadDeliveryPhoto(order.deliveryPhoto)])
-  const { pages, texts } = layout(order, font, photo)
+  const signature = decodeSignaturePng(order.customerSignature)
+  const { pages, texts } = layout(order, font, photo, signature)
   const doc = new PdfDoc()
   const catalog = doc.add("<< /Type /Catalog /Pages 2 0 R >>")
   const pagesId = 2
@@ -489,16 +505,26 @@ export async function buildDisputePdf(order: Order) {
     fontId = doc.add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
   }
 
-  let imageId = 0
+  const images: string[] = []
   if (photo) {
-    imageId = doc.add(
+    const imageId = doc.add(
       streamObject(
         compressPhoto(photo),
         `/Type /XObject /Subtype /Image /Width ${photo.width} /Height ${photo.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode`,
       ),
     )
+    images.push(`/Drop ${imageId} 0 R`)
   }
-  const xObject = imageId ? ` /XObject << /Im1 ${imageId} 0 R >>` : ""
+  if (signature) {
+    const imageId = doc.add(
+      streamObject(
+        compressPhoto(signature),
+        `/Type /XObject /Subtype /Image /Width ${signature.width} /Height ${signature.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode`,
+      ),
+    )
+    images.push(`/Sign ${imageId} 0 R`)
+  }
+  const xObject = images.length > 0 ? ` /XObject << ${images.join(" ")} >>` : ""
 
   const pageIds: number[] = []
   for (const ops of pages) {

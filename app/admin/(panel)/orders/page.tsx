@@ -124,6 +124,15 @@ function AuditLog({ order }: { order: Order }) {
           <dd className="text-right">{orderStatusKa(orderProgress(order))}</dd>
         </div>
       </dl>
+      <div className="mt-3">
+        <p className="text-xs text-neutral-500">ხელმოწერა</p>
+        {order.customerSignature ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={order.customerSignature} alt="ხელმოწერა" className="mt-1 h-14 max-w-full rounded-lg border border-neutral-200 bg-white object-contain object-left" />
+        ) : (
+          <p className="mt-1 text-sm">—</p>
+        )}
+      </div>
     </div>
   )
 }

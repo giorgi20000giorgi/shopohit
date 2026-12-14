@@ -89,3 +89,12 @@ export function parseIsoDate(value: unknown) {
   const at = Date.parse(value)
   return Number.isFinite(at) ? new Date(at).toISOString() : ""
 }
+
+const signaturePattern = /^data:image\/png;base64,[A-Za-z0-9+/=\s]+$/
+
+export function parseCustomerSignature(value: unknown) {
+  if (typeof value !== "string") return ""
+  const signature = value.trim()
+  if (signature.length < 32 || signature.length > 180000 || !signaturePattern.test(signature)) return ""
+  return signature
+}

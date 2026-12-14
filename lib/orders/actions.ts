@@ -5,7 +5,7 @@ import { getCustomerContact, setCustomerPhone } from "@/lib/auth/customers"
 import { forwardersForCheckout } from "@/lib/countries/forwarders"
 import { getPublicContext } from "@/lib/countries/context"
 import { branchForSource, readBranches } from "@/lib/logistics/branches"
-import { readRequestAudit } from "@/lib/orders/audit"
+import { parseCustomerSignature, readRequestAudit } from "@/lib/orders/audit"
 import { placeOrder } from "@/lib/orders/store"
 import { parseTermsAcceptance } from "@/lib/orders/terms"
 import type { OrderContact, OrderLine } from "@/lib/orders/types"
@@ -15,13 +15,14 @@ import { readPriceRules } from "@/lib/products/price-rules-store"
 import { readStoredProducts } from "@/lib/products/store"
 import { stripeServer } from "@/lib/stripe"
 
-export type CheckoutError = "auth" | "contact" | "phone" | "room" | "forwarder" | "empty" | "pickup" | "payment" | "save" | "terms"
+export type CheckoutError = "auth" | "contact" | "phone" | "room" | "forwarder" | "empty" | "pickup" | "payment" | "save" | "terms" | "signature"
 
 export type CheckoutTermsInput = {
   termsAccepted?: boolean
   termsAcceptedAt?: string
   termsVersion?: string
   userAgent?: string
+  customerSignature?: string
 }
 
 export type CheckoutLineInput = {
@@ -231,6 +232,8 @@ export async function confirmCheckout(input: {
 } & CheckoutTermsInput): Promise<{ ok: true; orderIds: string[] } | { ok: false; error: CheckoutError }> {
   const terms = parseTermsAcceptance(input)
   if (!terms.ok) return { ok: false, error: "terms" }
+  const customerSignature = parseCustomerSignature(input.customerSignature)
+  if (!customerSignature) return { ok: false, error: "signature" }
   const prepared = await prepareCheckout(input)
   if (!prepared.ok) return prepared
   const meta = await paymentMetadata({
@@ -276,6 +279,7 @@ export async function confirmCheckout(input: {
       userAgent: meta.audit.userAgent,
       termsAcceptedAt: terms.termsAcceptedAt,
       termsVersion: terms.termsVersion,
+      customerSignature,
     })
     if (!placed.ok) return { ok: false, error: "save" }
     orderIds.push(placed.order.id)
