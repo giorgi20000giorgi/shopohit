@@ -36,6 +36,7 @@ data/customers.json
 data/orders.json
 data/hot-sales.json
 data/pending-checkouts.json
+data/password-resets.json
 data/scan-progress.json
 data/sgh-progress.json
 data/sgh-synced-ids.json

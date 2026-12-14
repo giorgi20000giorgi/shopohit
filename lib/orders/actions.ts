@@ -8,9 +8,10 @@ import { branchForSource, readBranches } from "@/lib/logistics/branches"
 import { parseCustomerSignature, readRequestAudit } from "@/lib/orders/audit"
 import { claimHotSale, hotSaleActive, hotSalePickupBranchId, readHotSales, releaseHotSale } from "@/lib/hot-sales/store"
 import { deletePendingCheckout, readPendingCheckout, savePendingCheckout, type PendingCheckout } from "@/lib/orders/pending-checkout"
+import { sendOrderInvoice } from "@/lib/mail/orders"
 import { listOrders, placeOrder } from "@/lib/orders/store"
 import { parseTermsAcceptance } from "@/lib/orders/terms"
-import type { OrderContact, OrderLine } from "@/lib/orders/types"
+import type { Order, OrderContact, OrderLine } from "@/lib/orders/types"
 import { customerUnitPrice } from "@/lib/products/price-adjust"
 import { activeShelf } from "@/lib/products/sale-window"
 import { readPriceRules } from "@/lib/products/price-rules-store"
@@ -323,6 +324,7 @@ async function placePrepared(
       claimed.push(id)
     }
     const orderIds: string[] = []
+    const freshOrders: Order[] = []
     for (const [branchId, lines] of prepared.groups) {
       const placed = await placeOrder({
         customerId: prepared.customerId,
@@ -343,9 +345,17 @@ async function placePrepared(
         return { ok: false as const, error: "save" as const }
       }
       orderIds.push(placed.order.id)
+      if (placed.fresh) freshOrders.push(placed.order)
     }
     if (prepared.contact.phone) await setCustomerPhone(prepared.customerId, prepared.contact.phone)
     if (extra.paymentIntentId) await deletePendingCheckout(extra.paymentIntentId)
+    for (const order of freshOrders) {
+      try {
+        await sendOrderInvoice(order)
+      } catch {
+        // Payment already succeeded. A mail failure must not undo the order.
+      }
+    }
     return { ok: true as const, orderIds }
   })
 }

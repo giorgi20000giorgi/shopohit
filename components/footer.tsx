@@ -20,7 +20,7 @@ export function Footer() {
 
   return (
     <footer className="mt-auto border-t border-neutral-200 bg-white">
-      <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
+      <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-5">
         <div>
           <Logo />
           <p className="mt-4 max-w-xs text-sm leading-6 text-neutral-600">{t.footer.blurb}</p>
@@ -54,6 +54,9 @@ export function Footer() {
         </div>
         <div>
           <h2 className="text-sm font-semibold text-neutral-950">{t.footer.contact}</h2>
+          <a href="mailto:support@shopohit.com" className="mt-4 inline-block text-sm text-neutral-600 hover:text-neutral-950">
+            support@shopohit.com
+          </a>
           <h3 className="mt-8 text-sm font-semibold text-neutral-950">{t.footer.social}</h3>
           <div className="mt-4 flex items-center gap-3">
             <SocialLink label={t.footer.facebook} href="https://facebook.com">
@@ -67,14 +70,119 @@ export function Footer() {
             </SocialLink>
           </div>
         </div>
+        <div>
+          <h2 className="text-sm font-semibold text-neutral-950">{t.footer.info}</h2>
+          <ul className="mt-4 space-y-2">
+            <li>
+              <Link href="/terms" className="text-sm text-neutral-600 hover:text-neutral-950">
+                {t.footer.terms}
+              </Link>
+            </li>
+            <li>
+              <Link href="/shipping-returns" className="text-sm text-neutral-600 hover:text-neutral-950">
+                {t.footer.shipping}
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacy" className="text-sm text-neutral-600 hover:text-neutral-950">
+                {t.footer.privacy}
+              </Link>
+            </li>
+          </ul>
+        </div>
       </Container>
       <div className="border-t border-neutral-200">
-        <Container className="flex flex-col gap-2 py-5 text-xs text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>{t.footer.rights}</p>
-          <p>{t.footer.original}</p>
+        <Container className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-neutral-500">
+            © 2026 SHOPOHIT.COM. All rights reserved. Delaware, USA (0% Sales Tax).
+          </p>
+          <PaymentBadges />
         </Container>
       </div>
     </footer>
+  )
+}
+
+function PaymentBadges() {
+  const badges = [
+    { label: "Visa", mark: <VisaBadge /> },
+    { label: "Mastercard", mark: <MastercardBadge /> },
+    { label: "Apple Pay", mark: <ApplePayBadge /> },
+    { label: "Google Pay", mark: <GooglePayBadge /> },
+    { label: "Stripe 3D Secure", mark: <SecureBadge /> },
+  ]
+  return (
+    <ul className="flex flex-wrap items-center gap-1.5">
+      {badges.map((badge) => (
+        <li key={badge.label}>
+          <span className="block" aria-label={badge.label} title={badge.label}>
+            {badge.mark}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function VisaBadge() {
+  return (
+    <svg viewBox="0 0 48 30" className="h-7 w-11" aria-hidden>
+      <rect width="48" height="30" rx="4" fill="#1A1F71" />
+      <text x="24" y="19.5" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700" fontFamily="Arial, sans-serif">
+        VISA
+      </text>
+    </svg>
+  )
+}
+
+function MastercardBadge() {
+  return (
+    <svg viewBox="0 0 48 30" className="h-7 w-11" aria-hidden>
+      <rect width="48" height="30" rx="4" fill="#fff" stroke="#e5e5e5" />
+      <circle cx="20" cy="15" r="7" fill="#EB001B" />
+      <circle cx="28" cy="15" r="7" fill="#F79E1B" />
+      <path d="M24 9.4a7 7 0 0 1 0 11.2 7 7 0 0 1 0-11.2z" fill="#FF5F00" />
+    </svg>
+  )
+}
+
+function ApplePayBadge() {
+  return (
+    <svg viewBox="0 0 58 30" className="h-7 w-[3.4rem]" aria-hidden>
+      <rect width="58" height="30" rx="4" fill="#111" />
+      <path
+        fill="#fff"
+        d="M16.2 10.2c.4-.5.7-1.2.6-1.9-.6 0-1.3.4-1.7.9-.4.4-.7 1.1-.6 1.8.7.1 1.3-.3 1.7-.8zm.6 1c-.9-.1-1.7.5-2.2.5s-1.1-.5-1.9-.5c-1 0-1.8.6-2.3 1.4-1 1.7-.3 4.2.7 5.6.5.7 1.1 1.4 1.8 1.4.7 0 1-.5 1.9-.5s1.1.5 1.9.5 1.3-.7 1.8-1.4c.6-.8.8-1.5.8-1.6-.1 0-1.6-.6-1.6-2.4 0-1.5 1.2-2.2 1.3-2.3-.7-1-1.8-1.2-2.2-1.2z"
+      />
+      <text x="24" y="19" fill="#fff" fontSize="9" fontWeight="600" fontFamily="Arial, sans-serif">
+        Pay
+      </text>
+    </svg>
+  )
+}
+
+function GooglePayBadge() {
+  return (
+    <svg viewBox="0 0 58 30" className="h-7 w-[3.4rem]" aria-hidden>
+      <rect width="58" height="30" rx="4" fill="#fff" stroke="#e5e5e5" />
+      <text x="16" y="19" fontSize="12" fontWeight="700" fontFamily="Arial, sans-serif">
+        <tspan fill="#4285F4">G</tspan>
+      </text>
+      <text x="26" y="19" fill="#3c4043" fontSize="9" fontWeight="600" fontFamily="Arial, sans-serif">
+        Pay
+      </text>
+    </svg>
+  )
+}
+
+function SecureBadge() {
+  return (
+    <svg viewBox="0 0 78 30" className="h-7 w-[4.6rem]" aria-hidden>
+      <rect width="78" height="30" rx="4" fill="#635BFF" />
+      <text x="39" y="18.5" textAnchor="middle" fill="#fff" fontSize="8" fontWeight="700" fontFamily="Arial, sans-serif">
+        3D SECURE
+      </text>
+    </svg>
   )
 }
 

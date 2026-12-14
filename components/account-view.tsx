@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState, useState } from "react"
+import Link from "next/link"
 import { signIn, signOut } from "next-auth/react"
 import { AppleMark, FacebookMark, GoogleMark } from "@/components/brand-marks"
 import { Logo } from "@/components/logo"
@@ -31,7 +32,7 @@ export function AccountView({
   orders: AccountOrder[]
 }) {
   const { t } = useI18n()
-  const [mode, setMode] = useState<"register" | "signin">("register")
+  const [mode, setMode] = useState<"register" | "signin">("signin")
   const [pending, setPending] = useState<SocialProvider | "out" | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
   usePageTitle(user ? t.account.title : mode === "register" ? t.account.registerTitle : t.account.signInTitle)
@@ -157,6 +158,16 @@ function EmailForm({ mode }: { mode: "register" | "signin" }) {
           className="h-11"
         />
       </label>
+      {mode === "signin" ? (
+        <div className="-mt-1 flex justify-end">
+          <Link
+            href="/account/reset"
+            className="text-sm font-semibold text-neutral-950 underline underline-offset-4"
+          >
+            {t.account.forgot}
+          </Link>
+        </div>
+      ) : null}
       {message ? <p className="text-sm text-red-600">{message}</p> : null}
       <button
         type="submit"

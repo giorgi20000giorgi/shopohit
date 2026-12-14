@@ -295,6 +295,21 @@ export function setCustomerPhone(id: string, phone: string) {
   })
 }
 
+export function setEmailPassword(emailRaw: string, password: string) {
+  const email = cleanEmail(emailRaw.toLowerCase())
+  if (!email || password.length < 8 || password.length > 200) return Promise.resolve(false)
+  return enqueue(async () => {
+    const customers = await readCustomers()
+    const index = customers.findIndex(
+      (customer) => customer.provider === "email" && customer.email.toLowerCase() === email && !customer.blocked,
+    )
+    if (index < 0) return false
+    const passwordHash = await hashPassword(password)
+    await writeCustomers(customers.map((customer, item) => (item === index ? { ...customer, passwordHash } : customer)))
+    return true
+  })
+}
+
 export function verifyEmailPassword(emailRaw: string, password: string) {
   const email = cleanEmail(emailRaw.toLowerCase())
   if (!email || password.length < 1 || password.length > 200) return Promise.resolve(null)

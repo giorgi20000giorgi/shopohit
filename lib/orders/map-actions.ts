@@ -7,6 +7,7 @@ import { adminStamp, requireAdmin } from "@/lib/admin/guard"
 import { drivingMiles, mileageAmount } from "@/lib/logistics/osm"
 import { readPackingStation } from "@/lib/logistics/packing-station"
 import { appendMileage, type MileageRecord } from "@/lib/orders/mileage"
+import { sendDropoffNotice } from "@/lib/mail/orders"
 import { listOrders, updateStoredOrders } from "@/lib/orders/store"
 
 export type MapActionResult = { ok: true; milesRecorded: boolean } | { ok: false; error: string }
@@ -248,6 +249,13 @@ export async function deliverOrders(_state: MapActionResult, formData: FormData)
     }
   }
   if (records.length > 0) await appendMileage(records)
+  for (const order of matched) {
+    try {
+      await sendDropoffNotice(order, { filename, content: bytes })
+    } catch {
+      // Delivery is already saved. A mail failure must not undo it.
+    }
+  }
   revalidateOrderViews()
   return { ok: true, milesRecorded: milesReady && records.length === groups.size && groups.size > 0 }
 }

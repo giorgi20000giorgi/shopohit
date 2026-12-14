@@ -189,7 +189,7 @@ export function placeOrder(input: {
     const current = await listOrders()
     if (paymentIntentId) {
       const prior = current.find((order) => order.paymentIntentId === paymentIntentId && order.pickup.id === branch.id)
-      if (prior) return { ok: true as const, order: prior }
+      if (prior) return { ok: true as const, order: prior, fresh: false as const }
     }
     const lines = input.lines.map((line) => ({ ...line }))
     const order: Order = {
@@ -210,7 +210,7 @@ export function placeOrder(input: {
       dropoff: stop(forwarder.id, forwarder.name, forwarder.address, forwarder.latitude, forwarder.longitude, forwarder.placeId),
     }
     await writeOrders([order, ...current])
-    return { ok: true as const, order }
+    return { ok: true as const, order, fresh: true as const }
   })
   writeQueue = run.then(
     () => undefined,
