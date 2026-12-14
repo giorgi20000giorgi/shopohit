@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Input } from "@/components/ui/input"
-import { saveAdminAccess } from "@/lib/admin/access-actions"
+import { addStaffAdmin, revokeAdminAccess, saveAdminAccess } from "@/lib/admin/access-actions"
 import { adminCards, type AdminCardId } from "@/lib/admin/cards"
 import type { AdminGrant } from "@/lib/admin/access-store"
 import { blockCustomer, removeCustomer } from "@/lib/admin/customer-actions"
@@ -36,6 +36,7 @@ export function UsersTable({
   canManage: boolean
 }) {
   const [query, setQuery] = useState("")
+  const [adding, setAdding] = useState(false)
   const needle = query.trim().toLowerCase()
   const visible = needle
     ? customers.filter((customer) =>
@@ -53,11 +54,23 @@ export function UsersTable({
           aria-label="მომხმარებლის ძებნა"
           className="h-11 sm:max-w-sm"
         />
-        <p className="text-sm text-neutral-500">
-          {customers.length} მომხმარებელი
-          {needle ? ` · ნაჩვენებია ${visible.length}` : ""}
-        </p>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <p className="text-sm text-neutral-500">
+            {customers.length} მომხმარებელი
+            {needle ? ` · ნაჩვენებია ${visible.length}` : ""}
+          </p>
+          {canManage ? (
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className="h-11 rounded-xl bg-neutral-950 px-4 text-sm font-medium text-white"
+            >
+              + თანამშრომლის (ადმინის) დამატება
+            </button>
+          ) : null}
+        </div>
       </div>
+      {adding ? <StaffDialog onClose={() => setAdding(false)} /> : null}
       {customers.length === 0 ? (
         <p className="mt-8 text-sm text-neutral-500">ჯერ არავინ დარეგისტრირებულა.</p>
       ) : visible.length === 0 ? (
@@ -168,6 +181,23 @@ function UserRow({ customer, cards, canManage }: { customer: CustomerRecord; car
                 ადმინ წვდომა / უფლებები
               </button>
             ) : null}
+            {canManage && cards.length > 0 ? (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setError("")
+                  startTransition(async () => {
+                    const result = await revokeAdminAccess(customer.id)
+                    if (!result.ok) setError(result.error)
+                    router.refresh()
+                  })
+                }}
+                className="h-8 rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-950 hover:border-neutral-950 disabled:opacity-60"
+              >
+                წვდომის გაუქმება
+              </button>
+            ) : null}
             <button
               type="button"
               disabled={pending}
@@ -193,6 +223,104 @@ function UserRow({ customer, cards, canManage }: { customer: CustomerRecord; car
         {accessOpen ? <AccessDialog customer={customer} cards={cards} onClose={() => setAccessOpen(false)} /> : null}
       </td>
     </tr>
+  )
+}
+
+function StaffDialog({ onClose }: { onClose: () => void }) {
+  const router = useRouter()
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [selected, setSelected] = useState<AdminCardId[]>([])
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState("")
+
+  function toggle(id: AdminCardId) {
+    setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+  }
+
+  function save() {
+    setError("")
+    startTransition(async () => {
+      const result = await addStaffAdmin({ name, email, password, cards: selected })
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      router.refresh()
+      onClose()
+    })
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-label="თანამშრომლის დამატება"
+        className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 className="text-base font-semibold">+ თანამშრომლის (ადმინის) დამატება</h2>
+        <div className="mt-4 grid gap-3">
+          <label className="grid gap-1.5 text-sm">
+            <span className="font-medium">სახელი</span>
+            <Input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" className="h-11" />
+          </label>
+          <label className="grid gap-1.5 text-sm">
+            <span className="font-medium">ელფოსტა</span>
+            <Input
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              type="email"
+              autoComplete="email"
+              className="h-11"
+            />
+          </label>
+          <label className="grid gap-1.5 text-sm">
+            <span className="font-medium">დროებითი პაროლი</span>
+            <Input
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              type="password"
+              autoComplete="new-password"
+              className="h-11"
+            />
+          </label>
+        </div>
+        <ul className="mt-4 grid gap-2">
+          {adminCards.map((card) => (
+            <li key={card.id}>
+              <label className="flex min-h-11 items-center gap-3 rounded-2xl border border-neutral-200 px-3 py-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(card.id)}
+                  onChange={() => toggle(card.id)}
+                  className="size-4"
+                />
+                {card.title}
+              </label>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs leading-5 text-neutral-500">
+          თუ ეს ელფოსტა უკვე არსებობს, ანგარიში რჩება და ენიჭება მხოლოდ მონიშნული ბარათები.
+        </p>
+        {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+        <div className="mt-4 flex gap-2">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={save}
+            className="h-11 flex-1 rounded-xl bg-neutral-950 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {pending ? "ინახება..." : "შენახვა"}
+          </button>
+          <button type="button" disabled={pending} onClick={onClose} className="h-11 rounded-xl border border-neutral-200 px-4 text-sm font-medium">
+            გაუქმება
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 

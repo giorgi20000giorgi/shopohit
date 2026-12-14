@@ -237,6 +237,16 @@ export function saveCustomer(input: {
   })
 }
 
+export function findCustomerByEmail(emailRaw: string) {
+  const email = cleanEmail(emailRaw.toLowerCase())
+  if (!email) return Promise.resolve(null)
+  return enqueue(async () => {
+    const matches = (await readCustomers()).filter((customer) => customer.email.toLowerCase() === email)
+    const customer = matches.find((item) => item.provider === "email") ?? matches[0]
+    return customer ? toRecord(customer) : null
+  })
+}
+
 export function registerEmailCustomer(input: { name: string; email: string; password: string }) {
   const email = cleanEmail(input.email.toLowerCase())
   const name = clean(input.name, 80)

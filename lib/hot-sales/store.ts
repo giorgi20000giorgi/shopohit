@@ -180,15 +180,28 @@ export function deleteHotSale(id: string) {
   })
 }
 
-export function sellHotSale(id: string) {
+export const hotSalePickupBranchId = "famousfootwear-03591"
+
+export function claimHotSale(id: string) {
   return enqueue(async () => {
     if (!/^hs_[0-9a-f-]{36}$/i.test(id)) return { ok: false as const, error: "missing" as const }
     const state = await readFileState()
-    if (!hotSaleActive(state.endsAt)) return { ok: false as const, error: "closed" as const }
     const item = state.items.find((entry) => entry.id === id)
     if (!item) return { ok: false as const, error: "missing" as const }
     if (item.sold) return { ok: false as const, error: "sold" as const }
     item.sold = true
+    await writeFileState(state)
+    return { ok: true as const }
+  })
+}
+
+export function releaseHotSale(id: string) {
+  return enqueue(async () => {
+    if (!/^hs_[0-9a-f-]{36}$/i.test(id)) return { ok: false as const }
+    const state = await readFileState()
+    const item = state.items.find((entry) => entry.id === id)
+    if (!item?.sold) return { ok: false as const }
+    item.sold = false
     await writeFileState(state)
     return { ok: true as const }
   })

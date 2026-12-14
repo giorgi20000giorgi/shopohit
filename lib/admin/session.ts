@@ -1,4 +1,5 @@
 import { createHmac, scrypt, timingSafeEqual } from "node:crypto"
+import { readRequestAudit } from "@/lib/orders/audit"
 
 export const ADMIN_COOKIE = "shopohit_admin"
 const MAX_AGE = 60 * 60 * 24 * 14
@@ -49,6 +50,33 @@ export function safeAdminPath(value: string | undefined) {
   if (value !== "/admin" && !value.startsWith("/admin/")) return "/admin"
   if (value.includes("..") || value.includes("\\") || value.includes("?") || value.includes("#")) return "/admin"
   return value
+}
+
+const loginAttempts = new Map<string, number[]>()
+
+export async function allowAdminLoginAttempt() {
+  const { clientIp } = await readRequestAudit()
+  const key = clientIp || "unknown"
+  const now = Date.now()
+  const windowMs = 15 * 60 * 1000
+  const recent = (loginAttempts.get(key) ?? []).filter((stamp) => now - stamp < windowMs)
+  if (recent.length >= 5) {
+    loginAttempts.set(key, recent)
+    return false
+  }
+  recent.push(now)
+  loginAttempts.set(key, recent)
+  return true
+}
+
+export function adminEmailMatches(email: string) {
+  const expected = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase()
+  const given = email.trim().toLowerCase()
+  if (!expected || !given || given.length > 200) return false
+  const left = Buffer.from(given)
+  const right = Buffer.from(expected)
+  if (left.length !== right.length) return false
+  return timingSafeEqual(left, right)
 }
 
 export async function passwordMatches(password: string) {

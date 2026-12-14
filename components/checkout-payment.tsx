@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { loadStripe, type Stripe, type StripeExpressCheckoutElementClickEvent, type StripeExpressCheckoutElementConfirmEvent } from "@stripe/stripe-js"
 import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { useI18n } from "@/components/i18n-provider"
-import { beginCheckoutPayment } from "@/lib/orders/actions"
+import { beginCheckoutPayment, stageCheckoutDraft } from "@/lib/orders/actions"
 import { TERMS_VERSION } from "@/lib/orders/terms"
 
 const draftKey = "shopohit-checkout-draft"
@@ -163,6 +163,7 @@ export function CheckoutPayment({
     <Elements stripe={stripePromise(publishableKey)} options={{ clientSecret, appearance }}>
       <LivePayment
         className={className}
+        clientSecret={clientSecret}
         draft={draft}
         canPay={canPay}
         pending={pending}
@@ -175,6 +176,7 @@ export function CheckoutPayment({
 
 function LivePayment({
   className,
+  clientSecret,
   draft,
   canPay,
   pending,
@@ -182,6 +184,7 @@ function LivePayment({
   onPaid,
 }: {
   className: string
+  clientSecret: string
   draft: CheckoutDraft
   canPay: boolean
   pending: boolean
@@ -204,6 +207,36 @@ function LivePayment({
     remember(draft)
     setCardError("")
     setPaying(true)
+    const paymentIntentId = clientSecret.split("_secret_")[0] ?? ""
+    let staged: Awaited<ReturnType<typeof stageCheckoutDraft>>
+    try {
+      staged = await stageCheckoutDraft({
+        paymentIntentId,
+        firstName: draft.firstName,
+        lastName: draft.lastName,
+        email: draft.email,
+        phone: draft.phone,
+        forwarderId: draft.forwarderId,
+        roomId: draft.roomId,
+        lines: draft.lines,
+        termsAccepted: draft.termsAccepted,
+        termsAcceptedAt: draft.termsAcceptedAt,
+        termsVersion: draft.termsVersion,
+        userAgent: draft.userAgent || navigator.userAgent,
+        customerSignature: draft.customerSignature,
+      })
+    } catch {
+      setCardError(t.checkout.paymentFailed)
+      event?.paymentFailed({ reason: "fail" })
+      setPaying(false)
+      return
+    }
+    if (!staged.ok) {
+      setCardError(t.checkout.paymentFailed)
+      event?.paymentFailed({ reason: "fail" })
+      setPaying(false)
+      return
+    }
     const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
       confirmParams: {

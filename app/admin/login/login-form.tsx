@@ -14,13 +14,24 @@ export function LoginForm({ next }: { next: string }) {
     <form action={action} className="grid gap-4">
       <input type="hidden" name="next" value={next} />
       <label className="grid gap-1.5 text-sm">
+        <span className="font-medium">ელფოსტა</span>
+        <Input
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          autoFocus
+          className="h-11"
+          aria-invalid={state.error ? true : undefined}
+        />
+      </label>
+      <label className="grid gap-1.5 text-sm">
         <span className="font-medium">პაროლი</span>
         <Input
           name="password"
           type="password"
           autoComplete="current-password"
           required
-          autoFocus
           className="h-11"
           aria-invalid={state.error ? true : undefined}
         />
