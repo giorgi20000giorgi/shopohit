@@ -4,9 +4,10 @@ import { AdminBack } from "@/components/admin/admin-back"
 import { requireAdmin } from "@/lib/admin/guard"
 import { formatPostalAddress } from "@/lib/logistics/place"
 import { formatPrice } from "@/lib/catalog"
+import { shortUserAgent } from "@/lib/orders/audit"
 import { listOrders } from "@/lib/orders/store"
 import { orderProgress, orderStatusKa } from "@/lib/orders/status"
-import type { RouteStop } from "@/lib/orders/types"
+import type { Order, RouteStop } from "@/lib/orders/types"
 
 export const metadata: Metadata = {
   title: "შეკვეთები",
@@ -81,9 +82,49 @@ async function OrdersLoader() {
             <Stop title="A · Pickup" stop={order.pickup} />
             <Stop title="B · Drop-off" stop={order.dropoff} />
           </div>
+          <AuditLog order={order} />
+          <div className="mt-4 flex justify-end">
+            <a
+              href={`/admin/orders/${encodeURIComponent(order.id)}/evidence`}
+              className="inline-flex h-10 items-center rounded-xl border border-neutral-200 px-3 text-sm font-medium text-neutral-950 hover:bg-neutral-50"
+            >
+              Export Dispute Evidence (PDF)
+            </a>
+          </div>
         </li>
       ))}
     </ul>
+  )
+}
+
+function AuditLog({ order }: { order: Order }) {
+  const accepted = order.termsAcceptedAt
+    ? new Intl.DateTimeFormat("ka-GE", { dateStyle: "medium", timeStyle: "medium", timeZone: "Asia/Tbilisi" }).format(new Date(order.termsAcceptedAt))
+    : "—"
+  return (
+    <div className="mt-4 rounded-2xl bg-neutral-50 p-3">
+      <p className="text-xs font-medium text-neutral-500">დავისგან დაცვის ლოგი (Audit Log)</p>
+      <dl className="mt-2 grid gap-1.5 text-sm text-neutral-700">
+        <div className="flex justify-between gap-3">
+          <dt className="text-neutral-500">IP</dt>
+          <dd className="min-w-0 truncate text-right">{order.clientIp || "—"}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt className="text-neutral-500">თანხმობა</dt>
+          <dd className="min-w-0 text-right">{accepted}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt className="text-neutral-500">მოწყობილობა</dt>
+          <dd className="min-w-0 truncate text-right" title={order.userAgent || undefined}>
+            {shortUserAgent(order.userAgent)}
+          </dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt className="text-neutral-500">მიტანა</dt>
+          <dd className="text-right">{orderStatusKa(orderProgress(order))}</dd>
+        </div>
+      </dl>
+    </div>
   )
 }
 

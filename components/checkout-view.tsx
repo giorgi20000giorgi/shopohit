@@ -10,6 +10,7 @@ import { formatPrice } from "@/lib/catalog"
 import { useCart } from "@/lib/cart"
 import { CheckoutPayment, checkoutDraftStorageKey, clearCheckoutSession, type CheckoutDraft } from "@/components/checkout-payment"
 import { confirmCheckout, type CheckoutError } from "@/lib/orders/actions"
+import { freightTermsText, TERMS_VERSION } from "@/lib/orders/terms"
 
 type Contact = {
   firstName: string
@@ -47,6 +48,8 @@ export function CheckoutView({
   const [phone, setPhone] = useState(contact.phone)
   const [forwarderId, setForwarderId] = useState("")
   const [roomId, setRoomId] = useState("")
+  const [termsAccepted, setTermsAccepted] = useState(false)
+  const [termsAcceptedAt, setTermsAcceptedAt] = useState("")
   const [step, setStep] = useState<1 | 2>(1)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<CheckoutError | null>(null)
@@ -68,9 +71,11 @@ export function CheckoutView({
                 ? t.checkout.signIn
                 : error === "payment"
                   ? t.checkout.paymentFailed
-                  : error
-                    ? t.checkout.failed
-                    : null
+                  : error === "terms"
+                    ? t.checkout.termsRequired
+                    : error
+                      ? t.checkout.failed
+                      : null
 
   const draft: CheckoutDraft = {
     firstName,
@@ -79,6 +84,10 @@ export function CheckoutView({
     phone,
     forwarderId,
     roomId,
+    termsAccepted,
+    termsAcceptedAt,
+    termsVersion: TERMS_VERSION,
+    userAgent: typeof navigator === "undefined" ? "" : navigator.userAgent,
     lines: items.map((item) => ({
       productId: item.productSlug,
       qty: item.qty,
@@ -108,14 +117,26 @@ export function CheckoutView({
       setError("room")
       return false
     }
+    if (step === 2 && (!termsAccepted || !termsAcceptedAt)) {
+      setError("terms")
+      return false
+    }
     setError(null)
     return true
   }
 
   function continueToPay() {
     if (!validate()) return
+    setTermsAccepted(false)
+    setTermsAcceptedAt("")
     setStep(2)
     requestAnimationFrame(() => paymentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
+  }
+
+  function acceptTerms(checked: boolean) {
+    setTermsAccepted(checked)
+    setTermsAcceptedAt(checked ? new Date().toISOString() : "")
+    if (checked) setError(null)
   }
 
   useEffect(() => {
@@ -162,6 +183,10 @@ export function CheckoutView({
         roomId,
         lines: draft.lines,
         paymentIntentId,
+        termsAccepted: draft.termsAccepted,
+        termsAcceptedAt: draft.termsAcceptedAt,
+        termsVersion: draft.termsVersion,
+        userAgent: draft.userAgent || navigator.userAgent,
       })
       if (!result.ok) {
         setError(result.error)
@@ -266,15 +291,37 @@ export function CheckoutView({
                 <p className="mt-3 font-medium">{carrier?.name}</p>
                 <p className="text-neutral-500">{roomId.trim()}</p>
               </div>
-              <button type="button" onClick={() => setStep(1)} className="shrink-0 text-sm font-medium underline underline-offset-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setTermsAccepted(false)
+                  setTermsAcceptedAt("")
+                  setStep(1)
+                }}
+                className="shrink-0 text-sm font-medium underline underline-offset-4"
+              >
                 {t.checkout.change}
               </button>
             </div>
+            <label className="mt-6 flex items-start gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm leading-6 text-neutral-700">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(event) => acceptTerms(event.target.checked)}
+                className="mt-1 size-4 shrink-0 accent-neutral-950"
+              />
+              <span>
+                {freightTermsText(carrier?.name ?? "", roomId)}
+                {t.checkout.termsLocal(carrier?.name ?? "", roomId.trim()) !== freightTermsText(carrier?.name ?? "", roomId) ? (
+                  <span className="mt-2 block text-neutral-500">{t.checkout.termsLocal(carrier?.name ?? "", roomId)}</span>
+                ) : null}
+              </span>
+            </label>
             <CheckoutPayment
               className="mt-8"
               publishableKey={publishableKey}
               draft={draft}
-              canPay={carriers.length > 0}
+              canPay={carriers.length > 0 && termsAccepted}
               pending={pending}
               validate={validate}
               onPaid={async (paymentIntentId) => {

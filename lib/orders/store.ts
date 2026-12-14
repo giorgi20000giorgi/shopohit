@@ -3,7 +3,9 @@ import path from "node:path"
 import { readBranches } from "@/lib/logistics/branches"
 import { parseGeo, parsePostalAddress, type PostalAddress } from "@/lib/logistics/place"
 import { readCountries } from "@/lib/countries/store"
+import { parseClientIp, parseIsoDate, parseUserAgent } from "@/lib/orders/audit"
 import { parseStoredStatus } from "@/lib/orders/status"
+import { TERMS_VERSION } from "@/lib/orders/terms"
 import type { Order, OrderActor, OrderContact, OrderLine, RouteStop } from "@/lib/orders/types"
 
 const directory = path.join(process.cwd(), "data")
@@ -82,6 +84,10 @@ function parseOrder(value: unknown): Order | null {
   const paymentIntentId = typeof row.paymentIntentId === "string" && /^pi_[A-Za-z0-9_]+$/.test(row.paymentIntentId)
     ? row.paymentIntentId
     : undefined
+  const clientIp = parseClientIp(row.clientIp)
+  const userAgent = parseUserAgent(row.userAgent)
+  const termsAcceptedAt = parseIsoDate(row.termsAcceptedAt)
+  const termsVersion = row.termsVersion === TERMS_VERSION ? TERMS_VERSION : clip(row.termsVersion, 40)
   const status = parseStoredStatus(row.status)
   const deliveryPhoto = typeof row.deliveryPhoto === "string" && /^\/uploads\/orders\/[A-Za-z0-9_-]{4,40}\/delivery\.(jpg|png|webp)$/.test(row.deliveryPhoto)
     ? row.deliveryPhoto
@@ -98,6 +104,10 @@ function parseOrder(value: unknown): Order | null {
     lines,
     total,
     ...(paymentIntentId ? { paymentIntentId } : {}),
+    ...(clientIp ? { clientIp } : {}),
+    ...(userAgent ? { userAgent } : {}),
+    ...(termsAcceptedAt ? { termsAcceptedAt } : {}),
+    ...(termsVersion ? { termsVersion } : {}),
     ...(status ? { status } : {}),
     ...(atPackingStation ? { atPackingStation: true } : {}),
     ...(status === "delivered" && deliveryPhoto ? { deliveryPhoto } : {}),
@@ -151,10 +161,18 @@ export function placeOrder(input: {
   contact: OrderContact
   lines: OrderLine[]
   paymentIntentId?: string
+  clientIp?: string
+  userAgent?: string
+  termsAcceptedAt?: string
+  termsVersion?: string
 }) {
   const customerId = input.customerId.trim()
   const roomId = input.roomId.trim()
   const paymentIntentId = input.paymentIntentId?.trim() ?? ""
+  const clientIp = parseClientIp(input.clientIp)
+  const userAgent = parseUserAgent(input.userAgent)
+  const termsAcceptedAt = parseIsoDate(input.termsAcceptedAt)
+  const termsVersion = input.termsVersion === TERMS_VERSION ? TERMS_VERSION : ""
   const run = writeQueue.then(async () => {
     if (!customerId || customerId.length > 200) return { ok: false as const, error: "customer" as const }
     if (!roomId || roomId.length > 40) return { ok: false as const, error: "room" as const }
@@ -179,6 +197,10 @@ export function placeOrder(input: {
       lines,
       total: lines.reduce((sum, line) => sum + line.price * line.qty, 0),
       ...(paymentIntentId ? { paymentIntentId } : {}),
+      ...(clientIp ? { clientIp } : {}),
+      ...(userAgent ? { userAgent } : {}),
+      ...(termsAcceptedAt ? { termsAcceptedAt } : {}),
+      ...(termsVersion ? { termsVersion } : {}),
       pickup: stop(branch.id, branch.name, branch.address, branch.latitude, branch.longitude, branch.placeId),
       dropoff: stop(forwarder.id, forwarder.name, forwarder.address, forwarder.latitude, forwarder.longitude, forwarder.placeId),
     }

@@ -5,6 +5,7 @@ import { loadStripe, type Stripe, type StripeExpressCheckoutElementClickEvent, t
 import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { useI18n } from "@/components/i18n-provider"
 import { beginCheckoutPayment } from "@/lib/orders/actions"
+import { TERMS_VERSION } from "@/lib/orders/terms"
 
 const draftKey = "shopohit-checkout-draft"
 const attemptKey = "shopohit-checkout-attempt"
@@ -16,6 +17,10 @@ export type CheckoutDraft = {
   phone: string
   forwarderId: string
   roomId: string
+  termsAccepted: boolean
+  termsAcceptedAt: string
+  termsVersion: string
+  userAgent: string
   lines: { productId: string; qty: number; color: string; optionLabel: string }[]
 }
 
@@ -112,15 +117,32 @@ export function CheckoutPayment({
   const lineKey = draft.lines.map((line) => `${line.productId}:${line.qty}`).join(",")
   const linesRef = useRef(draft.lines)
   linesRef.current = draft.lines
+  const draftRef = useRef(draft)
+  draftRef.current = draft
   const [clientSecret, setClientSecret] = useState("")
-  const [loading, setLoading] = useState(Boolean(publishableKey))
+  const [loading, setLoading] = useState(Boolean(publishableKey && draft.termsAccepted))
+  const termsReady = draft.termsAccepted && draft.termsAcceptedAt && draft.termsVersion === TERMS_VERSION
 
   useEffect(() => {
-    if (!publishableKey) return
+    if (!publishableKey || !termsReady) {
+      setClientSecret("")
+      setLoading(false)
+      return
+    }
     let cancel = false
     setLoading(true)
     setClientSecret("")
-    void beginCheckoutPayment({ lines: linesRef.current, attempt: attemptId() }).then((result) => {
+    const current = draftRef.current
+    void beginCheckoutPayment({
+      lines: linesRef.current,
+      attempt: attemptId(),
+      forwarderId: current.forwarderId,
+      roomId: current.roomId,
+      termsAccepted: current.termsAccepted,
+      termsAcceptedAt: current.termsAcceptedAt,
+      termsVersion: current.termsVersion,
+      userAgent: current.userAgent || navigator.userAgent,
+    }).then((result) => {
       if (cancel) return
       setClientSecret(result.ok ? result.clientSecret : "")
       setLoading(false)
@@ -130,10 +152,10 @@ export function CheckoutPayment({
     return () => {
       cancel = true
     }
-  }, [publishableKey, lineKey])
+  }, [publishableKey, lineKey, termsReady, draft.forwarderId, draft.roomId, draft.termsAcceptedAt])
 
-  if (!publishableKey || !clientSecret) {
-    return <PaymentShell className={className} disabled paying={loading || pending} />
+  if (!publishableKey || !termsReady || !clientSecret) {
+    return <PaymentShell className={className} disabled={!canPay || !termsReady} paying={loading || pending} />
   }
 
   return (
@@ -253,7 +275,7 @@ function PaymentShell({ className, disabled, paying }: { className: string; disa
           <ShellField label={t.checkout.cvc} hint="CVC" />
         </div>
       </div>
-      <PayButton disabled={disabled || paying} muted={paying} label={paying ? t.checkout.paying : t.checkout.pay} />
+      <PayButton disabled={disabled || paying} muted={paying || Boolean(disabled)} label={paying ? t.checkout.paying : t.checkout.pay} />
     </div>
   )
 }

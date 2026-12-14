@@ -5,7 +5,9 @@ import { getCustomerContact, setCustomerPhone } from "@/lib/auth/customers"
 import { forwardersForCheckout } from "@/lib/countries/forwarders"
 import { getPublicContext } from "@/lib/countries/context"
 import { branchForSource, readBranches } from "@/lib/logistics/branches"
+import { readRequestAudit } from "@/lib/orders/audit"
 import { placeOrder } from "@/lib/orders/store"
+import { parseTermsAcceptance } from "@/lib/orders/terms"
 import type { OrderContact, OrderLine } from "@/lib/orders/types"
 import { customerUnitPrice } from "@/lib/products/price-adjust"
 import { activeShelf } from "@/lib/products/sale-window"
@@ -13,7 +15,14 @@ import { readPriceRules } from "@/lib/products/price-rules-store"
 import { readStoredProducts } from "@/lib/products/store"
 import { stripeServer } from "@/lib/stripe"
 
-export type CheckoutError = "auth" | "contact" | "phone" | "room" | "forwarder" | "empty" | "pickup" | "payment" | "save"
+export type CheckoutError = "auth" | "contact" | "phone" | "room" | "forwarder" | "empty" | "pickup" | "payment" | "save" | "terms"
+
+export type CheckoutTermsInput = {
+  termsAccepted?: boolean
+  termsAcceptedAt?: string
+  termsVersion?: string
+  userAgent?: string
+}
 
 export type CheckoutLineInput = {
   productId: string
@@ -40,6 +49,7 @@ type PreparedCheckout =
       ok: true
       customerId: string
       forwarderId: string
+      forwarderName: string
       roomId: string
       contact: OrderContact
       groups: Map<string, OrderLine[]>
@@ -79,8 +89,8 @@ async function prepareCheckout(input: {
     readStoredProducts(),
     readPriceRules(),
   ])
-  const allowed = new Set(forwardersForCheckout(context.countries, context.country).map((item) => item.id))
-  if (!allowed.has(input.forwarderId)) return { ok: false, error: "forwarder" }
+  const forwarder = forwardersForCheckout(context.countries, context.country).find((item) => item.id === input.forwarderId)
+  if (!forwarder) return { ok: false, error: "forwarder" }
 
   const byId = new Map(products.map((product) => [product.id, product]))
   const groups = new Map<string, OrderLine[]>()
@@ -108,6 +118,7 @@ async function prepareCheckout(input: {
     ok: true,
     customerId,
     forwarderId: input.forwarderId,
+    forwarderName: forwarder.name,
     roomId,
     contact: { firstName, lastName, email, phone },
     groups,
@@ -115,10 +126,34 @@ async function prepareCheckout(input: {
   }
 }
 
+function stripeMeta(value: string) {
+  return value.replace(/[\u0000-\u001f]/g, "").trim().slice(0, 500)
+}
+
+async function paymentMetadata(input: {
+  customerId: string
+  forwarderName: string
+  roomId: string
+  termsAcceptedAt: string
+  userAgent?: string
+}) {
+  const audit = await readRequestAudit(input.userAgent)
+  return {
+    customerId: stripeMeta(input.customerId),
+    freight_forwarder: stripeMeta(input.forwarderName),
+    room_number: stripeMeta(input.roomId),
+    terms_accepted_at: stripeMeta(input.termsAcceptedAt),
+    client_ip: stripeMeta(audit.clientIp),
+    audit,
+  }
+}
+
 export async function beginCheckoutPayment(input: {
   lines: CheckoutLineInput[]
   attempt: string
-}): Promise<{ ok: true; clientSecret: string } | { ok: false; error: CheckoutError }> {
+  forwarderId: string
+  roomId: string
+} & CheckoutTermsInput): Promise<{ ok: true; clientSecret: string } | { ok: false; error: CheckoutError }> {
   const stripe = stripeServer()
   if (!stripe) return { ok: false, error: "payment" }
   const attempt = text(input.attempt, 40)
@@ -129,6 +164,13 @@ export async function beginCheckoutPayment(input: {
   if (!Array.isArray(input.lines) || input.lines.length === 0 || input.lines.length > 30) {
     return { ok: false, error: "empty" }
   }
+  const terms = parseTermsAcceptance(input)
+  if (!terms.ok) return { ok: false, error: "terms" }
+  const roomId = text(input.roomId, 40)
+  if (!/^[A-Za-z0-9-]{2,40}$/.test(roomId)) return { ok: false, error: "room" }
+  const context = await getPublicContext()
+  const forwarder = forwardersForCheckout(context.countries, context.country).find((item) => item.id === input.forwarderId)
+  if (!forwarder) return { ok: false, error: "forwarder" }
 
   const [branches, products, rules] = await Promise.all([readBranches(), readStoredProducts(), readPriceRules()])
   const byId = new Map(products.map((product) => [product.id, product]))
@@ -149,16 +191,31 @@ export async function beginCheckoutPayment(input: {
     .map((line) => `${line.productId}:${line.qty}`)
     .sort()
     .join(",")
+  const meta = await paymentMetadata({
+    customerId,
+    forwarderName: forwarder.name,
+    roomId,
+    termsAcceptedAt: terms.termsAcceptedAt,
+    userAgent: input.userAgent,
+  })
+  const metadata = {
+    customerId: meta.customerId,
+    freight_forwarder: meta.freight_forwarder,
+    room_number: meta.room_number,
+    terms_accepted_at: meta.terms_accepted_at,
+    client_ip: meta.client_ip,
+  }
   const intent = await stripe.paymentIntents.create(
     {
       amount,
       currency: "usd",
       allowed_payment_method_types: ["card"],
-      metadata: { customerId },
+      metadata,
     },
     { idempotencyKey: `checkout_${customerId}_${attempt}_${amount}_${fingerprint}`.slice(0, 255) },
   )
   if (!intent.client_secret) return { ok: false, error: "payment" }
+  await stripe.paymentIntents.update(intent.id, { metadata })
   return { ok: true, clientSecret: intent.client_secret }
 }
 
@@ -171,9 +228,18 @@ export async function confirmCheckout(input: {
   roomId: string
   lines: CheckoutLineInput[]
   paymentIntentId?: string
-}): Promise<{ ok: true; orderIds: string[] } | { ok: false; error: CheckoutError }> {
+} & CheckoutTermsInput): Promise<{ ok: true; orderIds: string[] } | { ok: false; error: CheckoutError }> {
+  const terms = parseTermsAcceptance(input)
+  if (!terms.ok) return { ok: false, error: "terms" }
   const prepared = await prepareCheckout(input)
   if (!prepared.ok) return prepared
+  const meta = await paymentMetadata({
+    customerId: prepared.customerId,
+    forwarderName: prepared.forwarderName,
+    roomId: prepared.roomId,
+    termsAcceptedAt: terms.termsAcceptedAt,
+    userAgent: input.userAgent,
+  })
 
   const stripe = stripeServer()
   let paymentIntentId = ""
@@ -185,6 +251,15 @@ export async function confirmCheckout(input: {
       return { ok: false, error: "payment" }
     }
     if (intent.metadata.customerId !== prepared.customerId) return { ok: false, error: "payment" }
+    await stripe.paymentIntents.update(paymentIntentId, {
+      metadata: {
+        customerId: meta.customerId,
+        freight_forwarder: meta.freight_forwarder,
+        room_number: meta.room_number,
+        terms_accepted_at: meta.terms_accepted_at,
+        client_ip: meta.client_ip,
+      },
+    })
   }
 
   const orderIds: string[] = []
@@ -197,6 +272,10 @@ export async function confirmCheckout(input: {
       contact: prepared.contact,
       lines,
       paymentIntentId,
+      clientIp: meta.audit.clientIp,
+      userAgent: meta.audit.userAgent,
+      termsAcceptedAt: terms.termsAcceptedAt,
+      termsVersion: terms.termsVersion,
     })
     if (!placed.ok) return { ok: false, error: "save" }
     orderIds.push(placed.order.id)

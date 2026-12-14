@@ -141,6 +141,9 @@ const ka = {
     change: "შეცვლა",
     carrierInfo: "დამატებითი ინფორმაცია",
     register: "არ გაქვს ოთახის ნომერი? დარეგისტრირდი აქ",
+    termsRequired: "გადახდამდე დაადასტურე, რომ შეკვეთა არჩეულ გადამზიდთან მივა.",
+    termsLocal: (carrier: string, room: string) =>
+      `ვადასტურებ, რომ შეკვეთა მივა არჩეულ გადამზიდთან (${carrier}, ოთახი #${room}). ვაღიარებ, რომ გამყიდველის პასუხისმგებლობა სრულდება ამ აშშ საწყობის მისამართზე დადასტურებული ჩაბარების შემდეგ.`,
   },
   catalog: {
     title: "კატალოგი",
@@ -347,6 +350,9 @@ const en: Messages = {
     change: "Change",
     carrierInfo: "More about this forwarder",
     register: "No room number yet? Register here",
+    termsRequired: "Confirm the freight-forwarder delivery terms before paying.",
+    termsLocal: (carrier: string, room: string) =>
+      `I confirm that my order will be delivered to my selected freight forwarder (${carrier}, Room #${room}). I acknowledge that the seller's responsibility ends upon confirmed delivery to this US warehouse address.`,
   },
   catalog: {
     title: "Catalog",
@@ -553,6 +559,9 @@ const uk: Messages = {
     change: "Змінити",
     carrierInfo: "Докладніше про перевізника",
     register: "Немає номера кімнати? Зареєструйтесь тут",
+    termsRequired: "Перед оплатою підтвердіть доставку до обраного перевізника.",
+    termsLocal: (carrier: string, room: string) =>
+      `Підтверджую, що замовлення буде доставлено обраному перевізнику (${carrier}, кімната #${room}). Визнаю, що відповідальність продавця закінчується після підтвердженої доставки на цю адресу складу в США.`,
   },
   catalog: {
     title: "Каталог",
@@ -761,6 +770,9 @@ const uz: Messages = {
     change: "O‘zgartirish",
     carrierInfo: "Tashuvchi haqida",
     register: "Xona raqamingiz yo‘qmi? Bu yerda ro‘yxatdan o‘ting",
+    termsRequired: "To‘lovdan oldin tanlangan tashuvchiga yetkazishni tasdiqlang.",
+    termsLocal: (carrier: string, room: string) =>
+      `Buyurtmam tanlangan tashuvchiga (${carrier}, xona #${room}) yetkazilishini tasdiqlayman. Sotuvchining javobgarligi ushbu AQSH ombor manziliga tasdiqlangan yetkazib berishdan keyin tugashini tan olaman.`,
   },
   catalog: {
     title: "Katalog",
@@ -966,6 +978,9 @@ const hy: Messages = {
     change: "Փոխել",
     carrierInfo: "Ավելին փոխադրողի մասին",
     register: "Սենյակի համար չունե՞ք։ Գրանցվեք այստեղ",
+    termsRequired: "Վճարելուց առաջ հաստատեք առաքումը ընտրված փոխադրողին։",
+    termsLocal: (carrier: string, room: string) =>
+      `Հաստատում եմ, որ պատվերը կառաքվի ընտրված փոխադրողին (${carrier}, սենյակ #${room}): Ընդունում եմ, որ վաճառողի պատասխանատվությունն ավարտվում է ԱՄՆ այս պահեստի հասցեին հաստատված առաքումից հետո:`,
   },
   catalog: {
     title: "Կատալոգ",
@@ -1171,6 +1186,9 @@ const az: Messages = {
     change: "Dəyiş",
     carrierInfo: "Daşıyıcı haqqında",
     register: "Otaq nömrəniz yoxdur? Burada qeydiyyatdan keçin",
+    termsRequired: "Ödənişdən əvvəl seçilmiş daşıyıcıya çatdırılmanı təsdiqləyin.",
+    termsLocal: (carrier: string, room: string) =>
+      `Sifarişimin seçilmiş daşıyıcıya (${carrier}, otaq #${room}) çatdırılacağını təsdiqləyirəm. Satıcının məsuliyyətinin bu ABŞ anbar ünvanına təsdiqlənmiş çatdırılmadan sonra bitdiyini qəbul edirəm.`,
   },
   catalog: {
     title: "Kataloq",
