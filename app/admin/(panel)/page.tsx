@@ -1,11 +1,10 @@
 import Link from "next/link"
-import { DollarSign, Flame, Globe, Map, MapPin, Package, Plus, Receipt, Route, ScanLine, Users } from "lucide-react"
+import { DollarSign, Flame, Globe, Map, MapPin, Package, Receipt, Route, ScanLine, Users } from "lucide-react"
 import { adminCards, type AdminCardId } from "@/lib/admin/cards"
 import { hasAdminCard, requireAdmin } from "@/lib/admin/guard"
 
-const icons: Record<AdminCardId, typeof Package> = {
+const icons: Record<Exclude<AdminCardId, "product-new">, typeof Package> = {
   products: Package,
-  "product-new": Plus,
   countries: Globe,
   branches: MapPin,
   orders: Route,
@@ -19,13 +18,13 @@ const icons: Record<AdminCardId, typeof Package> = {
 
 export default async function AdminPage() {
   const actor = await requireAdmin()
-  const visible = adminCards.filter((card) => hasAdminCard(actor, card.id))
+  const visible = adminCards.filter((card) => card.id !== "product-new" && hasAdminCard(actor, card.id))
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12">
       <h1 className="sr-only">ადმინი</h1>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
         {visible.map((card) => {
-          const Icon = icons[card.id]
+          const Icon = icons[card.id as Exclude<AdminCardId, "product-new">]
           return (
             <Link
               key={card.href}
