@@ -3,6 +3,7 @@ import { access, mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { revalidatePath } from "next/cache"
 import { readStoredProducts, replaceProduct, upsertProduct } from "@/lib/products/store"
+import { keepListedPrice, markMissingStock, openIfStocked, readScanComplete } from "@/lib/scanners/guards"
 import { listedPrices } from "@/lib/products/markup"
 import { readSaleEndsAt } from "@/lib/products/sale-window"
 import { internalStoreName } from "@/lib/products/stores"
@@ -219,6 +220,14 @@ export function parseProductUpload(value: unknown) {
   return readUploadedProduct(value.product)
 }
 
+export function parseScanComplete(value: unknown) {
+  return readScanComplete(value, SOURCE_PREFIX)
+}
+
+export async function applyScanComplete(scan: { checked: string[]; stocked: string[] }) {
+  return markMissingStock(SOURCE_PREFIX, scan.checked, scan.stocked)
+}
+
 export async function saveUploadedProduct(product: StoredProduct) {
   for (const color of product.colors) {
     for (const image of color.images) {
@@ -226,7 +235,8 @@ export async function saveUploadedProduct(product: StoredProduct) {
       await access(path.join(process.cwd(), "public", image.replace(/^\//, "")))
     }
   }
-  await upsertProduct(product)
+  const existing = (await readStoredProducts()).find((item) => item.id === product.id)
+  await upsertProduct(openIfStocked(keepListedPrice(product, existing)))
   revalidatePath("/", "layout")
   revalidatePath("/admin", "layout")
 }

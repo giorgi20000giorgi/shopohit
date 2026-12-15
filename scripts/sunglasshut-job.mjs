@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
-import { BaseScannerEngine, priceOf as markedPrice, withRetry } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, priceOf as markedPrice, withRetry } from "./scanners/engine.mjs"
 import { pricedSale } from "./scanners/sale-end.mjs"
 
 const engine = new BaseScannerEngine({
@@ -68,6 +68,7 @@ async function algolia(app, key, index, body) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(30_000),
     })
+    await engine.noteAccess(response.status)
     if (!response.ok) throw new Error("catalog")
     return response.json()
   })
@@ -93,6 +94,7 @@ async function storeQty(upc) {
     "https://www.sunglasshut.com/webapp/wcs/stores/servlet/AjaxSGHFindPhysicalStoresWithInventoryForProduct",
     { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, signal: AbortSignal.timeout(30_000) },
   )
+  await engine.noteAccess(response.status)
   if (!response.ok) return 0
   let json
   try {
@@ -296,6 +298,8 @@ async function updateExisting(app, key) {
   const products = await readProducts()
   const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
   await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length || 0}`, result: null, error: null })
+  const checked = []
+  const stocked = []
   let done = 0
   for (const product of targets) {
     done += 1
@@ -307,7 +311,16 @@ async function updateExisting(app, key) {
         size.qty = await storeQty(String(size.sku))
       }
     }
+    const source = String(product.source || "")
+    checked.push(source)
+    const available = product.colors.some((color) => color.sizes.some((size) => size.qty > 0))
+    product.inStock = available
+    if (available) stocked.push(source)
     await writeProducts(products)
+  }
+  if (!engine.halted) {
+    const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
+    await upload(site, readEnv("SCANNER_UPLOAD_TOKEN"), { kind: "scan-complete", checked, stocked })
   }
   await writeProgress({ running: false, message: null, result: `განახლდა ${targets.length} მოდელი.`, error: null })
 }
@@ -346,7 +359,8 @@ async function addNew(app, key, limit) {
       let product = null
       try {
         product = await buildProduct(app, key, group)
-      } catch {
+      } catch (error) {
+        if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
         product = null
       }
       if (!product) continue
@@ -487,12 +501,17 @@ try {
   else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"), process.argv[3] === "fresh")
   else throw new Error("mode")
 } catch (error) {
-  const missing = error instanceof Error && error.message === "missing"
+  const message = error instanceof Error ? error.message : ""
   await writeProgress({
     running: false,
     message: null,
     result: null,
-    error: missing ? "სერვერზე ეს სკანერი ჯერ არ დგას." : "სკანერი ვერ გაეშვა. თავიდან სცადე.",
+    error:
+      message === BLOCK_MESSAGE
+        ? message
+        : message === "missing"
+          ? "სერვერზე ეს სკანერი ჯერ არ დგას."
+          : "სკანერი ვერ გაეშვა. თავიდან სცადე.",
   })
   process.exitCode = 1
 } finally {

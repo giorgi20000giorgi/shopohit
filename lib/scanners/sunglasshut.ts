@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache"
 import { authorizeUpload } from "@/lib/scanners/famousfootwear"
 import { listedPrices } from "@/lib/products/markup"
 import { readSaleEndsAt } from "@/lib/products/sale-window"
-import { upsertProduct } from "@/lib/products/store"
+import { readStoredProducts, upsertProduct } from "@/lib/products/store"
+import { keepListedPrice, markMissingStock, openIfStocked, readScanComplete } from "@/lib/scanners/guards"
 import { internalStoreName } from "@/lib/products/stores"
 import type { StoredProduct } from "@/lib/products/types"
 
@@ -129,13 +130,22 @@ export function parseProductUpload(value: unknown) {
   return readUploadedProduct(value.product)
 }
 
+export function parseScanComplete(value: unknown) {
+  return readScanComplete(value, SOURCE_PREFIX)
+}
+
+export async function applyScanComplete(scan: { checked: string[]; stocked: string[] }) {
+  return markMissingStock(SOURCE_PREFIX, scan.checked, scan.stocked)
+}
+
 export async function saveUploadedProduct(product: StoredProduct) {
   for (const color of product.colors) {
     for (const image of color.images) {
       await access(path.join(process.cwd(), "public", image.replace(/^\//, "")))
     }
   }
-  await upsertProduct(product)
+  const existing = (await readStoredProducts()).find((item) => item.id === product.id)
+  await upsertProduct(openIfStocked(keepListedPrice(product, existing)))
   revalidatePath("/", "layout")
   revalidatePath("/admin", "layout")
 }

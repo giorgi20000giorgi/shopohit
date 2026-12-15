@@ -1,7 +1,9 @@
 import {
+  applyScanComplete,
   authorizeUpload,
   parseImageUpload,
   parseProductUpload,
+  parseScanComplete,
   saveUploadedImage,
   saveUploadedProduct,
 } from "@/lib/scanners/uniqlo"
@@ -21,6 +23,12 @@ export async function POST(request: Request) {
   const image = parseImageUpload(body)
   if (image) {
     await saveUploadedImage(image.id, image.name, image.bytes)
+    return Response.json({ ok: true })
+  }
+
+  const scan = parseScanComplete(body)
+  if (scan) {
+    await applyScanComplete(scan)
     return Response.json({ ok: true })
   }
 

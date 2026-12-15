@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import jpeg from "jpeg-js"
-import { BaseScannerEngine, priceOf, withRetry } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, priceOf, withRetry } from "./scanners/engine.mjs"
 import { earliestSaleEnd, pricedSale } from "./scanners/sale-end.mjs"
 
 const engine = new BaseScannerEngine({
@@ -118,6 +118,7 @@ async function getJson(url) {
   return withRetry(async () => {
     const response = await fetch(url, { headers: requestHeaders(), signal: AbortSignal.timeout(30_000) })
     applyCookies(response)
+    await engine.noteAccess(response.status)
     if (!response.ok) throw new Error("http")
     const body = await response.json()
     if (body?.status !== "ok") throw new Error("status")
@@ -515,6 +516,8 @@ async function updateExisting() {
   const products = await readProducts()
   const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
   await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length || 0}`, result: null, error: null })
+  const checked = []
+  const stocked = []
   let done = 0
   for (const product of targets) {
     done += 1
@@ -524,7 +527,8 @@ async function updateExisting() {
     let stock
     try {
       stock = await storeStock(code)
-    } catch {
+    } catch (error) {
+      if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
       stock = null
     }
     if (!stock) continue
@@ -534,7 +538,16 @@ async function updateExisting() {
         size.qty = stock.get(String(size.sku)) === 1 ? 1 : 0
       }
     }
+    const source = String(product.source || "")
+    checked.push(source)
+    const available = product.colors.some((color) => color.sizes.some((size) => size.qty > 0))
+    product.inStock = available
+    if (available) stocked.push(source)
     await writeProducts(products)
+  }
+  if (!engine.halted) {
+    const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
+    await upload(site, readEnv("SCANNER_UPLOAD_TOKEN"), { kind: "scan-complete", checked, stocked })
   }
   await writeProgress({ running: false, message: null, result: `განახლდა ${targets.length} მოდელი.`, error: null })
 }
@@ -576,7 +589,8 @@ async function addNew(limit) {
         let product = null
         try {
           product = await buildProduct(item, bucket)
-        } catch {
+        } catch (error) {
+          if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
           product = null
         }
         if (!product) continue
@@ -658,17 +672,20 @@ try {
   else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"), process.argv[3] === "fresh")
   else throw new Error("mode")
 } catch (error) {
-  const missing = error instanceof Error && error.message === "missing"
-  const store = error instanceof Error && error.message === "store"
+  const message = error instanceof Error ? error.message : ""
+  const store = message === "store"
   await writeProgress({
     running: false,
     message: null,
     result: null,
-    error: store
-      ? "Christiana Mall ვერ დადასტურდა."
-      : missing
-        ? "სერვერზე ეს სკანერი ჯერ არ დგას."
-        : "სკანერი ვერ გაეშვა. თავიდან სცადე.",
+    error:
+      message === BLOCK_MESSAGE
+        ? message
+        : store
+          ? "Christiana Mall ვერ დადასტურდა."
+          : message === "missing"
+            ? "სერვერზე ეს სკანერი ჯერ არ დგას."
+            : "სკანერი ვერ გაეშვა. თავიდან სცადე.",
   })
   process.exitCode = 1
 } finally {

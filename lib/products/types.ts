@@ -102,6 +102,8 @@ export type StoredProduct = {
   brand: string
   source: string
   store?: string
+  /** False after a finished store scan found no branch stock. Absent means the last scan did not mark it. */
+  inStock?: boolean
   /** Admin-only link to the original product page. Never sent to the storefront. */
   sourceUrl?: string
   costUsd?: number

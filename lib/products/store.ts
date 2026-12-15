@@ -37,6 +37,7 @@ function parseStored(value: unknown): StoredProduct | null {
     brand: value.brand,
     source: typeof value.source === "string" ? value.source : "",
     sourceUrl: readSourceUrl(value.sourceUrl),
+    inStock: value.inStock === true ? true : value.inStock === false ? false : undefined,
     store:
       internalStoreName(typeof value.source === "string" ? value.source : "") ||
       (typeof value.store === "string" ? value.store : ""),
@@ -114,6 +115,7 @@ export function upsertProduct(product: StoredProduct) {
         storePrice: product.storePrice ?? current[index].storePrice,
         sellingPrice: product.sellingPrice ?? current[index].sellingPrice,
         saleEndsAt: product.saleEndsAt ?? current[index].saleEndsAt,
+        inStock: product.inStock !== undefined ? product.inStock : current[index].inStock,
       }
     }
     await writeProducts(next)
@@ -140,6 +142,7 @@ export function replaceProduct(product: StoredProduct) {
       storePrice: product.storePrice ?? current[index].storePrice,
       sellingPrice: product.sellingPrice ?? current[index].sellingPrice,
       saleEndsAt: product.saleEndsAt ?? current[index].saleEndsAt,
+      inStock: product.inStock !== undefined ? product.inStock : current[index].inStock,
     }
     await writeProducts(next)
   })

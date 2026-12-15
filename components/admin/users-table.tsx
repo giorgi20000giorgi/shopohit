@@ -46,15 +46,15 @@ export function UsersTable({
 
   return (
     <div className="mt-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3">
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="ძებნა სახელით ან ელფოსტით"
           aria-label="მომხმარებლის ძებნა"
-          className="h-11 sm:max-w-sm"
+          className="h-11 w-full sm:max-w-sm"
         />
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-neutral-500">
             {customers.length} მომხმარებელი
             {needle ? ` · ნაჩვენებია ${visible.length}` : ""}
@@ -63,7 +63,7 @@ export function UsersTable({
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="h-11 rounded-xl bg-neutral-950 px-4 text-sm font-medium text-white"
+              className="h-auto min-h-11 shrink-0 rounded-xl bg-neutral-950 px-4 py-2 text-sm font-medium whitespace-nowrap text-white"
             >
               + თანამშრომლის (ადმინის) დამატება
             </button>
@@ -77,7 +77,7 @@ export function UsersTable({
         <p className="mt-8 text-sm text-neutral-500">ასეთი მომხმარებელი ვერ მოიძებნა.</p>
       ) : (
         <div className="mt-4 overflow-x-auto rounded-3xl border border-neutral-200 bg-white">
-          <table className="w-full min-w-[880px] border-collapse text-left text-sm">
+          <table className="w-full border-collapse text-left text-sm">
             <thead className="border-b border-neutral-200 text-xs text-neutral-500">
               <tr>
                 <th className="px-4 py-3 font-medium">ფოტო</th>
@@ -87,7 +87,7 @@ export function UsersTable({
                 <th className="px-4 py-3 font-medium">რეგისტრაცია</th>
                 <th className="px-4 py-3 font-medium">ბოლო შესვლა</th>
                 <th className="px-4 py-3 font-medium">სტატუსი</th>
-                <th className="px-4 py-3 font-medium">მოქმედება</th>
+                <th className="px-4 py-3 font-medium whitespace-nowrap">მოქმედება</th>
               </tr>
             </thead>
             <tbody>
@@ -148,9 +148,9 @@ function UserRow({ customer, cards, canManage }: { customer: CustomerRecord; car
           {customer.blocked ? "დაბლოკილი" : "აქტიური"}
         </span>
       </td>
-      <td className="px-4 py-3">
+      <td className="w-44 px-4 py-3 align-top">
         {confirming ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col items-stretch gap-2">
             <span className="text-xs text-neutral-500">წაიშალოს?</span>
             <button
               type="button"
@@ -170,13 +170,13 @@ function UserRow({ customer, cards, canManage }: { customer: CustomerRecord; car
             </button>
           </div>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col items-stretch gap-2">
             {canManage ? (
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => setAccessOpen(true)}
-                className="h-8 rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-950 hover:border-neutral-950 disabled:opacity-60"
+                className="h-auto min-h-8 w-full rounded-lg border border-neutral-200 px-2.5 py-1.5 text-left text-xs leading-4 font-medium text-neutral-950 hover:border-neutral-950 disabled:opacity-60"
               >
                 ადმინ წვდომა / უფლებები
               </button>
@@ -193,7 +193,7 @@ function UserRow({ customer, cards, canManage }: { customer: CustomerRecord; car
                     router.refresh()
                   })
                 }}
-                className="h-8 rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-950 hover:border-neutral-950 disabled:opacity-60"
+                className="h-auto min-h-8 w-full rounded-lg border border-neutral-200 px-2.5 py-1.5 text-left text-xs leading-4 font-medium text-neutral-950 hover:border-neutral-950 disabled:opacity-60"
               >
                 წვდომის გაუქმება
               </button>
@@ -202,7 +202,7 @@ function UserRow({ customer, cards, canManage }: { customer: CustomerRecord; car
               type="button"
               disabled={pending}
               onClick={() => run(() => blockCustomer(customer.id, !customer.blocked))}
-              className="h-8 rounded-lg border border-neutral-200 px-2.5 text-xs font-medium text-neutral-950 hover:border-neutral-950 disabled:opacity-60"
+              className="h-auto min-h-8 w-full rounded-lg border border-neutral-200 px-2.5 py-1.5 text-left text-xs leading-4 font-medium text-neutral-950 hover:border-neutral-950 disabled:opacity-60"
             >
               {customer.blocked ? "განბლოკვა" : "დაბლოკვა"}
             </button>
@@ -213,7 +213,7 @@ function UserRow({ customer, cards, canManage }: { customer: CustomerRecord; car
                 setError("")
                 setConfirming(true)
               }}
-              className="h-8 rounded-lg border border-red-200 px-2.5 text-xs font-medium text-red-700 hover:border-red-600 disabled:opacity-60"
+              className="h-auto min-h-8 w-full rounded-lg border border-red-200 px-2.5 py-1.5 text-left text-xs leading-4 font-medium text-red-700 hover:border-red-600 disabled:opacity-60"
             >
               წაშლა
             </button>

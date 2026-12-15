@@ -35,12 +35,12 @@ function orderedImages(images: string[], mainImage: number) {
   return [main, ...files.filter((src) => src !== main)]
 }
 
-function sizeOptions(sizes: { label: string; qty: number }[]): ProductOption[] {
+function sizeOptions(sizes: { label: string; qty: number }[], unavailable = false): ProductOption[] {
   if (sizes.length === 0) return [{ id: "one", label: "1", available: false }]
   return sizes.map((size, index) => ({
     id: optionId(size.label, index),
     label: size.label,
-    available: size.qty > 0,
+    available: !unavailable && size.qty > 0,
   }))
 }
 
@@ -88,16 +88,24 @@ export function toPublicProduct(product: StoredProduct): Product | null {
 }
 
 function variantsOf(product: StoredProduct): Array<ProductVariant | null> {
+  const unavailable = product.inStock === false
   if (product.colors.length > 0) {
     return product.colors.map((color, index) =>
-      variant(`${product.id}-c${index}`, color.name, color.hex, color.images, color.mainImage, sizeOptions(color.sizes)),
+      variant(
+        `${product.id}-c${index}`,
+        color.name,
+        color.hex,
+        color.images,
+        color.mainImage,
+        sizeOptions(color.sizes, unavailable),
+      ),
     )
   }
   if (product.tech) {
     const tech = product.tech
     return [
       variant(`${product.id}-tech`, tech.colorName, tech.colorHex, tech.images, tech.mainImage, [
-        { id: "one", label: "1", available: tech.qty > 0 },
+        { id: "one", label: "1", available: !unavailable && tech.qty > 0 },
       ]),
     ]
   }
@@ -109,8 +117,8 @@ function variantsOf(product: StoredProduct): Array<ProductVariant | null> {
       item.images,
       item.mainImage,
       item.volume.trim()
-        ? [{ id: "volume", label: item.volume.trim(), available: item.qty > 0 }]
-        : [{ id: "one", label: "1", available: item.qty > 0 }],
+        ? [{ id: "volume", label: item.volume.trim(), available: !unavailable && item.qty > 0 }]
+        : [{ id: "one", label: "1", available: !unavailable && item.qty > 0 }],
     ),
   )
 }

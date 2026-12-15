@@ -1,8 +1,10 @@
 import {
+  applyScanComplete,
   applyUploadedStock,
   authorizeUpload,
   parseImageUpload,
   parseProductUpload,
+  parseScanComplete,
   parseStockUpload,
   saveUploadedImage,
   saveUploadedProduct,
@@ -33,6 +35,12 @@ export async function POST(request: Request) {
     } catch {
       return Response.json({ ok: false }, { status: 400 })
     }
+    return Response.json({ ok: true })
+  }
+
+  const scan = parseScanComplete(body)
+  if (scan) {
+    await applyScanComplete(scan)
     return Response.json({ ok: true })
   }
 

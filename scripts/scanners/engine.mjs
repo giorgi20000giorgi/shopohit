@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto"
-import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
 const dataDirectory = fileURLToPath(new URL("../../data/", import.meta.url))
 const profileDirectory = fileURLToPath(new URL("../../data/scanner-chrome/", import.meta.url))
 const cacheDirectory = fileURLToPath(new URL("../../data/scanner-cache/", import.meta.url))
+const BLOCK_RE = /blocked|just a moment|attention required|captcha|access denied|verify you are human/i
+export const BLOCK_MESSAGE = "მაღაზიამ დროებით დაბლოკა წვდომა (Captcha). შეამოწმე Chrome ფანჯარა."
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -46,6 +48,7 @@ export async function withRetry(work, attempts = 4) {
         work().then(resolve, reject)
       })
     } catch (error) {
+      if (error instanceof Error && error.message === BLOCK_MESSAGE) throw error
       last = error
       if (attempt === attempts - 1) break
       await wait(1500 + Math.floor(Math.random() * 1500))
@@ -95,10 +98,58 @@ export class BaseScannerEngine {
     this.context = null
     this.page = null
     this.products = 0
+    this.blockStreak = 0
+    this.halted = false
     this.checkpointPath = path.join(dataDirectory, "scanner-checkpoints", `${store}.json`)
   }
 
+  ensureRunning() {
+    if (this.halted) throw new Error(BLOCK_MESSAGE)
+  }
+
+  clearBlock() {
+    this.blockStreak = 0
+  }
+
+  async pageBlocked() {
+    if (!this.page) return false
+    const title = await this.page.title().catch(() => "")
+    const text = await this.page.evaluate(() => (document.body?.innerText || "").slice(0, 5000)).catch(() => "")
+    return BLOCK_RE.test(`${title}\n${text}`)
+  }
+
+  async registerBlock() {
+    this.blockStreak += 1
+    if (this.blockStreak < 3) return
+    this.halted = true
+    console.error(BLOCK_MESSAGE)
+    await mkdir(dataDirectory, { recursive: true }).catch(() => {})
+    await appendFile(
+      path.join(dataDirectory, "scanner-block.log"),
+      `${new Date().toISOString()} ${this.store} ${BLOCK_MESSAGE}\n`,
+    ).catch(() => {})
+    throw new Error(BLOCK_MESSAGE)
+  }
+
+  async noteAccess(status) {
+    this.ensureRunning()
+    if (status === 403 || status === 429) await this.registerBlock()
+    else if (status >= 200 && status < 300) this.clearBlock()
+  }
+
+  async readNavigation(response) {
+    await this.humanize()
+    const status = typeof response?.status === "function" ? response.status() : 0
+    if (status === 403 || status === 429 || (await this.pageBlocked())) {
+      await this.registerBlock()
+      await this.cooldown()
+      return
+    }
+    this.clearBlock()
+  }
+
   async open() {
+    this.ensureRunning()
     if (this.page) return this.page
     const { chromium } = await import("playwright")
     await mkdir(profileDirectory, { recursive: true })
@@ -113,10 +164,8 @@ export class BaseScannerEngine {
     this.page = this.context.pages()[0] || (await this.context.newPage())
     this.page.setDefaultTimeout(30_000)
     this.page.setDefaultNavigationTimeout(30_000)
-    await this.page.goto(this.homeUrl, { waitUntil: "domcontentloaded", timeout: 30_000 })
-    await this.humanize()
-    const title = await this.page.title()
-    if (/blocked|just a moment|attention required/i.test(title)) await this.cooldown()
+    const response = await this.page.goto(this.homeUrl, { waitUntil: "domcontentloaded", timeout: 30_000 })
+    await this.readNavigation(response)
     return this.page
   }
 
@@ -151,15 +200,25 @@ export class BaseScannerEngine {
   }
 
   async reload() {
+    this.ensureRunning()
     if (!this.page) return
-    await this.page.goto(this.homeUrl, { waitUntil: "domcontentloaded", timeout: 30_000 })
-    await this.humanize()
+    const response = await this.page.goto(this.homeUrl, { waitUntil: "domcontentloaded", timeout: 30_000 })
+    await this.readNavigation(response)
   }
 
   async noteProduct() {
+    this.ensureRunning()
     this.products += 1
     await this.humanPause()
     await this.humanize()
+    if (this.page) {
+      if (await this.pageBlocked()) {
+        await this.registerBlock()
+        await this.cooldown()
+        return
+      }
+      this.clearBlock()
+    }
     if (this.products % 20 === 0) await this.reload()
   }
 
@@ -177,16 +236,25 @@ export class BaseScannerEngine {
   }
 
   async pull(url, encode) {
+    this.ensureRunning()
     await this.open()
     let blocked = false
     for (let attempt = 0; attempt < 4; attempt += 1) {
+      this.ensureRunning()
+      let httpBlock = false
       try {
         const payload = await withRetry(() => readPageBytes(this.page, url, encode), 1)
-        if (payload?.b64) return Buffer.from(payload.b64, "base64")
-        blocked = payload?.status === 403 || payload?.status === 429
+        if (payload?.b64) {
+          this.clearBlock()
+          return Buffer.from(payload.b64, "base64")
+        }
+        httpBlock = payload?.status === 403 || payload?.status === 429
+        blocked = httpBlock
       } catch (error) {
+        if (error instanceof Error && (this.halted || error.message === BLOCK_MESSAGE)) throw error
         blocked = error instanceof Error && error.message === "timeout"
       }
+      if (httpBlock) await this.registerBlock()
       if (!blocked || attempt === 3) break
       await this.cooldown()
     }
@@ -194,6 +262,7 @@ export class BaseScannerEngine {
   }
 
   async downloadPhoto(url, { fresh = false } = {}) {
+    this.ensureRunning()
     if (!fresh) {
       try {
         const cached = await readFile(cachePath(url))
@@ -211,6 +280,7 @@ export class BaseScannerEngine {
   }
 
   async fetchBytes(url, maxBytes = 1_500_000) {
+    this.ensureRunning()
     await this.humanPause()
     const bytes = await this.pull(url, false)
     if (!bytes || bytes.length < 1000 || bytes.length > maxBytes) return null
@@ -219,6 +289,7 @@ export class BaseScannerEngine {
 
   async encodeWebp(bytes) {
     if (isWebp(bytes)) return bytes
+    this.ensureRunning()
     await this.open()
     const payload = await this.page.evaluate(async (b64) => {
       const binary = atob(b64)

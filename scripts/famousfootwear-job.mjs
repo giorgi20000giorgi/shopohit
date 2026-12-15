@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
-import { BaseScannerEngine, priceOf, withRetry } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, priceOf, withRetry } from "./scanners/engine.mjs"
 import { pricedSale } from "./scanners/sale-end.mjs"
 
 const engine = new BaseScannerEngine({
@@ -40,6 +40,7 @@ async function search(token, body) {
       body: JSON.stringify({ organizationId: "caleresproduction4uzryqju", searchHub: "FamousFootwear", ...body }),
       signal: AbortSignal.timeout(30_000),
     })
+    await engine.noteAccess(response.status)
     if (!response.ok) throw new Error("catalog")
     return response.json()
   })
@@ -205,6 +206,18 @@ async function updateExisting(token, uploadToken, site) {
     await writeProducts(products)
     await upload(site, uploadToken, { products: [{ source: product.source, sizes }] })
   }
+  const checked = []
+  const stocked = []
+  for (const product of targets) {
+    const source = String(product.source || "")
+    if (!source.startsWith(SOURCE_PREFIX)) continue
+    checked.push(source)
+    const available = (product.colors || []).some((color) => (color.sizes || []).some((size) => size.qty > 0))
+    product.inStock = available
+    if (available) stocked.push(source)
+  }
+  await writeProducts(products)
+  if (!engine.halted) await upload(site, uploadToken, { kind: "scan-complete", checked, stocked })
   await writeProgress({ running: false, message: null, result: `განახლდა ${targets.length} მოდელი.`, error: null })
 }
 
@@ -594,7 +607,9 @@ try {
   await engine.close()
   const message = error instanceof Error ? error.message : ""
   const text =
-    message === "missing"
+    message === BLOCK_MESSAGE
+      ? message
+      : message === "missing"
       ? "სერვერზე ეს სკანერი ჯერ არ დგას."
       : message === "upload"
         ? "სერვერზე ვერ გადავიდა. თავიდან სცადე."
