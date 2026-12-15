@@ -5,6 +5,8 @@ import { BaseScannerEngine, BLOCK_MESSAGE, photoTextBlocked, priceOf } from "./s
 const engine = new BaseScannerEngine({
   store: "sephora",
   homeUrl: "https://www.sephora.com/",
+  geolocation: { latitude: 39.67951, longitude: -75.65265 },
+  permissions: ["geolocation", "notifications", "accelerometer", "gyroscope", "magnetometer"],
 })
 
 const SOURCE_PREFIX = "sephora:0644:"
@@ -99,9 +101,38 @@ function canonical(targetUrl, skuId) {
   }
 }
 
+function watchPage(page) {
+  page.on("dialog", (dialog) => {
+    dialog.accept().catch(() => {})
+  })
+}
+
+async function acceptSitePrompts(page) {
+  await page.evaluate(() => {
+    const body = document.body?.innerText || ""
+    const buttons = [...document.querySelectorAll("button, [role='button']")]
+    for (const button of buttons) {
+      const text = (button.innerText || button.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim()
+      const allow = /^(allow|allow location|allow notifications|enable notifications|use my location|use current location|share location|turn on notifications)$/i.test(text)
+      const errorOk = /^ok$/i.test(text) && /something went wrong/i.test(body)
+      if (allow || errorOk) button.click()
+    }
+  }).catch(() => {})
+}
+
+async function keepScannerPage(page) {
+  watchPage(page)
+  const extras = page.context().pages().filter((item) => item !== page)
+  for (const extra of extras) await extra.close().catch(() => {})
+  page.context().on("page", (popup) => {
+    popup.close().catch(() => {})
+  })
+}
+
 async function confirmStore(page) {
   const response = await page.goto("https://www.sephora.com/happening/stores/newark", { waitUntil: "domcontentloaded", timeout: 30_000 })
   await engine.readNavigation(response)
+  await acceptSitePrompts(page)
   await engine.humanPause()
   const confirmed = await page.evaluate(async (storeId) => {
     const response = await fetch("/api/v3/util/stores?latitude=39.67951&longitude=-75.65265&radius=10", {
@@ -128,12 +159,39 @@ async function confirmStore(page) {
   if (!confirmed.ok || !confirmed.header) throw new Error("store")
 }
 
+async function evaluateLimited(page, fn, arg, timeoutMs = 25_000) {
+  await page.setDefaultTimeout(timeoutMs)
+  try {
+    return await page.evaluate(fn, arg)
+  } catch (error) {
+    if (error instanceof Error && /timeout/i.test(error.message)) {
+      await acceptSitePrompts(page)
+      await page.reload({ waitUntil: "domcontentloaded", timeout: 15_000 }).catch(() => {})
+      throw new Error("timeout")
+    }
+    throw error
+  } finally {
+    await page.setDefaultTimeout(30_000)
+  }
+}
+
+async function scanPause(page) {
+  await page.waitForTimeout(700 + Math.floor(Math.random() * 900)).catch(() => {})
+}
+
+async function openCatalog(page) {
+  const response = await page.goto("https://www.sephora.com/", { waitUntil: "domcontentloaded", timeout: 30_000 })
+  await engine.readNavigation(response)
+  await acceptSitePrompts(page)
+  await engine.humanPause()
+}
+
 async function categoryIds(page, group) {
   const labels = group === "perfume" ? ["Perfume", "Fragrance"] : ["Hair", "Skincare"]
   const found = []
   for (const label of labels) {
     await engine.humanPause()
-    const id = await page.evaluate(async (label) => {
+    const id = await evaluateLimited(page, async (label) => {
       const response = await fetch(`/api/v2/catalog/search?type=keyword&q=${encodeURIComponent(label)}&pageSize=1&currentPage=1&loc=en-US`, {
         credentials: "include",
         headers: { accept: "application/json" },
@@ -155,7 +213,7 @@ async function categoryIds(page, group) {
 
 async function listingPage(page, categoryId, currentPage) {
   await engine.humanPause()
-  const result = await page.evaluate(async ({ categoryId, currentPage }) => {
+  const result = await evaluateLimited(page, async ({ categoryId, currentPage }) => {
     const response = await fetch(`/api/v2/catalog/categories/${categoryId}/products?currentPage=${currentPage}&pageSize=60&loc=en-US`, {
       credentials: "include",
       headers: { accept: "application/json" },
@@ -177,43 +235,100 @@ async function listingPage(page, categoryId, currentPage) {
 }
 
 async function pickupSkus(page, productId, skuId) {
-  const result = await page.evaluate(async ({ productId, skuId }) => {
-    const response = await fetch(`/api/v3/users/profiles/current/ropisproduct/${productId}?preferedSku=${skuId}&countryCode=US&loc=en-US`, {
-      credentials: "include",
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(20_000),
-    })
-    if (!response.ok) return { status: response.status, skus: [] }
-    const json = await response.json()
-    const rows = [json.currentSku, ...(json.regularChildSkus || [])].filter(Boolean)
-    const skus = []
-    for (const sku of rows) {
-      const flags = sku.actionFlags || {}
-      const status = String(flags.availabilityStatus || "")
-      const ready = flags.isBopisableStore === true && flags.isAddToPickupBasket === true && sku.isOutOfStock !== true && /^(in stock|limited stock)$/i.test(status)
-      if (!ready || !/^[0-9]{5,12}$/.test(String(sku.skuId || ""))) continue
-      const alt = (sku.alternateImages || []).map((image) => image.altText || "").find((text) => /mL|fl oz/i.test(text)) || ""
-      const ml = alt.match(/(\d+(?:\.\d+)?)\s*mL/i)
-      const oz = alt.match(/(\d+(?:\.\d+)?)\s*fl oz/i)
-      const images = [`https://www.sephora.com/productimages/sku/s${sku.skuId}-main-zoom.jpg`]
-      for (const image of sku.alternateImages || []) {
-        const raw = image.imageUrl || image.url || ""
-        if (!raw || /swatch/i.test(raw)) continue
-        const absolute = new URL(raw, "https://www.sephora.com").toString().split("?")[0]
-        if (!images.includes(absolute)) images.push(absolute)
-      }
-      skus.push({
-        skuId: String(sku.skuId),
-        listPrice: String(sku.listPrice || ""),
-        salePrice: String(sku.salePrice || ""),
-        volume: ml ? `${ml[1]} ml` : oz ? `${oz[1]} oz` : "",
-        images: images.slice(0, 4),
+  const result = await evaluateLimited(
+    page,
+    async ({ productId, skuId }) => {
+      const response = await fetch(`/api/v3/users/profiles/current/ropisproduct/${productId}?preferedSku=${skuId}&countryCode=US&loc=en-US`, {
+        credentials: "include",
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(12_000),
       })
-    }
-    return { status: response.status, skus }
-  }, { productId, skuId })
+      if (!response.ok) return { status: response.status, skus: [] }
+      const json = await response.json()
+      const rows = [json.currentSku, ...(json.regularChildSkus || [])].filter(Boolean)
+      const skus = []
+      for (const sku of rows) {
+        const flags = sku.actionFlags || {}
+        const status = String(flags.availabilityStatus || "")
+        const ready = flags.isBopisableStore === true && flags.isAddToPickupBasket === true && sku.isOutOfStock !== true && /^(in stock|limited stock)$/i.test(status)
+        if (!ready || !/^[0-9]{5,12}$/.test(String(sku.skuId || ""))) continue
+        const alt = (sku.alternateImages || []).map((image) => image.altText || "").find((text) => /mL|fl oz/i.test(text)) || ""
+        const ml = alt.match(/(\d+(?:\.\d+)?)\s*mL/i)
+        const oz = alt.match(/(\d+(?:\.\d+)?)\s*fl oz/i)
+        const images = [`https://www.sephora.com/productimages/sku/s${sku.skuId}-main-zoom.jpg?imwidth=800`]
+        for (const image of sku.alternateImages || []) {
+          const raw = image.imageUrl || image.url || ""
+          if (!raw || /swatch/i.test(raw)) continue
+          const absolute = new URL(raw, "https://www.sephora.com").toString().split("?")[0]
+          if (!images.includes(absolute)) images.push(absolute)
+        }
+        skus.push({
+          skuId: String(sku.skuId),
+          listPrice: String(sku.listPrice || ""),
+          salePrice: String(sku.salePrice || ""),
+          volume: ml ? `${ml[1]} ml` : oz ? `${oz[1]} oz` : "",
+          images: images.slice(0, 4),
+        })
+      }
+      return { status: response.status, skus }
+    },
+    { productId, skuId },
+    35_000,
+  )
   await engine.noteAccess(result.status)
   return result.skus
+}
+
+async function batchPickupSkus(page, items) {
+  const result = await evaluateLimited(
+    page,
+    async (items) => {
+      const results = []
+      for (const item of items) {
+        const response = await fetch(`/api/v3/users/profiles/current/ropisproduct/${item.productId}?preferedSku=${item.skuId}&countryCode=US&loc=en-US`, {
+          credentials: "include",
+          headers: { accept: "application/json" },
+          signal: AbortSignal.timeout(12_000),
+        })
+        if (!response.ok) {
+          results.push({ productId: item.productId, status: response.status, skus: [] })
+          continue
+        }
+        const json = await response.json()
+        const rows = [json.currentSku, ...(json.regularChildSkus || [])].filter(Boolean)
+        const skus = []
+        for (const sku of rows) {
+          const flags = sku.actionFlags || {}
+          const status = String(flags.availabilityStatus || "")
+          const ready = flags.isBopisableStore === true && flags.isAddToPickupBasket === true && sku.isOutOfStock !== true && /^(in stock|limited stock)$/i.test(status)
+          if (!ready || !/^[0-9]{5,12}$/.test(String(sku.skuId || ""))) continue
+          const alt = (sku.alternateImages || []).map((image) => image.altText || "").find((text) => /mL|fl oz/i.test(text)) || ""
+          const ml = alt.match(/(\d+(?:\.\d+)?)\s*mL/i)
+          const oz = alt.match(/(\d+(?:\.\d+)?)\s*fl oz/i)
+          const images = [`https://www.sephora.com/productimages/sku/s${sku.skuId}-main-zoom.jpg?imwidth=800`]
+          for (const image of sku.alternateImages || []) {
+            const raw = image.imageUrl || image.url || ""
+            if (!raw || /swatch/i.test(raw)) continue
+            const absolute = new URL(raw, "https://www.sephora.com").toString().split("?")[0]
+            if (!images.includes(absolute)) images.push(absolute)
+          }
+          skus.push({
+            skuId: String(sku.skuId),
+            listPrice: String(sku.listPrice || ""),
+            salePrice: String(sku.salePrice || ""),
+            volume: ml ? `${ml[1]} ml` : oz ? `${oz[1]} oz` : "",
+            images: images.slice(0, 4),
+          })
+        }
+        results.push({ productId: item.productId, status: response.status, skus })
+      }
+      return results
+    },
+    items,
+    50_000,
+  )
+  for (const row of result) await engine.noteAccess(row.status)
+  return result
 }
 
 async function savePhotos(id, urls) {
@@ -292,7 +407,10 @@ async function upload(site, token, body) {
 
 async function updateExisting() {
   const page = await engine.open()
+  await keepScannerPage(page)
+  await acceptSitePrompts(page)
   await confirmStore(page)
+  await openCatalog(page)
   const products = await readProducts()
   const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
   await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length || 0}`, result: null, error: null })
@@ -339,7 +457,10 @@ async function updateExisting() {
 
 async function addNew(group, limit) {
   const page = await engine.open()
+  await keepScannerPage(page)
+  await acceptSitePrompts(page)
   await confirmStore(page)
+  await openCatalog(page)
   const categories = await categoryIds(page, group)
   await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
   const products = await readProducts()
@@ -350,36 +471,48 @@ async function addNew(group, limit) {
   let added = 0
   for (const categoryId of categories) {
     for (let currentPage = 1; added < limit && currentPage <= 25; currentPage += 1) {
-      const links = await listingPage(page, categoryId, currentPage)
+      await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
+      let links = []
+      try {
+        links = await listingPage(page, categoryId, currentPage)
+      } catch (error) {
+        if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
+        break
+      }
       if (!links.length) break
-      for (const item of links) {
-        if (added >= limit) break
-        if (seen.has(item.productId)) continue
-        seen.add(item.productId)
-        await engine.humanPause()
+      const queue = links.filter((item) => !seen.has(item.productId))
+      for (let index = 0; added < limit && index < queue.length; index += 5) {
+        const chunk = queue.slice(index, index + 5)
+        for (const item of chunk) seen.add(item.productId)
+        await scanPause(page)
+        await acceptSitePrompts(page)
         if (await engine.pageBlocked()) await engine.registerBlock()
-        let skus = []
+        let checked = []
         try {
-          skus = await pickupSkus(page, item.productId, item.skuId)
+          checked = await batchPickupSkus(page, chunk)
         } catch (error) {
           if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
-          skus = []
+          checked = []
         }
-        for (const sku of skus) {
-          if (added >= limit || existing.has(sku.skuId)) continue
-          await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
-          let product = null
-          try {
-            product = await buildSku(page, item, sku, group)
-          } catch (error) {
-            if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
-            product = null
+        for (const row of checked) {
+          const item = chunk.find((entry) => entry.productId === row.productId)
+          if (!item || !row.skus.length) continue
+          for (const sku of row.skus) {
+            if (added >= limit || existing.has(sku.skuId)) continue
+            await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
+            let product = null
+            try {
+              product = await buildSku(page, item, sku, group)
+            } catch (error) {
+              if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
+              product = null
+            }
+            if (!product) continue
+            products.push(product)
+            existing.add(sku.skuId)
+            await writeProducts(products)
+            added += 1
           }
-          if (!product) continue
-          products.push(product)
-          existing.add(sku.skuId)
-          await writeProducts(products)
-          added += 1
         }
       }
     }

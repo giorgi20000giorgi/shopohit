@@ -13,6 +13,17 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+async function markProfileClean() {
+  const prefsPath = path.join(profileDirectory, "Default", "Preferences")
+  try {
+    const prefs = JSON.parse(await readFile(prefsPath, "utf8"))
+    prefs.profile = { ...prefs.profile, exit_type: "Normal", exited_cleanly: true }
+    await writeFile(prefsPath, JSON.stringify(prefs))
+  } catch {
+    // The profile is created on the first launch.
+  }
+}
+
 function isWebp(bytes) {
   return bytes.length > 12 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP"
 }
@@ -137,9 +148,11 @@ async function readPageBytes(page, imageUrl, encode) {
 }
 
 export class BaseScannerEngine {
-  constructor({ store, homeUrl }) {
+  constructor({ store, homeUrl, geolocation = null, permissions = null }) {
     this.store = store
     this.homeUrl = homeUrl
+    this.geolocation = geolocation
+    this.permissions = permissions
     this.context = null
     this.page = null
     this.products = 0
@@ -198,14 +211,19 @@ export class BaseScannerEngine {
     if (this.page) return this.page
     const { chromium } = await import("playwright")
     await mkdir(profileDirectory, { recursive: true })
-    this.context = await chromium.launchPersistentContext(profileDirectory, {
+    await markProfileClean()
+    const launchOptions = {
       channel: "chrome",
       headless: false,
       chromiumSandbox: true,
       viewport: { width: 1366, height: 900 },
       locale: "en-US",
       ignoreDefaultArgs: ["--enable-automation"],
-    })
+      args: ["--hide-crash-restore-bubble"],
+    }
+    if (this.geolocation) launchOptions.geolocation = this.geolocation
+    if (this.permissions?.length) launchOptions.permissions = this.permissions
+    this.context = await chromium.launchPersistentContext(profileDirectory, launchOptions)
     await this.context.addInitScript(() => {
       try {
         Object.defineProperty(navigator, "webdriver", { get: () => undefined })
