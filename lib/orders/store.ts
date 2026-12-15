@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { readBranches } from "@/lib/logistics/branches"
+import { readSourceUrl } from "@/lib/products/store"
 import { parseGeo, parsePostalAddress, type PostalAddress } from "@/lib/logistics/place"
 import { readCountries } from "@/lib/countries/store"
 import { parseClientIp, parseCustomerSignature, parseIsoDate, parseUserAgent } from "@/lib/orders/audit"
@@ -57,6 +58,8 @@ function parseLine(value: unknown): OrderLine | null {
   if (typeof row.qty !== "number" || typeof row.price !== "number") return null
   if (!Number.isInteger(row.qty) || row.qty < 1 || row.qty > 20) return null
   if (!Number.isFinite(row.price) || row.price < 0) return null
+  const sourceUrl = readSourceUrl(row.sourceUrl)
+  const image = parseLineImage(row.image)
   return {
     productId: row.productId,
     name: row.name,
@@ -65,7 +68,17 @@ function parseLine(value: unknown): OrderLine | null {
     price: row.price,
     color: clip(row.color, 80),
     optionLabel: clip(row.optionLabel, 80),
+    ...(sourceUrl ? { sourceUrl } : {}),
+    ...(image ? { image } : {}),
   }
+}
+
+function parseLineImage(value: unknown) {
+  if (typeof value !== "string" || value.length > 500) return undefined
+  if (/^\/uploads\/products\/p_[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(value)) return value
+  if (/^\/uploads\/hot-sales\/hs_[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(value)) return value
+  if (/^https:\/\/www\.famousfootwear\.com\/blob\/product-images\/[0-9/]+[A-Za-z0-9_]+\.(jpg|jpeg|png|webp)$/i.test(value)) return value
+  return undefined
 }
 
 function parseOrder(value: unknown): Order | null {

@@ -99,6 +99,7 @@ export async function applyUploadedStock(updates: StockUpdate[]) {
 const PRODUCT_ID = /^p_ff03591_[0-9]{4,12}$/
 const IMAGE_NAME = /^[0-7]-(pair|right|left|top|back|bottom)\.(jpg|webp)$/
 const PHOTO_URL = /^https:\/\/www\.famousfootwear\.com\/blob\/product-images\/[A-Za-z0-9/_.-]+$/
+const SOURCE_PAGE = /^https:\/\/www\.famousfootwear\.com\/product\/[a-z0-9]+(?:-[a-z0-9]+){0,24}-[0-9]{4,12}$/
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -133,6 +134,10 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
   if (typeof id !== "string" || !PRODUCT_ID.test(id)) return null
   const group = id.slice("p_ff03591_".length)
   if (source !== `famousfootwear:03591:${group}`) return null
+  const sourceUrl =
+    typeof value.sourceUrl === "string" && SOURCE_PAGE.test(value.sourceUrl) && value.sourceUrl.endsWith(`-${group}`)
+      ? value.sourceUrl
+      : undefined
   if (value.kind !== "shoes" || value.categorySlug !== "shoes" || value.delivery !== "7d") return null
   if (typeof value.name !== "string" || value.name.length < 2 || value.name.length > 120) return null
   if (typeof value.brand !== "string" || value.brand.length < 1 || value.brand.length > 40) return null
@@ -198,6 +203,7 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
     name: value.name,
     brand: value.brand,
     source,
+    ...(sourceUrl ? { sourceUrl } : {}),
     store: internalStoreName(source),
     costUsd,
     storePrice,

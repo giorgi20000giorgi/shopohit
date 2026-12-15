@@ -1,13 +1,17 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { AdminBack } from "@/components/admin/admin-back"
+import { OrderLineCard } from "@/components/admin/order-line"
 import { requireAdmin } from "@/lib/admin/guard"
 import { formatPostalAddress } from "@/lib/logistics/place"
 import { formatPrice } from "@/lib/catalog"
+import { readHotSales } from "@/lib/hot-sales/store"
 import { shortUserAgent } from "@/lib/orders/audit"
+import { productPhoto } from "@/lib/orders/line-photo"
 import { listOrders } from "@/lib/orders/store"
 import { orderProgress, orderStatusKa } from "@/lib/orders/status"
-import type { Order, RouteStop } from "@/lib/orders/types"
+import type { Order, OrderLine, RouteStop } from "@/lib/orders/types"
+import { readStoredProducts } from "@/lib/products/store"
 
 export const metadata: Metadata = {
   title: "შეკვეთები",
@@ -33,7 +37,9 @@ export default function OrdersPage() {
 
 async function OrdersLoader() {
   await requireAdmin("orders")
-  const orders = await listOrders()
+  const [orders, products, hotSales] = await Promise.all([listOrders(), readStoredProducts(), readHotSales()])
+  const catalog = new Map(products.map((product) => [product.id, product]))
+  const hotPhotos = new Map(hotSales.items.map((item) => [item.id, item.image_url]))
   if (orders.length === 0) {
     return <p className="mt-6 text-sm text-neutral-500">ჯერ შეკვეთა არ არის.</p>
   }
@@ -58,17 +64,11 @@ async function OrdersLoader() {
             </p>
           )}
           {order.lines.length > 0 && (
-            <ul className="mt-3 grid gap-1 text-sm">
-              {order.lines.map((line, index) => (
-                <li key={`${line.productId}-${index}`} className="flex justify-between gap-3">
-                  <span className="min-w-0 truncate">
-                    {line.brand} {line.name}
-                    {line.optionLabel ? ` · ${line.optionLabel}` : ""}
-                    {line.color ? ` · ${line.color}` : ""} × {line.qty}
-                  </span>
-                  <span className="shrink-0">{formatPrice(line.price * line.qty)}</span>
-                </li>
-              ))}
+            <ul className="mt-3 grid gap-2">
+              {order.lines.map((line, index) => {
+                const shown = lineView(line, catalog.get(line.productId), hotPhotos.get(line.productId))
+                return <OrderLineCard key={`${line.productId}-${index}`} {...shown} />
+              })}
             </ul>
           )}
           {order.deliveryPhoto ? (
@@ -95,6 +95,25 @@ async function OrdersLoader() {
       ))}
     </ul>
   )
+}
+
+function lineView(
+  line: OrderLine,
+  product: Awaited<ReturnType<typeof readStoredProducts>>[number] | undefined,
+  hotPhoto: string | undefined,
+) {
+  const sourceUrl = line.sourceUrl || product?.sourceUrl || ""
+  const image = line.image || (product ? productPhoto(product, line.color) : "") || hotPhoto || ""
+  return {
+    brand: line.brand,
+    name: line.name,
+    optionLabel: line.optionLabel,
+    color: line.color,
+    qty: line.qty,
+    price: line.price,
+    sourceUrl,
+    image,
+  }
 }
 
 function AuditLog({ order }: { order: Order }) {

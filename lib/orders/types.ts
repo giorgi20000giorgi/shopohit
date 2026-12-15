@@ -25,6 +25,10 @@ export type OrderLine = {
   price: number
   color: string
   optionLabel: string
+  /** Original store page, copied at checkout so it survives catalog deletion. */
+  sourceUrl?: string
+  /** Small photo copied at checkout, or filled from the catalog for older orders. */
+  image?: string
 }
 
 export type OrderActor = {

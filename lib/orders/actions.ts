@@ -16,6 +16,7 @@ import { customerUnitPrice } from "@/lib/products/price-adjust"
 import { activeShelf } from "@/lib/products/sale-window"
 import { readPriceRules } from "@/lib/products/price-rules-store"
 import { readStoredProducts } from "@/lib/products/store"
+import { productPhoto } from "@/lib/orders/line-photo"
 import { stripeServer } from "@/lib/stripe"
 
 export type CheckoutError = "auth" | "contact" | "phone" | "room" | "forwarder" | "empty" | "pickup" | "payment" | "save" | "terms" | "signature" | "sold"
@@ -94,6 +95,7 @@ async function priceCheckoutLines(lines: CheckoutLineInput[], allowClosedHotSale
       if (!allowClosedHotSale && hotSaleExpired(item.expires_at)) return { ok: false as const, error: "sold" as const }
       const branch = branches.find((entry) => entry.id === hotSalePickupBranchId)
       if (!branch) return { ok: false as const, error: "pickup" as const }
+      const hotImage = /^\/uploads\/hot-sales\/hs_[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(item.image_url) ? item.image_url : ""
       const line: OrderLine = {
         productId: item.id,
         name: item.name,
@@ -102,6 +104,7 @@ async function priceCheckoutLines(lines: CheckoutLineInput[], allowClosedHotSale
         price: item.price,
         color: "",
         optionLabel: item.size,
+        ...(hotImage ? { image: hotImage } : {}),
       }
       groups.set(branch.id, [...(groups.get(branch.id) ?? []), line])
       if (!hotSaleIds.includes(item.id)) hotSaleIds.push(item.id)
@@ -110,14 +113,18 @@ async function priceCheckoutLines(lines: CheckoutLineInput[], allowClosedHotSale
     const product = byId.get(raw.productId)
     const branch = product ? branchForSource(branches, product.source) : null
     if (!product || !branch) return { ok: false as const, error: "pickup" as const }
+    const color = text(typeof raw.color === "string" ? raw.color : "", 80)
+    const image = productPhoto(product, color)
     const line: OrderLine = {
       productId: product.id,
       name: product.name,
       brand: product.brand,
       qty: raw.qty,
       price: customerUnitPrice(activeShelf(product), rules).price,
-      color: text(typeof raw.color === "string" ? raw.color : "", 80),
+      color,
       optionLabel: text(typeof raw.optionLabel === "string" ? raw.optionLabel : "", 80),
+      ...(product.sourceUrl ? { sourceUrl: product.sourceUrl } : {}),
+      ...(image ? { image } : {}),
     }
     groups.set(branch.id, [...(groups.get(branch.id) ?? []), line])
   }

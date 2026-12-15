@@ -9,6 +9,7 @@ const engine = new BaseScannerEngine({
 })
 
 const SOURCE_PREFIX = "famousfootwear:03591:"
+const PAGE = /^https:\/\/www\.famousfootwear\.com\/product\/[a-z0-9]+(?:-[a-z0-9]+){0,24}-[0-9]{4,12}$/
 const ANGLES = ["pair", "right", "left", "top", "back", "bottom"]
 const productsPath = new URL("../data/products.json", import.meta.url)
 const progressPath = new URL("../data/scan-progress.json", import.meta.url)
@@ -68,6 +69,21 @@ async function readProducts() {
 
 async function writeProducts(products) {
   await writeFile(productsPath, `${JSON.stringify(products, null, 2)}\n`)
+}
+
+function productPageUrl(brand, name, group) {
+  const label = String(brand || "").trim()
+  const title = String(name || "").trim()
+  const id = String(group || "")
+  if (!label || !title || !/^[0-9]{4,12}$/.test(id)) return ""
+  const heading = title.toLowerCase().startsWith(label.toLowerCase()) ? title : `${label} ${title}`
+  const slug = heading
+    .replace(/['’]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+  const url = `https://www.famousfootwear.com/product/${slug}-${id}`
+  return PAGE.test(url) ? url : ""
 }
 
 function brandName(value) {
@@ -366,6 +382,9 @@ async function buildProduct(token, group, skus) {
     })
   }
   if (colors.length === 0) return null
+  const brand = brandName(first.branddisplayname || first.brand).slice(0, 40)
+  const title = name.slice(0, 120)
+  const sourceUrl = productPageUrl(brand, title, group)
   return {
     id,
     createdAt: new Date().toISOString(),
@@ -373,9 +392,10 @@ async function buildProduct(token, group, skus) {
     categoryName: "ფეხსაცმელი",
     subcategorySlug,
     subcategoryName,
-    name: name.slice(0, 120),
-    brand: brandName(first.branddisplayname || first.brand).slice(0, 40),
+    name: title,
+    brand,
     source: `${SOURCE_PREFIX}${group}`,
+    ...(sourceUrl ? { sourceUrl } : {}),
     store: "Famous Footwear — Price's Corner",
     ...pricedSale(priceOf, price, Number.isFinite(original) ? original : price, null),
     weightKg: weightKg(name),
@@ -418,9 +438,11 @@ function uploadProduct(product) {
     if (images.length === 0) continue
     colors.push({ ...color, images, mainImage: 0 })
   }
+  const sourceUrl = productPageUrl(product.brand, product.name, String(product.id || "").slice("p_ff03591_".length))
   return {
     product: {
       ...product,
+      ...(sourceUrl ? { sourceUrl } : {}),
       descriptions: {
         ka: typeof descriptions.ka === "string" ? descriptions.ka : "",
         en: typeof descriptions.en === "string" ? descriptions.en : "",
@@ -485,7 +507,12 @@ async function addNew(token, uploadToken, site, limit) {
 async function sync(site, uploadToken) {
   const products = await readProducts()
   const already = await readSynced()
-  const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX) && !already.has(product.id))
+  const famous = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
+  const targets = famous.filter((product) => {
+    if (!already.has(product.id)) return true
+    if (PAGE.test(String(product.sourceUrl || ""))) return false
+    return Boolean(productPageUrl(product.brand, product.name, String(product.id || "").slice("p_ff03591_".length)))
+  })
   await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length}`, result: null, error: null })
   if (targets.length === 0) {
     const any = products.some((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
@@ -502,7 +529,11 @@ async function sync(site, uploadToken) {
     done += 1
     await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
     await pause(1200)
-    await publish(site, uploadToken, product)
+    const prepared = uploadProduct(product)
+    if (prepared.product.sourceUrl) product.sourceUrl = prepared.product.sourceUrl
+    if (already.has(product.id)) await upload(site, uploadToken, { kind: "product", product: prepared.product })
+    else await publish(site, uploadToken, product)
+    await writeProducts(products)
     await markSynced(product.id)
   }
   await writeProgress({ running: false, message: null, result: `სერვერზე გადავიდა ${done} მოდელი.`, error: null })
