@@ -28,7 +28,7 @@ async function HotSalesLoader() {
   const state = await readHotSales()
   return (
     <div className="mt-6">
-      <HotSalesAdmin endsAt={state.endsAt} items={state.items} />
+      <HotSalesAdmin items={state.items} initialNow={Date.now()} />
     </div>
   )
 }

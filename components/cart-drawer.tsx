@@ -87,8 +87,9 @@ export function CartDrawer() {
                         <span className="w-6 text-center text-sm">{item.qty}</span>
                         <button
                           type="button"
-                          className="grid size-7 place-items-center"
+                          className="grid size-7 place-items-center disabled:opacity-40"
                           aria-label={t.product.increase}
+                          disabled={Boolean(item.hotSaleItemId)}
                           onClick={() => updateQty(item.lineId, item.qty + 1)}
                         >
                           <Plus className="size-3.5" />

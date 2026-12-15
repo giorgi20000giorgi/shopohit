@@ -66,6 +66,7 @@ export type CartItem = {
   optionLabel: string
   price: number
   qty: number
+  hotSaleItemId?: string
 }
 
 export type CatalogFilters = {

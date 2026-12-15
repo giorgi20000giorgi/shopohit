@@ -55,7 +55,8 @@ function readCart(): CartItem[] {
         color: text(item.color, 80),
         optionLabel: text(item.optionLabel, 80),
         price,
-        qty: Math.min(qty, 20),
+        qty: item.hotSaleItemId ? 1 : Math.min(qty, 20),
+        hotSaleItemId: text(item.hotSaleItemId, 80) || undefined,
       })
     }
     return items
@@ -109,7 +110,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setItems((current) => {
           const base = current ?? readCart()
           const existing = base.find((entry) => entry.lineId === item.lineId)
-          if (!existing) return [...base, { ...item, qty }]
+          if (!existing) return [...base, { ...item, qty: item.hotSaleItemId ? 1 : qty }]
+          if (item.hotSaleItemId) return base
           return base.map((entry) =>
             entry.lineId === item.lineId ? { ...entry, qty: Math.min(entry.qty + qty, 20) } : entry,
           )
@@ -121,7 +123,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
           const base = current ?? readCart()
           return qty <= 0
             ? base.filter((item) => item.lineId !== lineId)
-            : base.map((item) => (item.lineId === lineId ? { ...item, qty: Math.min(qty, 20) } : item))
+            : base.map((item) =>
+                item.lineId === lineId ? { ...item, qty: item.hotSaleItemId ? 1 : Math.min(qty, 20) } : item,
+              )
         })
       },
       removeItem: (lineId) => {

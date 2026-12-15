@@ -22,7 +22,7 @@ export type CheckoutDraft = {
   termsVersion: string
   userAgent: string
   customerSignature: string
-  lines: { productId: string; qty: number; color: string; optionLabel: string }[]
+  lines: { productId: string; qty: number; color: string; optionLabel: string; hotSaleItemId?: string }[]
 }
 
 const stripeCache = new Map<string, Promise<Stripe | null>>()

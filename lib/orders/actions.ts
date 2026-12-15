@@ -6,7 +6,7 @@ import { forwardersForCheckout } from "@/lib/countries/forwarders"
 import { getPublicContext } from "@/lib/countries/context"
 import { branchForSource, readBranches } from "@/lib/logistics/branches"
 import { parseCustomerSignature, readRequestAudit } from "@/lib/orders/audit"
-import { claimHotSale, hotSaleActive, hotSalePickupBranchId, readHotSales, releaseHotSale } from "@/lib/hot-sales/store"
+import { claimHotSale, hotSaleExpired, hotSalePickupBranchId, readHotSales, releaseHotSale } from "@/lib/hot-sales/store"
 import { deletePendingCheckout, readPendingCheckout, savePendingCheckout, type PendingCheckout } from "@/lib/orders/pending-checkout"
 import { sendOrderInvoice } from "@/lib/mail/orders"
 import { listOrders, placeOrder } from "@/lib/orders/store"
@@ -90,8 +90,8 @@ async function priceCheckoutLines(lines: CheckoutLineInput[], allowClosedHotSale
       if (hotSaleIdPattern.test(raw.productId) && raw.productId !== hotId) return { ok: false as const, error: "empty" as const }
       if (raw.qty !== 1) return { ok: false as const, error: "empty" as const }
       const item = hotSales?.items.find((entry) => entry.id === hotId)
-      if (!item || item.sold) return { ok: false as const, error: "sold" as const }
-      if (!allowClosedHotSale && !hotSaleActive(hotSales?.endsAt ?? null)) return { ok: false as const, error: "sold" as const }
+      if (!item || item.sold || item.is_archived) return { ok: false as const, error: "sold" as const }
+      if (!allowClosedHotSale && hotSaleExpired(item.expires_at)) return { ok: false as const, error: "sold" as const }
       const branch = branches.find((entry) => entry.id === hotSalePickupBranchId)
       if (!branch) return { ok: false as const, error: "pickup" as const }
       const line: OrderLine = {
@@ -99,7 +99,7 @@ async function priceCheckoutLines(lines: CheckoutLineInput[], allowClosedHotSale
         name: item.name,
         brand: "",
         qty: 1,
-        price: item.finalPrice,
+        price: item.price,
         color: "",
         optionLabel: item.size,
       }

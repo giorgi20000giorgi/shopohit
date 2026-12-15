@@ -5,26 +5,30 @@ import Link from "next/link"
 import { Container } from "@/components/container"
 import { HotSaleCard, type HotSaleCardData } from "@/components/hot-sales/sale-card"
 
-export function HotSalesMarquee({ endsAt, items }: { endsAt: string; items: HotSaleCardData[] }) {
-  const [now, setNow] = useState(() => Date.now())
+export function HotSalesMarquee({ items, initialNow }: { items: HotSaleCardData[]; initialNow: number }) {
+  const [now, setNow] = useState(initialNow)
   const [paused, setPaused] = useState(false)
-  const remaining = Math.max(0, Date.parse(endsAt) - now)
+  const allExpired = items.length > 0 && items.every((item) => !item.expiresAt || Date.parse(item.expiresAt) <= now)
+  const loop = items.length > 0 ? [...items, ...items] : []
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
 
-  if (remaining <= 0) return null
-  const loop = items.length > 0 ? [...items, ...items] : []
+  if (items.length === 0) return null
 
   return (
     <section className="border-t border-neutral-200 py-14 sm:py-16">
       <Container>
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight">LIVE HOT SALES — დელავერის მაღაზიებიდან</h2>
-            <p className="mt-2 font-mono text-2xl tracking-tight">{clock(remaining)}</p>
+            <h2 className="text-2xl font-semibold tracking-tight text-red-600">LIVE HOT SALES — დელავერის მაღაზიებიდან</h2>
+            {allExpired ? (
+              <p className="mt-2 inline-flex rounded-full bg-red-600 px-3 py-1 text-sm font-semibold text-white">
+                ჰოტ სეილები დასრულებულია
+              </p>
+            ) : null}
           </div>
           <Link href="/hot-sales" className="shrink-0 text-sm font-medium text-neutral-700 hover:text-neutral-950">
             ყველას ნახვა
@@ -39,9 +43,12 @@ export function HotSalesMarquee({ endsAt, items }: { endsAt: string; items: HotS
           onTouchStart={() => setPaused(true)}
           onTouchEnd={() => setPaused(false)}
         >
-          <div className="flex w-max gap-4 px-4" style={{ animation: "hot-marquee 40s linear infinite", animationPlayState: paused ? "paused" : "running" }}>
+          <div
+            className="flex w-max gap-4 px-4"
+            style={{ animation: "hot-marquee 40s linear infinite", animationPlayState: paused ? "paused" : "running" }}
+          >
             {loop.map((item, index) => (
-              <HotSaleCard key={`${item.id}-${index}`} item={item} className="w-56 shrink-0" />
+              <HotSaleCard key={`${item.id}-${index}`} item={item} now={now} className="w-56 shrink-0" />
             ))}
           </div>
         </div>
@@ -49,12 +56,4 @@ export function HotSalesMarquee({ endsAt, items }: { endsAt: string; items: HotS
       <style>{`@keyframes hot-marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }`}</style>
     </section>
   )
-}
-
-function clock(ms: number) {
-  const total = Math.floor(ms / 1000)
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  const seconds = total % 60
-  return [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":")
 }

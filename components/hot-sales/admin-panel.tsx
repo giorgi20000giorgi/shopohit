@@ -3,15 +3,21 @@
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { hotSaleQuote, money } from "@/lib/hot-sales/pricing"
-import { createHotSaleItem, removeHotSaleItem, startHotSaleSession, stopHotSaleSession } from "@/lib/hot-sales/actions"
+import {
+  archiveHotSaleItem,
+  createHotSaleItem,
+  finishHotSaleItem,
+  relaunchHotSaleItem,
+  removeHotSaleItem,
+} from "@/lib/hot-sales/actions"
 import type { HotSaleItem } from "@/lib/hot-sales/store"
 
-const presets = [2, 3, 5, 8]
+const launchPresets = [1, 2, 3, 6]
 const profits = [10, 15, 20, 30]
 
-export function HotSalesAdmin({ endsAt, items }: { endsAt: string | null; items: HotSaleItem[] }) {
+export function HotSalesAdmin({ items, initialNow }: { items: HotSaleItem[]; initialNow: number }) {
   const router = useRouter()
-  const [hoursChoice, setHoursChoice] = useState<number | "custom">(5)
+  const [hoursChoice, setHoursChoice] = useState<number | "custom">(2)
   const [customHours, setCustomHours] = useState("")
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState("")
@@ -21,8 +27,10 @@ export function HotSalesAdmin({ endsAt, items }: { endsAt: string | null; items:
   const [customProfit, setCustomProfit] = useState("")
   const [roundUp, setRoundUp] = useState(true)
   const [photoName, setPhotoName] = useState("")
+  const [query, setQuery] = useState("")
   const [error, setError] = useState("")
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(initialNow)
+  const [relist, setRelist] = useState<HotSaleItem | null>(null)
 
   const hours = hoursChoice === "custom" ? Number(customHours) : hoursChoice
   const profit = profitChoice === "custom" ? Number(customProfit) : profitChoice
@@ -32,68 +40,20 @@ export function HotSalesAdmin({ endsAt, items }: { endsAt: string | null; items:
     return hotSaleQuote(cost, profit, roundUp)
   }, [cost, profit, roundUp])
 
-  const remaining = endsAt ? Math.max(0, Date.parse(endsAt) - now) : 0
-  const active = remaining > 0
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    const sorted = [...items].sort((left, right) => Date.parse(right.last_launched_at) - Date.parse(left.last_launched_at))
+    if (!needle) return sorted
+    return sorted.filter((item) => item.title.toLowerCase().includes(needle) || item.name.toLowerCase().includes(needle))
+  }, [items, query])
 
   useEffect(() => {
-    if (!endsAt) return
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
-  }, [endsAt])
+  }, [])
 
   return (
     <div className="mx-auto grid w-full max-w-lg gap-6">
-      <section className="rounded-3xl border border-neutral-200 bg-white p-4">
-        <h2 className="text-base font-semibold">სესიის ტაიმერი</h2>
-        <p className="mt-2 font-mono text-3xl tracking-tight">{active ? clock(remaining) : "00:00:00"}</p>
-        <div className="mt-4 grid grid-cols-4 gap-2">
-          {presets.map((value) => (
-            <button key={value} type="button" onClick={() => setHoursChoice(value)} className={choiceClass(hoursChoice === value)}>
-              {value} სთ
-            </button>
-          ))}
-        </div>
-        <label className="mt-3 grid gap-1.5 text-sm">
-          <span className="font-medium">საათები ხელით</span>
-          <input
-            inputMode="decimal"
-            value={customHours}
-            onChange={(event) => {
-              setCustomHours(event.target.value)
-              setHoursChoice("custom")
-            }}
-            placeholder="მაგ. 6"
-            className="h-11 rounded-xl border border-neutral-200 px-3"
-          />
-        </label>
-        <div className="mt-4 grid gap-2">
-          <button
-            type="button"
-            disabled={busy || !Number.isFinite(hours) || hours < 0.5 || hours > 72}
-            onClick={() =>
-              void run(async () => {
-                const result = await startHotSaleSession(hours)
-                if (!result.ok) setError("აირჩიე 0.5-დან 72 საათამდე.")
-              })
-            }
-            className="h-12 rounded-xl bg-neutral-950 text-sm font-medium text-white disabled:opacity-50"
-          >
-            ათვლის დაწყება
-          </button>
-          <button
-            type="button"
-            disabled={busy || !endsAt}
-            onClick={() => void run(() => stopHotSaleSession())}
-            className="h-12 rounded-xl border border-neutral-300 text-sm font-medium disabled:opacity-50"
-          >
-            გაჩერება / გასუფთავება
-          </button>
-        </div>
-        <p className="mt-3 text-sm leading-6 text-neutral-500">
-          ჯერ დაამატე ნივთები, მერე დაიწყე ათვლა. სანამ დრო იწურება, ახალი ნივთიც ამ სესიის დარჩენილ დროს იღებს.
-        </p>
-      </section>
-
       <form
         className="grid gap-3 rounded-3xl border border-neutral-200 bg-white p-4"
         onSubmit={(event) => {
@@ -102,10 +62,11 @@ export function HotSalesAdmin({ endsAt, items }: { endsAt: string | null; items:
           const data = new FormData(form)
           data.set("profit", String(profit))
           data.set("roundUp", roundUp ? "true" : "false")
+          data.set("hours", String(hours))
           void run(async () => {
             const result = await createHotSaleItem(data)
             if (!result.ok) {
-              setError(result.error === "photo" ? "ფოტო JPG, PNG ან WEBP უნდა იყოს." : "შეავსე სახელი, ზომა და მაღაზიის ფასი.")
+              setError(result.error === "photo" ? "ფოტო JPG, PNG ან WEBP უნდა იყოს." : "შეავსე სახელი, ფასი და 0.5-დან 72 საათამდე დრო.")
               return
             }
             setName("")
@@ -135,8 +96,8 @@ export function HotSalesAdmin({ endsAt, items }: { endsAt: string | null; items:
           <input name="name" value={name} onChange={(event) => setName(event.target.value)} required className="h-11 rounded-xl border border-neutral-200 px-3" />
         </label>
         <label className="grid gap-1.5 text-sm">
-          <span className="font-medium">ზომა</span>
-          <input name="size" value={size} onChange={(event) => setSize(event.target.value)} required className="h-11 rounded-xl border border-neutral-200 px-3" />
+          <span className="font-medium">აღწერა / ზომა</span>
+          <input name="size" value={size} onChange={(event) => setSize(event.target.value)} className="h-11 rounded-xl border border-neutral-200 px-3" />
         </label>
         <label className="grid gap-1.5 text-sm">
           <span className="font-medium">მაღაზიის ფასი (Store Cost $)</span>
@@ -172,35 +133,95 @@ export function HotSalesAdmin({ endsAt, items }: { endsAt: string | null; items:
           <Row label="სუფთა მოგება" value={quote ? money(quote.netProfit) : "—"} />
           <Row label="საბოლოო ფასი" value={quote ? money(quote.finalPrice) : "—"} />
         </div>
+        <DurationPicker hoursChoice={hoursChoice} customHours={customHours} onChoice={setHoursChoice} onCustom={setCustomHours} />
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        <button type="submit" disabled={busy} className="h-12 rounded-xl bg-neutral-950 text-sm font-medium text-white disabled:opacity-50">
-          დამატება
+        <button type="submit" disabled={busy || !Number.isFinite(hours) || hours < 0.5 || hours > 72} className="h-12 rounded-xl bg-neutral-950 text-sm font-medium text-white disabled:opacity-50">
+          დამატება და გაშვება
         </button>
       </form>
 
       <section className="grid gap-3">
-        <h2 className="text-base font-semibold">აქტიური ნივთები</h2>
-        {items.length === 0 ? <p className="text-sm text-neutral-500">ჯერ ნივთი არ არის.</p> : null}
-        {items.map((item) => (
-          <article key={item.id} className="flex gap-3 rounded-3xl border border-neutral-200 bg-white p-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.photo} alt="" className="size-16 rounded-2xl object-cover" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{item.name}</p>
-              <p className="text-sm text-neutral-500">{item.size} · {money(item.finalPrice)}</p>
-              {item.sold ? <p className="mt-1 text-sm font-medium">SOLD</p> : null}
-            </div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void run(() => removeHotSaleItem(item.id))}
-              className="self-start text-sm font-medium text-red-600"
-            >
-              წაშლა
-            </button>
-          </article>
-        ))}
+        <h2 className="text-base font-semibold">შენახული ნივთები</h2>
+        <label className="grid gap-1.5 text-sm">
+          <span className="font-medium">ძიება დასახელებით</span>
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="მაგ. nike"
+            className="h-11 rounded-xl border border-neutral-200 px-3"
+          />
+        </label>
+        {visible.length === 0 ? <p className="text-sm text-neutral-500">{items.length === 0 ? "ჯერ ნივთი არ არის." : "ამ დასახელებით ნივთი ვერ მოიძებნა."}</p> : null}
+        {visible.map((item) => {
+          const expired = !item.expires_at || Date.parse(item.expires_at) <= now
+          const remaining = item.expires_at ? Math.max(0, Date.parse(item.expires_at) - now) : 0
+          return (
+            <article key={item.id} className="grid gap-3 rounded-3xl border border-neutral-200 bg-white p-3">
+              <div className="flex gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={item.image_url} alt="" className={`size-16 rounded-2xl object-cover ${expired ? "opacity-75 grayscale" : ""}`} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{item.title}</p>
+                  <p className="text-sm text-neutral-500">
+                    {item.description ? `${item.description} · ` : ""}
+                    {money(item.price)}
+                  </p>
+                  <p className="mt-1 text-sm font-medium">{item.is_archived ? "დამალული" : expired ? "დასრულებული" : "აქტიური"}</p>
+                  {!expired && !item.is_archived ? <p className="font-mono text-sm">{clock(remaining)}</p> : null}
+                  {item.sold ? <p className="mt-1 text-sm font-medium">SOLD</p> : null}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" disabled={busy} onClick={() => setRelist(item)} className="h-11 rounded-xl bg-neutral-950 text-sm font-medium text-white disabled:opacity-50">
+                  ხელახლა გაშვება
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || expired}
+                  onClick={() => void run(() => finishHotSaleItem(item.id))}
+                  className="h-11 rounded-xl border border-neutral-300 text-sm font-medium disabled:opacity-50"
+                >
+                  დროზე ადრე დასრულება
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void run(() => archiveHotSaleItem(item.id, !item.is_archived))}
+                  className="h-11 rounded-xl border border-neutral-300 text-sm font-medium disabled:opacity-50"
+                >
+                  {item.is_archived ? "გამოჩენა" : "დამალვა"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void run(() => removeHotSaleItem(item.id))}
+                  className="h-11 rounded-xl text-sm font-medium text-red-600 disabled:opacity-50"
+                >
+                  წაშლა
+                </button>
+              </div>
+            </article>
+          )
+        })}
       </section>
+
+      {relist ? (
+        <RelistModal
+          item={relist}
+          busy={busy}
+          onClose={() => setRelist(null)}
+          onSave={(input) =>
+            void run(async () => {
+              const result = await relaunchHotSaleItem(input)
+              if (!result.ok) {
+                setError("შეამოწმე ფასი და 0.5-დან 72 საათამდე დრო.")
+                return
+              }
+              setRelist(null)
+            })
+          }
+        />
+      ) : null}
     </div>
   )
 
@@ -217,6 +238,100 @@ export function HotSalesAdmin({ endsAt, items }: { endsAt: string | null; items:
       setNow(Date.now())
     }
   }
+}
+
+function RelistModal({
+  item,
+  busy,
+  onClose,
+  onSave,
+}: {
+  item: HotSaleItem
+  busy: boolean
+  onClose: () => void
+  onSave: (input: { id: string; title: string; description: string; price: number; hours: number }) => void
+}) {
+  const [title, setTitle] = useState(item.title)
+  const [description, setDescription] = useState(item.description)
+  const [price, setPrice] = useState(String(item.price))
+  const [hoursChoice, setHoursChoice] = useState<number | "custom">(2)
+  const [customHours, setCustomHours] = useState("")
+  const hours = hoursChoice === "custom" ? Number(customHours) : hoursChoice
+  const amount = Number(price)
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 p-4 sm:place-items-center">
+      <div className="grid w-full max-w-lg gap-3 rounded-3xl bg-white p-4">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-base font-semibold">ხელახლა გაშვება</h2>
+          <button type="button" onClick={onClose} className="text-sm font-medium text-neutral-500">
+            დახურვა
+          </button>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={item.image_url} alt="" className="h-40 w-full rounded-2xl object-cover" />
+        <label className="grid gap-1.5 text-sm">
+          <span className="font-medium">დასახელება</span>
+          <input value={title} onChange={(event) => setTitle(event.target.value)} className="h-11 rounded-xl border border-neutral-200 px-3" />
+        </label>
+        <label className="grid gap-1.5 text-sm">
+          <span className="font-medium">აღწერა / ზომა</span>
+          <input value={description} onChange={(event) => setDescription(event.target.value)} className="h-11 rounded-xl border border-neutral-200 px-3" />
+        </label>
+        <label className="grid gap-1.5 text-sm">
+          <span className="font-medium">ჰოტ სეილის ფასი</span>
+          <input inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} className="h-11 rounded-xl border border-neutral-200 px-3" />
+        </label>
+        <DurationPicker hoursChoice={hoursChoice} customHours={customHours} onChoice={setHoursChoice} onCustom={setCustomHours} />
+        <button
+          type="button"
+          disabled={busy || !title.trim() || !Number.isFinite(amount) || amount <= 0 || !Number.isFinite(hours) || hours < 0.5 || hours > 72}
+          onClick={() => onSave({ id: item.id, title, description, price: amount, hours })}
+          className="h-12 rounded-xl bg-neutral-950 text-sm font-medium text-white disabled:opacity-50"
+        >
+          შენახვა და გაშვება
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function DurationPicker({
+  hoursChoice,
+  customHours,
+  onChoice,
+  onCustom,
+}: {
+  hoursChoice: number | "custom"
+  customHours: string
+  onChoice: (value: number | "custom") => void
+  onCustom: (value: string) => void
+}) {
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm font-medium">დრო</p>
+      <div className="grid grid-cols-4 gap-2">
+        {launchPresets.map((value) => (
+          <button key={value} type="button" onClick={() => onChoice(value)} className={choiceClass(hoursChoice === value)}>
+            +{value} საათი
+          </button>
+        ))}
+      </div>
+      <label className="grid gap-1.5 text-sm">
+        <span className="font-medium">საათები ხელით</span>
+        <input
+          inputMode="decimal"
+          value={customHours}
+          onChange={(event) => {
+            onCustom(event.target.value)
+            onChoice("custom")
+          }}
+          placeholder="მაგ. 4"
+          className="h-11 rounded-xl border border-neutral-200 px-3"
+        />
+      </label>
+    </div>
+  )
 }
 
 function Row({ label, value }: { label: string; value: string }) {

@@ -5,14 +5,21 @@ import { hotSaleQuote } from "@/lib/hot-sales/pricing"
 export type HotSaleItem = {
   id: string
   name: string
+  title: string
   size: string
+  description: string
   storeCost: number
   profit: number
   finalPrice: number
+  price: number
   rounded: boolean
   photo: string
+  image_url: string
   sold: boolean
   createdAt: string
+  expires_at: string | null
+  last_launched_at: string
+  is_archived: boolean
 }
 
 type HotSaleFile = {
@@ -23,6 +30,7 @@ type HotSaleFile = {
 const directory = path.join(process.cwd(), "data")
 const file = path.join(directory, "hot-sales.json")
 const uploadDirectory = path.join(process.cwd(), "public", "uploads", "hot-sales")
+const publicLimit = 15
 
 function clip(value: unknown, max: number) {
   return typeof value === "string" ? value.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : ""
@@ -34,29 +42,59 @@ function moneyAmount(value: unknown, max: number) {
   return Math.round(amount * 100) / 100
 }
 
-function parseItem(value: unknown): HotSaleItem | null {
+function isoDate(value: unknown) {
+  return typeof value === "string" && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null
+}
+
+function parseItem(value: unknown, sessionEndsAt: string | null): { item: HotSaleItem; migrated: boolean } | null {
   if (!value || typeof value !== "object") return null
-  const row = value as Partial<HotSaleItem>
+  const row = value as Record<string, unknown>
   if (typeof row.id !== "string" || !/^hs_[0-9a-f-]{36}$/i.test(row.id)) return null
-  const name = clip(row.name, 120)
-  const size = clip(row.size, 40)
+  const title = clip(row.title ?? row.name, 120)
+  const description = clip(row.description ?? row.size, 80)
   const storeCost = moneyAmount(row.storeCost, 100000)
-  const profit = moneyAmount(row.profit, 100000)
-  const finalPrice = moneyAmount(row.finalPrice, 100000)
-  if (!name || !size || storeCost === null || storeCost <= 0 || profit === null || finalPrice === null || finalPrice <= 0) return null
-  if (typeof row.photo !== "string" || !/^\/uploads\/hot-sales\/hs_[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(row.photo)) return null
-  if (typeof row.createdAt !== "string" || !Number.isFinite(Date.parse(row.createdAt))) return null
+  const profit = moneyAmount(row.profit ?? 0, 100000)
+  const price = moneyAmount(row.price ?? row.finalPrice, 100000)
+  const photo = typeof row.image_url === "string" ? row.image_url : row.photo
+  if (!title || storeCost === null || storeCost <= 0 || profit === null || price === null || price <= 0) return null
+  if (typeof photo !== "string" || !/^\/uploads\/hot-sales\/hs_[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(photo)) return null
+  const createdAt = isoDate(row.createdAt)
+  if (!createdAt) return null
+  const expiresAt = isoDate(row.expires_at) ?? sessionEndsAt
+  const lastLaunchedAt = isoDate(row.last_launched_at) ?? createdAt
+  const migrated =
+    row.title !== title ||
+    row.name !== title ||
+    row.description !== description ||
+    row.size !== description ||
+    row.price !== price ||
+    row.finalPrice !== price ||
+    row.image_url !== photo ||
+    row.photo !== photo ||
+    row.expires_at !== expiresAt ||
+    row.last_launched_at !== lastLaunchedAt ||
+    row.is_archived !== (row.is_archived === true)
   return {
-    id: row.id,
-    name,
-    size,
-    storeCost,
-    profit,
-    finalPrice,
-    rounded: row.rounded === true,
-    photo: row.photo,
-    sold: row.sold === true,
-    createdAt: new Date(row.createdAt).toISOString(),
+    migrated,
+    item: {
+      id: row.id,
+      name: title,
+      title,
+      size: description,
+      description,
+      storeCost,
+      profit,
+      finalPrice: price,
+      price,
+      rounded: row.rounded === true,
+      photo,
+      image_url: photo,
+      sold: row.sold === true,
+      createdAt,
+      expires_at: expiresAt,
+      last_launched_at: lastLaunchedAt,
+      is_archived: row.is_archived === true,
+    },
   }
 }
 
@@ -66,12 +104,19 @@ async function readFileState(): Promise<HotSaleFile> {
     const parsed: unknown = JSON.parse(raw)
     if (!parsed || typeof parsed !== "object") return { endsAt: null, items: [] }
     const row = parsed as Partial<HotSaleFile>
-    const endsAt = typeof row.endsAt === "string" && Number.isFinite(Date.parse(row.endsAt)) ? new Date(row.endsAt).toISOString() : null
-    const items = Array.isArray(row.items) ? row.items.flatMap((item) => {
-      const parsedItem = parseItem(item)
-      return parsedItem ? [parsedItem] : []
-    }) : []
-    return { endsAt, items }
+    const endsAt = isoDate(row.endsAt)
+    let migrated = false
+    const items = Array.isArray(row.items)
+      ? row.items.flatMap((item) => {
+          const parsedItem = parseItem(item, endsAt)
+          if (!parsedItem) return []
+          if (parsedItem.migrated) migrated = true
+          return [parsedItem.item]
+        })
+      : []
+    const state = { endsAt, items }
+    if (migrated) await writeFileState(state)
+    return state
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return { endsAt: null, items: [] }
     throw error
@@ -97,19 +142,56 @@ function enqueue<T>(work: () => Promise<T>) {
   return run
 }
 
+function launchWindow(hours: number) {
+  if (!Number.isFinite(hours) || hours < 0.5 || hours > 72) return null
+  const now = Date.now()
+  return {
+    last_launched_at: new Date(now).toISOString(),
+    expires_at: new Date(now + hours * 60 * 60 * 1000).toISOString(),
+  }
+}
+
+export function hotSaleExpired(expiresAt: string | null, now = Date.now()) {
+  return !expiresAt || Date.parse(expiresAt) <= now
+}
+
 export function hotSaleActive(endsAt: string | null, now = Date.now()) {
   return Boolean(endsAt && Date.parse(endsAt) > now)
+}
+
+export function publicHotSaleItems(items: HotSaleItem[]) {
+  return items
+    .filter((item) => !item.is_archived)
+    .sort((left, right) => {
+      const launched = Date.parse(right.last_launched_at) - Date.parse(left.last_launched_at)
+      if (launched !== 0) return launched
+      return Date.parse(right.createdAt) - Date.parse(left.createdAt)
+    })
+    .slice(0, publicLimit)
 }
 
 export function readHotSales() {
   return enqueue(readFileState)
 }
 
+export function readPublicHotSales() {
+  return enqueue(async () => {
+    const state = await readFileState()
+    return { items: publicHotSaleItems(state.items) }
+  })
+}
+
 export function startHotSale(hours: number) {
   return enqueue(async () => {
-    if (!Number.isFinite(hours) || hours < 0.5 || hours > 72) return { ok: false as const }
+    const window = launchWindow(hours)
+    if (!window) return { ok: false as const }
     const state = await readFileState()
-    state.endsAt = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
+    state.endsAt = window.expires_at
+    for (const item of state.items) {
+      if (item.is_archived) continue
+      item.expires_at = window.expires_at
+      item.last_launched_at = window.last_launched_at
+    }
     await writeFileState(state)
     return { ok: true as const, endsAt: state.endsAt }
   })
@@ -117,8 +199,12 @@ export function startHotSale(hours: number) {
 
 export function stopHotSale() {
   return enqueue(async () => {
+    const now = new Date().toISOString()
     const state = await readFileState()
-    state.endsAt = null
+    state.endsAt = now
+    for (const item of state.items) {
+      if (!hotSaleExpired(item.expires_at)) item.expires_at = now
+    }
     await writeFileState(state)
     return { ok: true as const }
   })
@@ -131,13 +217,23 @@ function photoExtension(bytes: Buffer, type: string) {
   return ""
 }
 
-export function addHotSale(input: { name: string; size: string; storeCost: number; profit: number; roundUp: boolean; photo: Buffer; photoType: string }) {
+export function addHotSale(input: {
+  name: string
+  size: string
+  storeCost: number
+  profit: number
+  roundUp: boolean
+  hours: number
+  photo: Buffer
+  photoType: string
+}) {
   return enqueue(async () => {
-    const name = clip(input.name, 120)
-    const size = clip(input.size, 40)
+    const title = clip(input.name, 120)
+    const description = clip(input.size, 80)
     const storeCost = moneyAmount(input.storeCost, 100000)
     const profit = moneyAmount(input.profit, 100000)
-    if (!name || !size || storeCost === null || storeCost <= 0 || profit === null) return { ok: false as const, error: "fields" as const }
+    const window = launchWindow(input.hours)
+    if (!title || storeCost === null || storeCost <= 0 || profit === null || !window) return { ok: false as const, error: "fields" as const }
     if (input.photo.length < 32 || input.photo.length > 8_000_000) return { ok: false as const, error: "photo" as const }
     const extension = photoExtension(input.photo, input.photoType)
     if (!extension) return { ok: false as const, error: "photo" as const }
@@ -148,20 +244,77 @@ export function addHotSale(input: { name: string; size: string; storeCost: numbe
     await writeFile(path.join(uploadDirectory, `${id}.${extension}`), input.photo)
     const item: HotSaleItem = {
       id,
-      name,
-      size,
+      name: title,
+      title,
+      size: description,
+      description,
       storeCost,
       profit,
       finalPrice: quote.finalPrice,
+      price: quote.finalPrice,
       rounded: input.roundUp,
       photo,
+      image_url: photo,
       sold: false,
-      createdAt: new Date().toISOString(),
+      createdAt: window.last_launched_at,
+      expires_at: window.expires_at,
+      last_launched_at: window.last_launched_at,
+      is_archived: false,
     }
     const state = await readFileState()
     state.items = [item, ...state.items]
     await writeFileState(state)
     return { ok: true as const, item }
+  })
+}
+
+export function relaunchHotSale(input: { id: string; title: string; description: string; price: number; hours: number }) {
+  return enqueue(async () => {
+    if (!/^hs_[0-9a-f-]{36}$/i.test(input.id)) return { ok: false as const, error: "missing" as const }
+    const title = clip(input.title, 120)
+    const description = clip(input.description, 80)
+    const price = moneyAmount(input.price, 100000)
+    const window = launchWindow(input.hours)
+    if (!title || price === null || price <= 0 || !window) return { ok: false as const, error: "fields" as const }
+    const state = await readFileState()
+    const item = state.items.find((entry) => entry.id === input.id)
+    if (!item) return { ok: false as const, error: "missing" as const }
+    item.title = title
+    item.name = title
+    item.description = description
+    item.size = description
+    item.price = price
+    item.finalPrice = price
+    item.expires_at = window.expires_at
+    item.last_launched_at = window.last_launched_at
+    item.is_archived = false
+    item.sold = false
+    await writeFileState(state)
+    return { ok: true as const, item }
+  })
+}
+
+export function finishHotSale(id: string) {
+  return enqueue(async () => {
+    if (!/^hs_[0-9a-f-]{36}$/i.test(id)) return { ok: false as const }
+    const state = await readFileState()
+    const item = state.items.find((entry) => entry.id === id)
+    if (!item) return { ok: false as const }
+    item.expires_at = new Date().toISOString()
+    await writeFileState(state)
+    return { ok: true as const }
+  })
+}
+
+export function archiveHotSale(id: string, archived: boolean) {
+  return enqueue(async () => {
+    if (!/^hs_[0-9a-f-]{36}$/i.test(id)) return { ok: false as const }
+    const state = await readFileState()
+    const item = state.items.find((entry) => entry.id === id)
+    if (!item) return { ok: false as const }
+    item.is_archived = archived
+    await writeFileState(state)
+    return { ok: true as const }
   })
 }
 

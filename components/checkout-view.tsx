@@ -95,9 +95,10 @@ export function CheckoutView({
     customerSignature,
     lines: items.map((item) => ({
       productId: item.productSlug,
-      qty: item.qty,
+      qty: item.hotSaleItemId ? 1 : item.qty,
       color: item.color,
       optionLabel: item.optionLabel,
+      hotSaleItemId: item.hotSaleItemId,
     })),
   }
 
