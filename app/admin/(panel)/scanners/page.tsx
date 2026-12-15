@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Glasses, Shirt, ShoppingBag, Store } from "lucide-react"
+import { Glasses, Shirt, ShoppingBag, Sparkles, Store } from "lucide-react"
 import { AdminBack } from "@/components/admin/admin-back"
 import { requireAdmin } from "@/lib/admin/guard"
 
@@ -13,6 +13,7 @@ const scanners = [
   { href: "/admin/scanners/sunglasshut" as const, title: "sunglasshut.com", icon: Glasses },
   { href: "/admin/scanners/uniqlo" as const, title: "uniqlo.com", icon: Shirt },
   { href: "/admin/scanners/macys" as const, title: "macys.com", icon: ShoppingBag },
+  { href: "/admin/scanners/sephora" as const, title: "sephora.com", icon: Sparkles },
 ]
 
 export default async function ScannersPage() {

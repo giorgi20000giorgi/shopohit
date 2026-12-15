@@ -201,10 +201,17 @@ export class BaseScannerEngine {
     this.context = await chromium.launchPersistentContext(profileDirectory, {
       channel: "chrome",
       headless: false,
+      chromiumSandbox: true,
       viewport: { width: 1366, height: 900 },
       locale: "en-US",
-      args: ["--disable-blink-features=AutomationControlled"],
       ignoreDefaultArgs: ["--enable-automation"],
+    })
+    await this.context.addInitScript(() => {
+      try {
+        Object.defineProperty(navigator, "webdriver", { get: () => undefined })
+      } catch {
+        // This Chrome build does not allow the property to be redefined.
+      }
     })
     this.page = this.context.pages()[0] || (await this.context.newPage())
     this.page.setDefaultTimeout(30_000)

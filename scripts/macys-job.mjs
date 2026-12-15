@@ -1,5 +1,7 @@
+import { spawn } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import { BaseScannerEngine, BLOCK_MESSAGE, photoTextBlocked, priceOf } from "./scanners/engine.mjs"
 
 const engine = new BaseScannerEngine({
@@ -10,12 +12,9 @@ const engine = new BaseScannerEngine({
 const SOURCE_PREFIX = "macys:74:"
 const productsPath = new URL("../data/products.json", import.meta.url)
 const progressPath = new URL("../data/macys-progress.json", import.meta.url)
-
-const GROUPS = {
-  bags: "https://www.macys.com/shop/womens/handbags-wallets-accessories?id=26846",
-  watches: "https://www.macys.com/shop/jewelry-watches/watches?id=239616",
-  perfume: "https://www.macys.com/shop/beauty/fragrance?id=277259",
-}
+const profileDirectory = fileURLToPath(new URL("../data/scanner-chrome/", import.meta.url))
+const CDP_PORT = 9222
+let connectedBrowser = null
 
 const PLACES = {
   wallets: { categorySlug: "bags", categoryName: "ჩანთები და აქსესუარები", subcategorySlug: "wallets", subcategoryName: "საფულეები", weightKg: 0.3 },
@@ -35,6 +34,160 @@ function readEnv(name) {
 
 function pause(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms + Math.floor(Math.random() * 500)))
+}
+
+async function humanWait(page) {
+  const ms = 5000 + Math.floor(Math.random() * 4001)
+  if (page) await page.waitForTimeout(ms).catch(() => pause(ms))
+  else await pause(ms)
+}
+
+function chromeExecutable() {
+  const candidates = [
+    process.env.LOCALAPPDATA && `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+  ].filter(Boolean)
+  return candidates.find((entry) => existsSync(entry)) || ""
+}
+
+async function cdpReady() {
+  try {
+    const response = await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`, { signal: AbortSignal.timeout(1500) })
+    if (!response.ok) return false
+    const body = await response.json()
+    return typeof body?.webSocketDebuggerUrl === "string"
+  } catch {
+    return false
+  }
+}
+
+async function launchSystemChrome() {
+  const executable = chromeExecutable()
+  if (!executable) throw new Error("chrome")
+  await mkdir(profileDirectory, { recursive: true })
+  const child = spawn(
+    executable,
+    [`--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${profileDirectory}`],
+    { detached: true, stdio: "ignore" },
+  )
+  child.unref()
+}
+
+async function connectChrome() {
+  if (!(await cdpReady())) {
+    await launchSystemChrome()
+    await new Promise((resolve) => setTimeout(resolve, 3000))
+    const started = Date.now()
+    while (!(await cdpReady())) {
+      if (Date.now() - started > 12_000) throw new Error("cdp")
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+    }
+  }
+  const { chromium } = await import("playwright")
+  connectedBrowser = await chromium.connectOverCDP(`http://127.0.0.1:${CDP_PORT}`)
+  const context = connectedBrowser.contexts()[0]
+  if (!context) throw new Error("cdp")
+  const page = await context.newPage()
+  page.setDefaultTimeout(30_000)
+  page.setDefaultNavigationTimeout(30_000)
+  engine.page = page
+  const response = await page.goto("https://www.macys.com/", { waitUntil: "domcontentloaded", timeout: 30_000 })
+  await engine.readNavigation(response)
+  await humanWait(page)
+  return page
+}
+
+async function disconnectChrome() {
+  const browser = connectedBrowser
+  connectedBrowser = null
+  engine.page = null
+  if (browser) await browser.close().catch(() => {})
+}
+
+function onHome(url) {
+  try {
+    const parsed = new URL(url)
+    return parsed.hostname === "www.macys.com" && (parsed.pathname === "/" || parsed.pathname === "")
+  } catch {
+    return false
+  }
+}
+
+async function clickThrough(page, selector) {
+  const link = page.locator(selector).first()
+  await link.waitFor({ state: "visible", timeout: 15_000 })
+  await link.scrollIntoViewIfNeeded().catch(() => {})
+  await humanWait(page)
+  const response = await Promise.all([
+    page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 25_000 }).catch(() => null),
+    link.click(),
+  ]).then((result) => result[0])
+  if (response) await engine.readNavigation(response)
+  else if (await engine.pageBlocked()) await engine.registerBlock()
+}
+
+async function goHome(page) {
+  if (onHome(page.url())) return
+  await clickThrough(page, 'a[href="/"]')
+}
+
+async function openSection(page, group) {
+  await goHome(page)
+  if (group === "bags") {
+    await clickThrough(page, 'a[href*="handbags-wallets-accessories"]')
+    return
+  }
+  if (group === "watches") {
+    await clickThrough(page, 'a[href*="/shop/jewelry-watches"]')
+    await page.mouse.wheel(0, 700).catch(() => {})
+    await clickThrough(page, 'a[href*="id=239616"]')
+    return
+  }
+  await clickThrough(page, 'a[href*="/shop/beauty"]')
+  await page.mouse.wheel(0, 700).catch(() => {})
+  await clickThrough(page, 'a[href*="id=277259"], a[href*="/fragrance"]')
+}
+
+async function openListedProduct(page, id) {
+  const link = page.locator(`a[href*="ID=${id}"]`).first()
+  if ((await link.count().catch(() => 0)) === 0) return false
+  await link.scrollIntoViewIfNeeded().catch(() => {})
+  await humanWait(page)
+  const response = await Promise.all([
+    page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 25_000 }).catch(() => null),
+    link.click(),
+  ]).then((result) => result[0])
+  if (response) await engine.readNavigation(response)
+  await page.waitForSelector("h1", { timeout: 15_000 }).catch(() => {})
+  return page.url().includes(`ID=${id}`)
+}
+
+async function backToListing(page, group) {
+  const response = await page.goBack({ waitUntil: "domcontentloaded", timeout: 25_000 }).catch(() => null)
+  if (response) await engine.readNavigation(response)
+  await humanWait(page)
+  if (/\/shop\/product\//.test(page.url())) await openSection(page, group)
+}
+
+async function nextListingPage(page) {
+  const next = page.locator('a[rel="next"], a[aria-label*="Next" i], button[aria-label*="Next" i]').first()
+  if ((await next.count().catch(() => 0)) === 0) return false
+  if (!(await next.isVisible().catch(() => false))) return false
+  await humanWait(page)
+  const response = await Promise.all([
+    page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 25_000 }).catch(() => null),
+    next.click(),
+  ]).then((result) => result[0])
+  if (response) await engine.readNavigation(response)
+  await page.waitForSelector('a[href*="/shop/product/"]', { timeout: 15_000 }).catch(() => {})
+  return true
+}
+
+function groupOf(product) {
+  if (product.categorySlug === "watches") return "watches"
+  if (product.categorySlug === "beauty") return "perfume"
+  return "bags"
 }
 
 function phrase(text, words) {
@@ -210,12 +363,12 @@ async function snapshot(page) {
   })
 }
 
-async function openProduct(page, url) {
-  const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 })
-  await engine.readNavigation(response)
-  await page.waitForSelector("h1", { timeout: 15_000 }).catch(() => {})
-  await engine.humanPause()
-  return snapshot(page)
+async function openProduct(page, id, group) {
+  const opened = await openListedProduct(page, id)
+  if (!opened) return null
+  const shot = await snapshot(page)
+  await backToListing(page, group)
+  return shot
 }
 
 function sizeLabel(text) {
@@ -241,7 +394,7 @@ async function savePhotos(id, optionIndex, urls) {
 }
 
 async function buildProduct(page, link, group) {
-  const shot = await openProduct(page, link.url)
+  const shot = await snapshot(page)
   if (!shot?.name || shot.id !== link.id) return null
   if (/this item is unavailable|currently unavailable/i.test(shot.text)) return null
   const placeKey = macysPlace(shot.name)
@@ -287,34 +440,6 @@ async function buildProduct(page, link, group) {
   }
 }
 
-async function collect(page, startUrl, want) {
-  const found = []
-  const seen = new Set()
-  for (let pageIndex = 1; pageIndex <= 25 && found.length < want; pageIndex += 1) {
-    const url = pageIndex === 1 ? startUrl : `${startUrl}&pageIndex=${pageIndex}`
-    const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 })
-    await engine.readNavigation(response)
-    await page.waitForSelector('a[href*="/shop/product/"]', { timeout: 15_000 }).catch(() => {})
-    await engine.humanPause()
-    for (let step = 0; step < 3; step += 1) {
-      await page.mouse.wheel(0, 1200).catch(() => {})
-      await pause(350)
-    }
-    const hrefs = await page.evaluate(() => [...document.querySelectorAll('a[href*="/shop/product/"]')].map((link) => link.href))
-    let added = 0
-    for (const href of hrefs) {
-      const link = canonical(href)
-      if (!link || seen.has(link.id)) continue
-      seen.add(link.id)
-      found.push(link)
-      added += 1
-      if (found.length >= want) break
-    }
-    if (added === 0) break
-  }
-  return found
-}
-
 async function upload(site, token, body) {
   const response = await fetch(new URL("/api/scanners/macys", site), {
     method: "POST",
@@ -325,7 +450,7 @@ async function upload(site, token, body) {
 }
 
 async function updateExisting() {
-  const page = await engine.open()
+  const page = await connectChrome()
   const products = await readProducts()
   const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
   await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length || 0}`, result: null, error: null })
@@ -344,14 +469,20 @@ async function updateExisting() {
       await writeProducts(products)
       continue
     }
-    await engine.noteProduct()
+    const webId = source.slice(SOURCE_PREFIX.length)
+    const group = groupOf(product)
     let shot = null
     try {
-      shot = await openProduct(page, url)
+      await openSection(page, group)
+      for (let pageIndex = 0; pageIndex < 8 && !shot; pageIndex += 1) {
+        if (pageIndex > 0 && !(await nextListingPage(page))) break
+        shot = await openProduct(page, webId, group)
+      }
     } catch (error) {
       if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
       shot = null
     }
+    if (!shot) continue
     const labels = (shot?.pickup || []).map((label) => String(label).trim().toLowerCase()).filter(Boolean)
     const options = (product.options || []).map((option) => {
       if (!labels.length) return { ...option, qty: 0 }
@@ -372,7 +503,8 @@ async function updateExisting() {
 }
 
 async function addNew(group, limit) {
-  const page = await engine.open()
+  const page = await connectChrome()
+  await openSection(page, group)
   await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
   const products = await readProducts()
   const existing = new Set(
@@ -381,15 +513,13 @@ async function addNew(group, limit) {
   const seen = new Set()
   let added = 0
   for (let pageIndex = 1; added < limit && pageIndex <= 25; pageIndex += 1) {
-    const startUrl = GROUPS[group]
-    const url = pageIndex === 1 ? startUrl : `${startUrl}&pageIndex=${pageIndex}`
-    const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 })
-    await engine.readNavigation(response)
+    if (pageIndex > 1 && !(await nextListingPage(page))) break
     await page.waitForSelector('a[href*="/shop/product/"]', { timeout: 15_000 }).catch(() => {})
-    await engine.humanPause()
-    for (let step = 0; step < 3; step += 1) {
-      await page.mouse.wheel(0, 1400).catch(() => {})
-      await pause(400)
+    await humanWait(page)
+    await engine.humanize()
+    for (let step = 0; step < 2; step += 1) {
+      await page.mouse.wheel(0, 900).catch(() => {})
+      await pause(700)
     }
     const hrefs = await page.evaluate(() => [...document.querySelectorAll('a[href*="/shop/product/"]')].map((link) => link.href))
     const links = []
@@ -404,11 +534,12 @@ async function addNew(group, limit) {
       if (added >= limit) break
       if (existing.has(link.id)) continue
       await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
-      await engine.noteProduct()
       await engine.writeCheckpoint({ mode: "add", group, id: link.id, added, done: false })
       let product = null
       try {
-        product = await buildProduct(page, link, group)
+        const opened = await openListedProduct(page, link.id)
+        if (opened) product = await buildProduct(page, link, group)
+        if (/\/shop\/product\//.test(page.url())) await backToListing(page, group)
       } catch (error) {
         if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
         product = null
@@ -470,27 +601,23 @@ async function sync(site, token, fresh) {
 }
 
 async function probe() {
-  const page = await engine.open()
-  const response = await page.goto(GROUPS.bags, { waitUntil: "domcontentloaded", timeout: 30_000 })
-  await engine.readNavigation(response)
-  await page.waitForTimeout(2500)
+  const page = await connectChrome()
+  await openSection(page, "bags")
   const listing = await page.evaluate(() => ({
     title: document.title,
     links: document.querySelectorAll('a[href*="/shop/product/"]').length,
   }))
-  const shot = await openProduct(page, "https://www.macys.com/shop/product/michael-michael-kors-whitley-medium-tote-bag?ID=28313296")
+  const href = await page.evaluate(() => document.querySelector('a[href*="/shop/product/"]')?.href || "")
+  const id = canonical(href)?.id || ""
+  const shot = id ? await openProduct(page, id, "bags") : null
   console.log(
     JSON.stringify({
       listing,
-      url: "https://www.macys.com/shop/product/michael-michael-kors-whitley-medium-tote-bag?ID=28313296",
-      name: shot.name,
-      brand: shot.brand,
-      price: readPrices(shot.text),
-      place: macysPlace(shot.name),
-      colors: shot.colors.slice(0, 6),
-      images: shot.images.length,
-      inStore: shot.inStore,
-      pickup: shot.pickup,
+      name: shot?.name || "",
+      brand: shot?.brand || "",
+      price: shot ? readPrices(shot.text) : null,
+      place: shot ? macysPlace(shot.name) : null,
+      pickup: shot?.pickup || [],
     }),
   )
 }
@@ -523,5 +650,6 @@ try {
   }
   process.exitCode = 1
 } finally {
+  await disconnectChrome()
   await engine.close()
 }

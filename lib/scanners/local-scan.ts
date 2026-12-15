@@ -18,6 +18,7 @@ const famousProgress = path.join(process.cwd(), "data", "scan-progress.json")
 const sunglassProgress = path.join(process.cwd(), "data", "sgh-progress.json")
 const uniqloProgress = path.join(process.cwd(), "data", "uq-progress.json")
 const macysProgress = path.join(process.cwd(), "data", "macys-progress.json")
+const sephoraProgress = path.join(process.cwd(), "data", "sephora-progress.json")
 
 function localHost(value: string) {
   const host = value.split(":")[0]?.toLowerCase() ?? ""
@@ -45,6 +46,7 @@ async function anotherScanRunning(current: string) {
     ["sunglass", sunglassProgress],
     ["uniqlo", uniqloProgress],
     ["macys", macysProgress],
+    ["sephora", sephoraProgress],
   ] as const
   for (const [name, file] of files) {
     if (name === current) continue
@@ -163,6 +165,40 @@ export async function startMacysScan(
   const progress = { running: true, message: "მუშავდება 0 / …", result: null, error: null }
   await writeFile(macysProgress, `${JSON.stringify(progress)}\n`)
   const args = [path.join(process.cwd(), "scripts", "macys-job.mjs"), mode]
+  if (mode === "add") args.push(String(amount), group)
+  const child = spawn(process.execPath, args, {
+    cwd: process.cwd(),
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true,
+  })
+  child.unref()
+  return progress
+}
+
+export async function readSephoraScan() {
+  await requireAdmin("scanners")
+  return readProgress(sephoraProgress)
+}
+
+export async function startSephoraScan(
+  mode: "update" | "add" | "sync",
+  count = 50,
+  category: "perfume" | "hair" = "perfume",
+) {
+  await requireAdmin("scanners")
+  const host = (await headers()).get("host") ?? ""
+  if (process.env.NODE_ENV === "production" || !localHost(host)) {
+    return { ...idle, error: "სკანერი მხოლოდ ლოკალურ კომპიუტერზე ეშვება." }
+  }
+  const current = await readProgress(sephoraProgress)
+  if (current.running) return current
+  if (await anotherScanRunning("sephora")) return { ...idle, error: "სკანერი უკვე მუშაობს." }
+  const group = category === "hair" ? "hair" : "perfume"
+  const amount = Math.min(50, Math.max(1, Math.floor(Number(count)) || 50))
+  const progress = { running: true, message: "მუშავდება 0 / …", result: null, error: null }
+  await writeFile(sephoraProgress, `${JSON.stringify(progress)}\n`)
+  const args = [path.join(process.cwd(), "scripts", "sephora-job.mjs"), mode]
   if (mode === "add") args.push(String(amount), group)
   const child = spawn(process.execPath, args, {
     cwd: process.cwd(),

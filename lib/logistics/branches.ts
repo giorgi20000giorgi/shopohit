@@ -82,6 +82,23 @@ const SEED_BRANCHES: Branch[] = [
     longitude: -75.653696,
     placeId: "",
   },
+  {
+    id: "sephora-0644",
+    store: "sephora",
+    storeCode: "0644",
+    name: "Sephora — Christiana Mall",
+    address: {
+      street: "118 Christiana Mall",
+      addressLine2: "",
+      city: "Newark",
+      state: "DE",
+      zipCode: "19702",
+      country: "US",
+    },
+    latitude: 39.67951,
+    longitude: -75.65265,
+    placeId: "",
+  },
 ]
 
 export function branchIdentity(store: string, storeCode: string): { store: string; storeCode: string } | { error: string } {
