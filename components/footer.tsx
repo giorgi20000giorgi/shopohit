@@ -20,14 +20,14 @@ export function Footer() {
 
   return (
     <footer className="mt-auto border-t border-neutral-200 bg-white">
-      <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-5">
-        <div>
+      <Container className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-10 py-14 lg:flex-row lg:items-start">
+        <div className="flex flex-col items-center text-center">
           <Logo />
           <p className="mt-4 max-w-xs text-sm leading-6 text-neutral-600">{t.footer.blurb}</p>
         </div>
-        <div>
+        <div className="flex flex-col items-center text-center">
           <h2 className="text-sm font-semibold text-neutral-950">{t.footer.quick}</h2>
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-4 flex flex-col items-center space-y-2">
             {quickLinks.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className="text-sm text-neutral-600 hover:text-neutral-950">
@@ -37,9 +37,9 @@ export function Footer() {
             ))}
           </ul>
         </div>
-        <div>
+        <div className="flex flex-col items-center text-center">
           <h2 className="text-sm font-semibold text-neutral-950">{t.footer.categories}</h2>
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-4 flex flex-col items-center space-y-2">
             {categories.map((category) => (
               <li key={category.slug}>
                 <Link
@@ -52,27 +52,9 @@ export function Footer() {
             ))}
           </ul>
         </div>
-        <div>
-          <h2 className="text-sm font-semibold text-neutral-950">{t.footer.contact}</h2>
-          <a href="mailto:support@shopohit.com" className="mt-4 inline-block text-sm text-neutral-600 hover:text-neutral-950">
-            support@shopohit.com
-          </a>
-          <h3 className="mt-8 text-sm font-semibold text-neutral-950">{t.footer.social}</h3>
-          <div className="mt-4 flex items-center gap-3">
-            <SocialLink label={t.footer.facebook} href="https://facebook.com">
-              <FacebookLogo />
-            </SocialLink>
-            <SocialLink label={t.footer.instagram} href="https://instagram.com">
-              <InstagramLogo />
-            </SocialLink>
-            <SocialLink label={t.footer.tiktok} href="https://www.tiktok.com">
-              <TikTokLogo />
-            </SocialLink>
-          </div>
-        </div>
-        <div>
+        <div className="flex flex-col items-center text-center">
           <h2 className="text-sm font-semibold text-neutral-950">{t.footer.info}</h2>
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-4 flex flex-col items-center space-y-2">
             <li>
               <Link href="/terms" className="text-sm text-neutral-600 hover:text-neutral-950">
                 {t.footer.terms}
@@ -89,6 +71,24 @@ export function Footer() {
               </Link>
             </li>
           </ul>
+        </div>
+        <div className="flex flex-col items-center text-center">
+          <h2 className="text-sm font-semibold text-neutral-950">{t.footer.contact}</h2>
+          <a href="mailto:support@shopohit.com" className="mt-4 inline-block text-sm text-neutral-600 hover:text-neutral-950">
+            support@shopohit.com
+          </a>
+          <h3 className="mt-8 text-sm font-semibold text-neutral-950">{t.footer.social}</h3>
+          <div className="mt-4 flex items-center justify-center gap-3">
+            <SocialLink label={t.footer.facebook} href="https://facebook.com">
+              <FacebookLogo />
+            </SocialLink>
+            <SocialLink label={t.footer.instagram} href="https://instagram.com">
+              <InstagramLogo />
+            </SocialLink>
+            <SocialLink label={t.footer.tiktok} href="https://www.tiktok.com">
+              <TikTokLogo />
+            </SocialLink>
+          </div>
         </div>
       </Container>
       <div className="border-t border-neutral-200">
