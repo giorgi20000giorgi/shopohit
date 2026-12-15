@@ -21,20 +21,65 @@ function cachePath(url) {
   return path.join(cacheDirectory, `${createHash("sha256").update(url).digest("hex")}.webp`)
 }
 
+const PERSON_TEXT = /(?:^|[^a-z0-9])(?:on-model|onmodel|lifestyle|lookbook|model|wear)(?=$|[^a-z0-9])/i
+let faceModel = null
+let tfApi = null
+
+export function photoTextBlocked(url, description = "") {
+  return PERSON_TEXT.test(`${url || ""}\n${description || ""}`)
+}
+
+async function faceModelReady() {
+  if (faceModel) return faceModel
+  const tf = await import("@tensorflow/tfjs")
+  await import("@tensorflow/tfjs-backend-cpu")
+  const blazeface = await import("@tensorflow-models/blazeface")
+  await tf.setBackend("cpu")
+  await tf.ready()
+  tfApi = tf
+  faceModel = await blazeface.load()
+  return faceModel
+}
+
+function faceProbability(face) {
+  const probability = face?.probability
+  const value = Array.isArray(probability) ? probability[0] : probability
+  return typeof value === "number" ? value : 0
+}
+
+function rgbFromJpeg(bytes) {
+  return import("jpeg-js").then((jpeg) => {
+    const decoded = jpeg.default.decode(bytes, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 256 })
+    const maxWidth = 480
+    const scale = decoded.width > maxWidth ? maxWidth / decoded.width : 1
+    const width = Math.max(1, Math.round(decoded.width * scale))
+    const height = Math.max(1, Math.round(decoded.height * scale))
+    const rgb = new Int32Array(width * height * 3)
+    for (let y = 0; y < height; y += 1) {
+      const sourceY = Math.min(decoded.height - 1, Math.floor(y / scale))
+      for (let x = 0; x < width; x += 1) {
+        const sourceX = Math.min(decoded.width - 1, Math.floor(x / scale))
+        const input = (sourceY * decoded.width + sourceX) * 4
+        const output = (y * width + x) * 3
+        rgb[output] = decoded.data[input]
+        rgb[output + 1] = decoded.data[input + 1]
+        rgb[output + 2] = decoded.data[input + 2]
+      }
+    }
+    return { width, height, rgb }
+  })
+}
+
 export function priceOf(cost, compareCost) {
-  const profit = Math.max(10, cost * 0.15)
-  const selling = Math.ceil((cost + profit + 0.3) / 0.955 - 1e-6)
-  const compareSelling =
-    compareCost !== null && compareCost > cost
-      ? Math.ceil((compareCost + Math.max(10, compareCost * 0.15) + 0.3) / 0.955 - 1e-6)
-      : null
   const storePrice = Math.round(cost * 100) / 100
+  const compare =
+    compareCost !== null && compareCost > cost ? Math.round(compareCost * 100) / 100 : null
   return {
     storePrice,
-    sellingPrice: selling,
+    sellingPrice: storePrice,
     costUsd: storePrice,
-    priceUsd: selling,
-    compareAtUsd: compareSelling !== null && compareSelling > selling ? compareSelling : null,
+    priceUsd: storePrice,
+    compareAtUsd: compare !== null && compare > storePrice ? compare : null,
   }
 }
 
@@ -261,12 +306,62 @@ export class BaseScannerEngine {
     return null
   }
 
-  async downloadPhoto(url, { fresh = false } = {}) {
+  async rasterRgb(bytes) {
+    const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+    if (jpeg) return rgbFromJpeg(bytes)
     this.ensureRunning()
+    await this.open()
+    return this.page.evaluate(async (b64) => {
+      const binary = atob(b64)
+      const raw = new Uint8Array(binary.length)
+      for (let index = 0; index < binary.length; index += 1) raw[index] = binary.charCodeAt(index)
+      const bitmap = await createImageBitmap(new Blob([raw]))
+      const maxWidth = 480
+      const scale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1
+      const width = Math.max(1, Math.round(bitmap.width * scale))
+      const height = Math.max(1, Math.round(bitmap.height * scale))
+      const canvas = document.createElement("canvas")
+      canvas.width = width
+      canvas.height = height
+      const context = canvas.getContext("2d", { willReadFrequently: true })
+      if (!context) return null
+      context.drawImage(bitmap, 0, 0, width, height)
+      bitmap.close?.()
+      const data = context.getImageData(0, 0, width, height).data
+      const rgb = []
+      for (let index = 0; index < data.length; index += 4) {
+        rgb.push(data[index], data[index + 1], data[index + 2])
+      }
+      return { width, height, rgb }
+    }, bytes.toString("base64"))
+  }
+
+  async showsPerson(bytes) {
+    let image
+    try {
+      const model = await faceModelReady()
+      const raster = await this.rasterRgb(bytes)
+      if (!raster?.rgb || raster.width < 1 || raster.height < 1) return true
+      image = tfApi.tensor3d(raster.rgb, [raster.height, raster.width, 3], "int32")
+      const found = await model.estimateFaces(image, false)
+      return found.some((face) => faceProbability(face) >= 0.75)
+    } catch {
+      return true
+    } finally {
+      image?.dispose?.()
+    }
+  }
+
+  async downloadPhoto(url, { fresh = false, description = "" } = {}) {
+    this.ensureRunning()
+    if (photoTextBlocked(url, description)) return { blocked: true }
     if (!fresh) {
       try {
         const cached = await readFile(cachePath(url))
-        if (isWebp(cached) && cached.length >= 1000 && cached.length <= 400_000) return { bytes: cached, ext: "webp" }
+        if (isWebp(cached) && cached.length >= 1000 && cached.length <= 400_000) {
+          if (await this.showsPerson(cached)) return { blocked: true }
+          return { bytes: cached, ext: "webp" }
+        }
       } catch {
         // This photo is not cached yet.
       }
@@ -274,6 +369,7 @@ export class BaseScannerEngine {
     await this.humanPause()
     const bytes = await this.pull(url, true)
     if (!bytes || !isWebp(bytes) || bytes.length < 1000 || bytes.length > 400_000) return null
+    if (await this.showsPerson(bytes)) return { blocked: true }
     await mkdir(cacheDirectory, { recursive: true })
     await writeFile(cachePath(url), bytes)
     return { bytes, ext: "webp" }

@@ -17,6 +17,7 @@ const idle: ScanProgress = { running: false, message: null, result: null, error:
 const famousProgress = path.join(process.cwd(), "data", "scan-progress.json")
 const sunglassProgress = path.join(process.cwd(), "data", "sgh-progress.json")
 const uniqloProgress = path.join(process.cwd(), "data", "uq-progress.json")
+const macysProgress = path.join(process.cwd(), "data", "macys-progress.json")
 
 function localHost(value: string) {
   const host = value.split(":")[0]?.toLowerCase() ?? ""
@@ -43,6 +44,7 @@ async function anotherScanRunning(current: string) {
     ["famous", famousProgress],
     ["sunglass", sunglassProgress],
     ["uniqlo", uniqloProgress],
+    ["macys", macysProgress],
   ] as const
   for (const [name, file] of files) {
     if (name === current) continue
@@ -128,6 +130,40 @@ export async function startUniqloScan(mode: "update" | "add" | "sync", count = 1
   await writeFile(uniqloProgress, `${JSON.stringify(progress)}\n`)
   const args = [path.join(process.cwd(), "scripts", "uniqlo-job.mjs"), mode]
   if (mode === "add") args.push(String(amount))
+  const child = spawn(process.execPath, args, {
+    cwd: process.cwd(),
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true,
+  })
+  child.unref()
+  return progress
+}
+
+export async function readMacysScan() {
+  await requireAdmin("scanners")
+  return readProgress(macysProgress)
+}
+
+export async function startMacysScan(
+  mode: "update" | "add" | "sync",
+  count = 50,
+  category: "bags" | "watches" | "perfume" = "bags",
+) {
+  await requireAdmin("scanners")
+  const host = (await headers()).get("host") ?? ""
+  if (process.env.NODE_ENV === "production" || !localHost(host)) {
+    return { ...idle, error: "სკანერი მხოლოდ ლოკალურ კომპიუტერზე ეშვება." }
+  }
+  const current = await readProgress(macysProgress)
+  if (current.running) return current
+  if (await anotherScanRunning("macys")) return { ...idle, error: "სკანერი უკვე მუშაობს." }
+  const group = category === "watches" || category === "perfume" ? category : "bags"
+  const amount = Math.min(50, Math.max(1, Math.floor(Number(count)) || 50))
+  const progress = { running: true, message: "მუშავდება 0 / …", result: null, error: null }
+  await writeFile(macysProgress, `${JSON.stringify(progress)}\n`)
+  const args = [path.join(process.cwd(), "scripts", "macys-job.mjs"), mode]
+  if (mode === "add") args.push(String(amount), group)
   const child = spawn(process.execPath, args, {
     cwd: process.cwd(),
     detached: true,

@@ -10,6 +10,7 @@ export async function savePriceRules(drafts: PriceRuleDraft[]) {
   await requireAdmin("prices")
   const allowed = new Set<string>()
   for (const category of categories) {
+    allowed.add(category.slug)
     for (const sub of category.subcategories) allowed.add(priceRuleKey(category.slug, sub.slug))
   }
   const parsed = rulesFromDrafts(drafts, allowed)

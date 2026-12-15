@@ -12,8 +12,7 @@ import { sendOrderInvoice } from "@/lib/mail/orders"
 import { listOrders, placeOrder } from "@/lib/orders/store"
 import { parseTermsAcceptance } from "@/lib/orders/terms"
 import type { Order, OrderContact, OrderLine } from "@/lib/orders/types"
-import { customerUnitPrice } from "@/lib/products/price-adjust"
-import { activeShelf } from "@/lib/products/sale-window"
+import { customerUnitPrice, unitStoreCost } from "@/lib/products/price-adjust"
 import { readPriceRules } from "@/lib/products/price-rules-store"
 import { readStoredProducts } from "@/lib/products/store"
 import { productPhoto } from "@/lib/orders/line-photo"
@@ -102,6 +101,7 @@ async function priceCheckoutLines(lines: CheckoutLineInput[], allowClosedHotSale
         brand: "",
         qty: 1,
         price: item.price,
+        storeCost: item.storeCost,
         color: "",
         optionLabel: item.size,
         ...(hotImage ? { image: hotImage } : {}),
@@ -115,12 +115,14 @@ async function priceCheckoutLines(lines: CheckoutLineInput[], allowClosedHotSale
     if (!product || !branch) return { ok: false as const, error: "pickup" as const }
     const color = text(typeof raw.color === "string" ? raw.color : "", 80)
     const image = productPhoto(product, color)
+    const storeCost = unitStoreCost(product)
     const line: OrderLine = {
       productId: product.id,
       name: product.name,
       brand: product.brand,
       qty: raw.qty,
-      price: customerUnitPrice(activeShelf(product), rules).price,
+      price: customerUnitPrice(product, rules).price,
+      ...(storeCost ? { storeCost } : {}),
       color,
       optionLabel: text(typeof raw.optionLabel === "string" ? raw.optionLabel : "", 80),
       ...(product.sourceUrl ? { sourceUrl: product.sourceUrl } : {}),

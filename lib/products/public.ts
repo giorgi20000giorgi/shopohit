@@ -132,7 +132,7 @@ export async function readAddedProducts() {
     .reverse()
     .flatMap((item) => {
       const shelf = activeShelf(item)
-      const shown = customerUnitPrice(shelf, rules)
+      const shown = customerUnitPrice(item, rules)
       const priced =
         shown.price === shelf.priceUsd && shown.compareAt === shelf.compareAtUsd
           ? shelf

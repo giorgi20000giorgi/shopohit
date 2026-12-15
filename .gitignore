@@ -43,6 +43,8 @@ data/sgh-synced-ids.json
 data/ff-synced-ids.json
 data/uq-progress.json
 data/uq-synced-ids.json
+data/macys-progress.json
+data/macys-synced-ids.json
 data/ff-plan.json
 data/ff-urls.json
 data/ff-cache/

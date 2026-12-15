@@ -60,17 +60,24 @@ function parseLine(value: unknown): OrderLine | null {
   if (!Number.isFinite(row.price) || row.price < 0) return null
   const sourceUrl = readSourceUrl(row.sourceUrl)
   const image = parseLineImage(row.image)
+  const storeCost = parseStoreCost(row.storeCost)
   return {
     productId: row.productId,
     name: row.name,
     brand: row.brand,
     qty: row.qty,
     price: row.price,
+    ...(storeCost ? { storeCost } : {}),
     color: clip(row.color, 80),
     optionLabel: clip(row.optionLabel, 80),
     ...(sourceUrl ? { sourceUrl } : {}),
     ...(image ? { image } : {}),
   }
+}
+
+function parseStoreCost(value: unknown) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0 || value > 100000) return undefined
+  return Math.round(value * 100) / 100
 }
 
 function parseLineImage(value: unknown) {

@@ -17,6 +17,7 @@ export function readSourceUrl(value: unknown) {
   if (/^https:\/\/www\.sunglasshut\.com\/us\/[A-Za-z0-9][A-Za-z0-9/_.-]{0,180}$/.test(value)) return value
   if (/^https:\/\/www\.uniqlo\.com\/us\/en\/products\/E[0-9]{5,9}-[0-9]{3}\/[0-9]{2}$/.test(value)) return value
   if (/^https:\/\/www\.famousfootwear\.com\/product\/[a-z0-9]+(?:-[a-z0-9]+){0,24}-[0-9]{4,12}$/.test(value)) return value
+  if (/^https:\/\/www\.macys\.com\/shop\/product\/[a-z0-9]+(?:-[a-z0-9]+){0,48}\?ID=[0-9]{5,12}$/.test(value)) return value
   return undefined
 }
 

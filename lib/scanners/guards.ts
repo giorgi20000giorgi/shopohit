@@ -10,7 +10,9 @@ export function priceDroppedTooFar(previous: number, next: number) {
 }
 
 export function openIfStocked<T extends StoredProduct>(product: T): T {
-  const stocked = product.colors.some((color) => color.sizes.some((size) => size.qty > 0))
+  const stocked =
+    product.colors.some((color) => color.sizes.some((size) => size.qty > 0)) ||
+    product.options.some((option) => option.qty > 0)
   if (!stocked || product.inStock === true) return product
   return { ...product, inStock: true }
 }
@@ -55,7 +57,10 @@ function readSources(value: unknown, sourcePrefix: string) {
 }
 
 function hasQty(product: StoredProduct) {
-  return product.colors.some((color) => color.sizes.some((size) => size.qty > 0))
+  return (
+    product.colors.some((color) => color.sizes.some((size) => size.qty > 0)) ||
+    product.options.some((option) => option.qty > 0)
+  )
 }
 
 export async function markMissingStock(sourcePrefix: string, checked: string[], stocked: string[]) {
@@ -77,6 +82,7 @@ export async function markMissingStock(sourcePrefix: string, checked: string[], 
         ...color,
         sizes: color.sizes.map((size) => ({ ...size, qty: 0 })),
       })),
+      options: product.options.map((option) => ({ ...option, qty: 0 })),
     })
     marked += 1
     console.warn(`მარაგი ამოიწურა, პროდუქტი დარჩა ბაზაში: ${product.id} (${product.source})`)

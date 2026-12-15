@@ -25,8 +25,9 @@ export default function FinancePage({
       </div>
       <h1 className="mt-6 text-2xl font-semibold tracking-tight">ხარჯები და მოგება</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-500">
-        გადახდილი შეკვეთები, მაღაზიის თვითღირებულება, რუკიდან დაგროვილი მილები და ხელით ჩაწერილი ხარჯები. მილების ჟურნალი
-        Schedule C-სა და 1099-ისთვის ცალ-ცალკე იფილტრება.
+        გადახდილი შეკვეთები. ხარჯია მაღაზიის ფასი, Stripe-ის საკომისიო (4.5% + $0.30 თითო გადახდაზე), რუკის მილები და
+        ხელით ჩაწერილი ხარჯები. დარჩენილი თანხა არის სუფთა მოგება. მილების ჟურნალი Schedule C-სა და 1099-ისთვის
+        ცალ-ცალკე იფილტრება.
       </p>
       <Suspense fallback={<div className="mt-6 h-40 animate-pulse rounded-3xl bg-neutral-100" />}>
         <FinanceLoader searchParams={searchParams} />
@@ -56,19 +57,19 @@ async function FinanceLoader({
       title: "პროდუქტების თვითღირებულება",
       english: "COGS",
       value: report.cogs,
-      note: report.missingCost > 0 ? `${report.missingCost} ცალს მაღაზიის ფასი კატალოგში აღარ აქვს` : "მაღაზიის ფასი × რაოდენობა",
+      note: report.missingCost > 0 ? `${report.missingCost} ცალს მაღაზიის ფასი აღარ აქვს` : "მაღაზიის ფასი × რაოდენობა",
     },
     {
       title: "ბიზნეს-ხარჯები სულ",
       english: "Total Expenses",
       value: report.totalExpenses,
-      note: `მილები ${formatMoney(report.mileageTotal)} · სხვა ${formatMoney(report.expenseTotal)}`,
+      note: `Stripe ${formatMoney(report.stripeTotal)} · მილები ${formatMoney(report.mileageTotal)} · სხვა ${formatMoney(report.expenseTotal)}`,
     },
     {
       title: "წმინდა მოგება",
       english: "Net Profit",
       value: report.net,
-      note: "შემოსავალი − თვითღირებულება − ხარჯები",
+      note: "შემოსავალი − მაღაზიის ფასი − Stripe − მილები − სხვა ხარჯები",
     },
   ]
   return (

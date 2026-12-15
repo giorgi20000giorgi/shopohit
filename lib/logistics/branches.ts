@@ -65,6 +65,23 @@ const SEED_BRANCHES: Branch[] = [
     longitude: -75.65245,
     placeId: "",
   },
+  {
+    id: "macys-74",
+    store: "macys",
+    storeCode: "74",
+    name: "Macy's — Christiana Mall",
+    address: {
+      street: "501 Christiana Mall",
+      addressLine2: "",
+      city: "Newark",
+      state: "DE",
+      zipCode: "19702",
+      country: "US",
+    },
+    latitude: 39.677447,
+    longitude: -75.653696,
+    placeId: "",
+  },
 ]
 
 export function branchIdentity(store: string, storeCode: string): { store: string; storeCode: string } | { error: string } {

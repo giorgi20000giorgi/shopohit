@@ -2,8 +2,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import jpeg from "jpeg-js"
-import { BaseScannerEngine, BLOCK_MESSAGE, priceOf, withRetry } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, photoTextBlocked, priceOf, withRetry } from "./scanners/engine.mjs"
 import { earliestSaleEnd, pricedSale } from "./scanners/sale-end.mjs"
 
 const engine = new BaseScannerEngine({
@@ -269,8 +268,6 @@ async function downloadImage(url) {
   return bytes
 }
 
-let tfApi = null
-let faceModel = null
 const cutoutBytes = new Map()
 
 function photoName(url) {
@@ -283,7 +280,7 @@ function photoName(url) {
 
 function isCutout(entry) {
   const url = imageUrl(entry)
-  if (!url) return false
+  if (!url || photoTextBlocked(url, photoName(url))) return false
   const name = photoName(url)
   if (!name.startsWith("goods_") || !/\.jpe?g$/i.test(name)) return false
   if (Array.isArray(entry?.model) && entry.model.length > 0) return false
@@ -315,63 +312,10 @@ function cutoutUrls(detail, display) {
   return [...new Set(urls)].sort((a, b) => cutoutRank(a) - cutoutRank(b) || a.localeCompare(b))
 }
 
-async function faceModelReady() {
-  if (faceModel) return faceModel
-  const tf = await import("@tensorflow/tfjs")
-  await import("@tensorflow/tfjs-backend-cpu")
-  const blazeface = await import("@tensorflow-models/blazeface")
-  await tf.setBackend("cpu")
-  await tf.ready()
-  tfApi = tf
-  faceModel = await blazeface.load()
-  return faceModel
-}
-
-function imageTensor(bytes) {
-  const decoded = jpeg.decode(bytes, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 256 })
-  const maxWidth = 480
-  const scale = decoded.width > maxWidth ? maxWidth / decoded.width : 1
-  const width = Math.max(1, Math.round(decoded.width * scale))
-  const height = Math.max(1, Math.round(decoded.height * scale))
-  const rgb = new Int32Array(width * height * 3)
-  for (let y = 0; y < height; y += 1) {
-    const sourceY = Math.min(decoded.height - 1, Math.floor(y / scale))
-    for (let x = 0; x < width; x += 1) {
-      const sourceX = Math.min(decoded.width - 1, Math.floor(x / scale))
-      const input = (sourceY * decoded.width + sourceX) * 4
-      const output = (y * width + x) * 3
-      rgb[output] = decoded.data[input]
-      rgb[output + 1] = decoded.data[input + 1]
-      rgb[output + 2] = decoded.data[input + 2]
-    }
-  }
-  return tfApi.tensor3d(rgb, [height, width, 3], "int32")
-}
-
-function faceProbability(face) {
-  const probability = face?.probability
-  const value = Array.isArray(probability) ? probability[0] : probability
-  return typeof value === "number" ? value : 0
-}
-
-async function showsPerson(bytes) {
-  const model = await faceModelReady()
-  let image
-  try {
-    image = imageTensor(bytes)
-    const found = await model.estimateFaces(image, false)
-    return found.some((face) => faceProbability(face) >= 0.75)
-  } catch {
-    return true
-  } finally {
-    image?.dispose?.()
-  }
-}
-
 async function loadCutout(url) {
   if (cutoutBytes.has(url)) return cutoutBytes.get(url)
   const bytes = await downloadImage(url)
-  const keep = bytes && !(await showsPerson(bytes)) ? bytes : null
+  const keep = bytes && !(await engine.showsPerson(bytes)) ? bytes : null
   cutoutBytes.set(url, keep)
   return keep
 }
@@ -555,7 +499,6 @@ async function updateExisting() {
 async function addNew(limit) {
   await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
   await confirmStore()
-  await faceModelReady()
   const share = quotas(limit)
   const products = await readProducts()
   const existing = new Set(

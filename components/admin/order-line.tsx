@@ -86,7 +86,7 @@ export function OrderLineCard({
             </button>
           </div>
         ) : (
-          <p className="mt-2 text-xs text-neutral-400">Hot Sale / ლინკი არ არის</p>
+          <p className="mt-2 text-xs text-neutral-400">ლინკი არ არის</p>
         )}
       </div>
     </li>

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
-import { BaseScannerEngine, BLOCK_MESSAGE, priceOf as markedPrice, withRetry } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, photoTextBlocked, priceOf as markedPrice, withRetry } from "./scanners/engine.mjs"
 import { pricedSale } from "./scanners/sale-end.mjs"
 
 const engine = new BaseScannerEngine({
@@ -166,11 +166,13 @@ function priceOf(hit) {
   }
 }
 
-async function downloadImage(url) {
-  const photo = await engine.downloadPhoto(url)
-  if (photo) return photo
+async function downloadImage(url, description = "") {
+  if (photoTextBlocked(url, description)) return null
+  const photo = await engine.downloadPhoto(url, { description })
+  if (photo?.blocked) return null
+  if (photo?.bytes) return photo
   const bytes = await engine.fetchBytes(url, 3_000_000)
-  if (!bytes) return null
+  if (!bytes || (await engine.showsPerson(bytes))) return null
   const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
   const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
   if (!png && !jpeg) return null
@@ -244,7 +246,7 @@ async function buildProduct(app, key, group) {
     const photos = photoUrls(sample.attachments)
     const images = []
     for (const photo of photos) {
-      const file = await downloadImage(photo.url)
+      const file = await downloadImage(photo.url, photo.angle)
       if (!file) continue
       const filename = `${index}-${photo.angle}.${file.ext}`
       const folder = new URL(`../public/uploads/products/${id}/`, import.meta.url)
@@ -463,7 +465,7 @@ async function refreshPhotos(app, key) {
           images.push(existing)
           continue
         }
-        const file = await downloadImage(photo.url)
+        const file = await downloadImage(photo.url, photo.angle)
         if (!file) continue
         const filename = `${folderIndex}-${photo.angle}.${file.ext}`
         const folder = new URL(`../public/uploads/products/${product.id}/`, import.meta.url)

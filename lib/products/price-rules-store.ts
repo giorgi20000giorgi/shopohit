@@ -9,7 +9,7 @@ function parsePriceRules(value: unknown): PriceRules {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {}
   const rules: PriceRules = {}
   for (const [key, row] of Object.entries(value)) {
-    if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(key) || !row || typeof row !== "object") continue
+    if (!/^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(key) || !row || typeof row !== "object") continue
     const mode = (row as { mode?: unknown }).mode
     const amount = (row as { amount?: unknown }).amount
     if ((mode !== "usd" && mode !== "percent") || typeof amount !== "number") continue

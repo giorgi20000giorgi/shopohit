@@ -26,9 +26,8 @@ export function listedPrices(
       ? { costUsd: undefined, storePrice: undefined, sellingPrice: value.priceUsd, priceUsd: value.priceUsd }
       : null
   }
-  const priceUsd = sellingPrice(cost)
   const rounded = Math.round(cost * 100) / 100
-  return { costUsd: rounded, storePrice: rounded, sellingPrice: priceUsd, priceUsd }
+  return { costUsd: rounded, storePrice: rounded, sellingPrice: rounded, priceUsd: rounded }
 }
 
 export function applyMarkup(cost: number, compareCost: number | null) {

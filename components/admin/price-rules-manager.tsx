@@ -45,27 +45,14 @@ function draftFromRule(rules: PriceRules, key: string): Draft {
   return rule ? { mode: rule.mode, amount: String(rule.amount) } : emptyDraft
 }
 
-function sameDraft(left: Draft, right: Draft) {
-  return left.mode === right.mode && left.amount === right.amount
-}
-
-function uniformDraft(drafts: Draft[]) {
-  const first = drafts[0]
-  if (!first || first.amount === "") return null
-  return drafts.every((draft) => sameDraft(draft, first)) ? first : null
-}
-
 function initialState(categories: CategoryView[], rules: PriceRules) {
   const groups: Record<string, Draft> = {}
   const tiles: Record<string, Draft> = {}
   for (const category of categories) {
-    const drafts = category.subcategories.map((sub) => {
-      const draft = draftFromRule(rules, priceRuleKey(category.slug, sub.slug))
-      tiles[priceRuleKey(category.slug, sub.slug)] = draft
-      return draft
-    })
-    const shared = uniformDraft(drafts)
-    groups[category.slug] = shared ? { ...shared } : emptyDraft
+    groups[category.slug] = draftFromRule(rules, category.slug)
+    for (const sub of category.subcategories) {
+      tiles[priceRuleKey(category.slug, sub.slug)] = draftFromRule(rules, priceRuleKey(category.slug, sub.slug))
+    }
   }
   return { groups, tiles }
 }
@@ -80,14 +67,8 @@ export function PriceRulesManager({ categories, rules }: { categories: CategoryV
   function updateGroup(slug: string, patch: Partial<Draft>) {
     setSaved(false)
     setState((current) => {
-      const category = categories.find((item) => item.slug === slug)
-      if (!category) return current
       const draft = { ...(current.groups[slug] ?? emptyDraft), ...patch }
-      const tiles = { ...current.tiles }
-      if ("amount" in patch || draft.amount !== "") {
-        for (const sub of category.subcategories) tiles[priceRuleKey(slug, sub.slug)] = { ...draft }
-      }
-      return { groups: { ...current.groups, [slug]: draft }, tiles }
+      return { groups: { ...current.groups, [slug]: draft }, tiles: current.tiles }
     })
   }
 
@@ -95,15 +76,9 @@ export function PriceRulesManager({ categories, rules }: { categories: CategoryV
     setSaved(false)
     setState((current) => {
       const key = priceRuleKey(category.slug, subSlug)
-      const tiles = { ...current.tiles, [key]: { ...current.tiles[key], ...patch } }
-      const drafts = category.subcategories.map((sub) => tiles[priceRuleKey(category.slug, sub.slug)])
-      const shared = uniformDraft(drafts)
       return {
-        tiles,
-        groups: {
-          ...current.groups,
-          [category.slug]: shared ? { ...shared } : { mode: current.groups[category.slug]?.mode ?? "usd", amount: "" },
-        },
+        groups: current.groups,
+        tiles: { ...current.tiles, [key]: { ...current.tiles[key], ...patch } },
       }
     })
   }
@@ -113,19 +88,25 @@ export function PriceRulesManager({ categories, rules }: { categories: CategoryV
     if (pending) return
     const drafts = []
     for (const category of categories) {
-      for (const sub of category.subcategories) {
-        const draft = state.tiles[priceRuleKey(category.slug, sub.slug)] ?? emptyDraft
-        if (draft.amount.trim() === "") continue
-        const amount = Number(draft.amount)
+      const rows = [
+        { subcategorySlug: "", draft: state.groups[category.slug] ?? emptyDraft },
+        ...category.subcategories.map((sub) => ({
+          subcategorySlug: sub.slug,
+          draft: state.tiles[priceRuleKey(category.slug, sub.slug)] ?? emptyDraft,
+        })),
+      ]
+      for (const row of rows) {
+        if (row.draft.amount.trim() === "") continue
+        const amount = Number(row.draft.amount)
         if (!Number.isFinite(amount)) {
-          setError("ფასნამატი არასწორია")
+          setError("მოგება არასწორია")
           setSaved(false)
           return
         }
         drafts.push({
           categorySlug: category.slug,
-          subcategorySlug: sub.slug,
-          mode: draft.mode,
+          subcategorySlug: row.subcategorySlug,
+          mode: row.draft.mode,
           amount,
         })
       }
@@ -148,7 +129,10 @@ export function PriceRulesManager({ categories, rules }: { categories: CategoryV
       {categories.map((category) => (
         <section key={category.slug} className="rounded-3xl border border-neutral-200 bg-white p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-semibold tracking-tight">{category.name}</h2>
+            <div>
+              <h2 className="text-base font-semibold tracking-tight">{category.name}</h2>
+              <p className="mt-1 text-xs text-neutral-500">ქვეკატეგორია ცვლის ამ მოგებას</p>
+            </div>
             <RuleControl
               label={category.name}
               mode={state.groups[category.slug]?.mode ?? "usd"}
@@ -161,9 +145,16 @@ export function PriceRulesManager({ categories, rules }: { categories: CategoryV
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {category.subcategories.map((sub) => {
               const draft = state.tiles[priceRuleKey(category.slug, sub.slug)] ?? emptyDraft
+              const parent = state.groups[category.slug] ?? emptyDraft
+              const inherited = draft.amount.trim() === "" && parent.amount.trim() !== ""
               return (
                 <li key={sub.slug} className="rounded-2xl border border-neutral-200 bg-white p-3">
                   <p className="text-sm font-medium">{sub.name}</p>
+                  {inherited ? (
+                    <p className="mt-1 text-xs text-neutral-400">
+                      კატეგორიის მოგება {parent.mode === "percent" ? `${parent.amount}%` : `$${parent.amount}`}
+                    </p>
+                  ) : null}
                   <div className="mt-3">
                     <RuleControl
                       label={sub.name}

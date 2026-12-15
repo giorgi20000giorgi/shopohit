@@ -17,6 +17,10 @@ export default function PricesPage() {
         <AdminBack />
       </div>
       <h1 className="mt-6 text-2xl font-semibold tracking-tight">ფასების მართვა</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-500">
+        ჩაწერილი რიცხვი არის მოგება. ქვეკატეგორია ცვლის კატეგორიის მოგებას. საიტის ფასი არის მაღაზიის ფასი + ეს
+        მოგება + Stripe-ის 4.5% და $0.30, მთელ დოლარამდე ზემოთ.
+      </p>
       <Suspense fallback={<div className="mt-6 h-40 animate-pulse rounded-3xl bg-neutral-100" />}>
         <PricesLoader />
       </Suspense>

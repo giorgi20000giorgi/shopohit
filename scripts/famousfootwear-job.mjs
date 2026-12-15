@@ -71,6 +71,14 @@ async function writeProducts(products) {
   await writeFile(productsPath, `${JSON.stringify(products, null, 2)}\n`)
 }
 
+function readStorePage(value, group) {
+  if (typeof value !== "string") return ""
+  const path = value.split("?")[0].replace(/^https:\/\/www\.famousfootwear\.com\/product\//, "").split("/")[0]
+  if (!path || path === value) return ""
+  const url = `https://www.famousfootwear.com/product/${path}`
+  return PAGE.test(url) && url.endsWith(`-${group}`) ? url : ""
+}
+
 function productPageUrl(brand, name, group) {
   const label = String(brand || "").trim()
   const title = String(name || "").trim()
@@ -153,9 +161,10 @@ function feedUrl(value) {
 
 let photoBlocked = 0
 
-async function downloadImage(url) {
-  const photo = await engine.downloadPhoto(url)
-  if (!photo) {
+async function downloadImage(url, description = "") {
+  const photo = await engine.downloadPhoto(url, { description })
+  if (photo?.blocked) return { blocked: true }
+  if (!photo?.bytes) {
     photoBlocked += 1
     return null
   }
@@ -308,6 +317,7 @@ async function buildProduct(token, group, skus) {
       "imagetoplarge",
       "imagebacklarge",
       "imagebottomlarge",
+      "clickableuri",
     ],
   )
   const variants = await allRows(token, `@objecttype==Variant @source==20000_FamousFootwear_Catalog @productgroupid==${group}`, [
@@ -316,7 +326,11 @@ async function buildProduct(token, group, skus) {
     "productwidth",
   ])
   const byStyle = new Map()
+  let sourcePage = ""
   for (const item of items) {
+    if (!sourcePage) {
+      sourcePage = readStorePage(item.clickableUri || item.raw?.clickableuri, group)
+    }
     const style = String(item.raw?.itemnumber || "")
     if (!style || byStyle.has(style)) continue
     const urls = ANGLES.map((angle, index) => {
@@ -361,8 +375,9 @@ async function buildProduct(token, group, skus) {
       .slice(0, 40)
     const images = []
     for (const [angle, url] of entry.color.urls.slice(0, 4)) {
-      const photo = await downloadImage(url)
-      if (photo) {
+      const photo = await downloadImage(url, angle)
+      if (photo?.blocked) continue
+      if (photo?.bytes) {
         const filename = `${index}-${angle}.${photo.ext}`
         const folder = new URL(`../public/uploads/products/${id}/`, import.meta.url)
         await mkdir(folder, { recursive: true })
@@ -384,7 +399,7 @@ async function buildProduct(token, group, skus) {
   if (colors.length === 0) return null
   const brand = brandName(first.branddisplayname || first.brand).slice(0, 40)
   const title = name.slice(0, 120)
-  const sourceUrl = productPageUrl(brand, title, group)
+  const sourceUrl = sourcePage || productPageUrl(brand, title, group)
   return {
     id,
     createdAt: new Date().toISOString(),
@@ -610,7 +625,7 @@ async function plan(token, limit) {
 
 async function probeFamous() {
   const priced = priceOf(59.99, null)
-  if (priced.storePrice !== 59.99 || priced.sellingPrice !== 74 || priced.priceUsd !== 74) throw new Error("price")
+  if (priced.storePrice !== 59.99 || priced.sellingPrice !== 59.99 || priced.priceUsd !== 59.99) throw new Error("price")
   await writeProgress({ running: true, message: "Chrome იხსნება", result: null, error: null })
   const photo = await engine.downloadPhoto("https://www.famousfootwear.com/blob/product-images/20000/99/59/8/99598_pair_feed1000.jpg", { fresh: true })
   const webp = photo ? photo.bytes.toString("ascii", 0, 4) === "RIFF" && photo.bytes.toString("ascii", 8, 12) === "WEBP" : false

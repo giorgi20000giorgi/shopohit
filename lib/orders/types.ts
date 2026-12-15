@@ -23,6 +23,8 @@ export type OrderLine = {
   brand: string
   qty: number
   price: number
+  /** Store price copied at checkout. Finance uses it after the catalog changes. */
+  storeCost?: number
   color: string
   optionLabel: string
   /** Original store page, copied at checkout so it survives catalog deletion. */
