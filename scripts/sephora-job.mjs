@@ -92,10 +92,12 @@ function colorHex(name) {
 function canonical(targetUrl, skuId) {
   try {
     const url = new URL(targetUrl, "https://www.sephora.com")
-    if (!/\/product\/[a-z0-9]+(?:-[a-z0-9]+)*-P[0-9]{4,12}$/i.test(url.pathname)) return ""
-    const slug = url.pathname.split("/").pop().toLowerCase()
+    const slug = (url.pathname.split("/").pop() || "")
+      .toLowerCase()
+      .replace(/-p([0-9]{4,12})$/, (_, id) => `-P${id}`)
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*-p[0-9]{4,12}$/i.test(slug)) return ""
     const value = `https://www.sephora.com/product/${slug}?skuId=${skuId}`
-    return /^https:\/\/www\.sephora\.com\/product\/[a-z0-9]+(?:-[a-z0-9]+)*-P[0-9]{4,12}\?skuId=[0-9]{5,12}$/.test(value) ? value : ""
+    return /^https:\/\/www\.sephora\.com\/product\/[a-z0-9]+(?:-[a-z0-9]+)*-p[0-9]{4,12}\?skuId=[0-9]{5,12}$/i.test(value) ? value : ""
   } catch {
     return ""
   }

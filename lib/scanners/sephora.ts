@@ -12,7 +12,7 @@ import type { StoredProduct } from "@/lib/products/types"
 const SOURCE_PREFIX = "sephora:0644:"
 const PRODUCT_ID = /^p_sephora0644_[0-9]{5,12}$/
 const IMAGE_NAME = /^0-[0-3]\.webp$/
-const SOURCE_URL = /^https:\/\/www\.sephora\.com\/product\/[a-z0-9]+(?:-[a-z0-9]+)*-P[0-9]{4,12}\?skuId=[0-9]{5,12}$/
+const SOURCE_URL = /^https:\/\/www\.sephora\.com\/product\/[a-z0-9]+(?:-[a-z0-9]+)*-P[0-9]{4,12}\?skuId=[0-9]{5,12}$/i
 
 const PLACES = {
   perfume: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "perfume", subcategoryName: "სუნამოები", weightKg: 0.4 },
