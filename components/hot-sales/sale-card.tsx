@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { money } from "@/lib/hot-sales/pricing"
+import { usePublicPrice } from "@/components/price"
 import { useCart } from "@/lib/cart"
 
 export type HotSaleCardData = {
@@ -25,6 +26,7 @@ export function HotSaleCard({
 }) {
   const router = useRouter()
   const { addItem, items, setOpen } = useCart()
+  const { format, local } = usePublicPrice()
   const expired = !item.expiresAt || Date.parse(item.expiresAt) <= now
   const remaining = item.expiresAt ? Math.max(0, Date.parse(item.expiresAt) - now) : 0
   const sold = item.sold
@@ -40,7 +42,7 @@ export function HotSaleCard({
       />
       <h3 className="mt-3 line-clamp-2 text-sm font-semibold">{item.name}</h3>
       {item.size ? <p className="mt-1 text-sm text-neutral-500">{item.size}</p> : null}
-      <p className="mt-2 text-base font-semibold">{money(item.price)}</p>
+      <p className="mt-2 text-base font-semibold">{local ? format(item.price) : money(item.price)}</p>
       {expired ? (
         <p className="mt-2 inline-flex w-fit rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">
           ჰოტ სეილები დასრულებულია

@@ -61,6 +61,7 @@ function parseStoredCountry(value: unknown): Country | null {
   ) {
     return null
   }
+  const lastRateUpdated = readStamp(country.lastRateUpdated)
   return {
     id: country.id,
     name: country.name,
@@ -71,8 +72,14 @@ function parseStoredCountry(value: unknown): Country | null {
     currencyCode: country.currencyCode.toUpperCase(),
     currencySymbol: country.currencySymbol,
     usdRate: country.usdRate,
+    ...(lastRateUpdated ? { lastRateUpdated } : {}),
     forwarders: parseForwarders(country.forwarders),
   }
+}
+
+function readStamp(value: unknown) {
+  if (typeof value !== "string" || value.length > 40) return undefined
+  return Number.isFinite(Date.parse(value)) ? value : undefined
 }
 
 async function writeCountries(countries: Country[]) {
@@ -83,7 +90,7 @@ async function writeCountries(countries: Country[]) {
   await rm(temp, { force: true })
 }
 
-export async function readCountries(): Promise<Country[]> {
+export async function loadCountries(): Promise<Country[]> {
   try {
     const raw = await readFile(file, "utf8")
     const parsed: unknown = JSON.parse(raw)
@@ -103,11 +110,18 @@ export async function readCountries(): Promise<Country[]> {
   }
 }
 
+export async function readCountries(): Promise<Country[]> {
+  const countries = await loadCountries()
+  const { ensureFreshRates } = await import("@/lib/countries/rates")
+  const wrote = await ensureFreshRates(countries)
+  return wrote ? loadCountries() : countries
+}
+
 let writeQueue: Promise<void> = Promise.resolve()
 
 export function updateCountries(mutate: (countries: Country[]) => Country[]) {
   const run = writeQueue.then(async () => {
-    const current = await readCountries()
+    const current = await loadCountries()
     await writeCountries(mutate(current))
   })
   writeQueue = run.then(

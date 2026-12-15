@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { requireAdmin } from "@/lib/admin/guard"
 import { syncCountryCookies, writeAdminCountry, writePublicCountry } from "@/lib/countries/cookies"
+import { rateForCountry } from "@/lib/products/money"
 import { duplicateCountryError, readCountryInput, readForwarderInput } from "@/lib/countries/schema"
 import { readCountries, updateCountries } from "@/lib/countries/store"
 import { locatePlace } from "@/lib/logistics/osm"
@@ -51,6 +52,7 @@ export async function addCountry(_state: ActionState, formData: FormData): Promi
   const country: Country = {
     id: crypto.randomUUID(),
     ...parsed.data,
+    usdRate: rateForCountry({ currencyCode: parsed.data.currencyCode }),
     visible: true,
     forwarders: [],
   }

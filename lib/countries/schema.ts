@@ -5,20 +5,15 @@ function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim()
 }
 
-function parseRate(value: string) {
-  const rate = Number(value.trim().replace(",", "."))
-  if (!Number.isFinite(rate) || rate <= 0) return null
-  return rate
-}
-
-export function readCountryInput(formData: FormData): { data: CountryInput } | { error: string } {
+export function readCountryInput(
+  formData: FormData,
+): { data: Omit<CountryInput, "usdRate" | "lastRateUpdated"> } | { error: string } {
   const name = text(formData, "name")
   const code = text(formData, "code").toUpperCase()
   const languageName = text(formData, "languageName")
   const languageCode = text(formData, "languageCode").toLowerCase()
   const currencyCode = text(formData, "currencyCode").toUpperCase()
   const currencySymbol = text(formData, "currencySymbol")
-  const usdRate = parseRate(text(formData, "usdRate"))
 
   if (!name || !languageName || !currencySymbol) return { error: "შეავსეთ ყველა ველი." }
   if (name.length > 80 || languageName.length > 80) return { error: "სახელი ძალიან გრძელია." }
@@ -32,10 +27,9 @@ export function readCountryInput(formData: FormData): { data: CountryInput } | {
     return { error: "ვალუტის კოდი უნდა იყოს 3 ლათინური ასო, მაგალითად GEL." }
   }
   if (currencySymbol.length > 4) return { error: "ვალუტის სიმბოლო ძალიან გრძელია." }
-  if (usdRate === null) return { error: "კურსი უნდა იყოს დადებითი რიცხვი. მაგალითად 2.70." }
 
   return {
-    data: { name, code, languageName, languageCode, currencyCode, currencySymbol, usdRate },
+    data: { name, code, languageName, languageCode, currencyCode, currencySymbol },
   }
 }
 
@@ -59,7 +53,7 @@ export function readForwarderInput(formData: FormData) {
 
 export function duplicateCountryError(
   countries: { id: string; code: string; languageCode: string }[],
-  input: CountryInput,
+  input: { code: string; languageCode: string },
   selfId?: string,
 ) {
   const others = countries.filter((country) => country.id !== selfId)

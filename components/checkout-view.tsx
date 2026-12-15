@@ -6,7 +6,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Input } from "@/components/ui/input"
 import { useI18n, usePageTitle } from "@/components/i18n-provider"
-import { formatPrice } from "@/lib/catalog"
+import { usePublicPrice } from "@/components/price"
+import { formatUsdEquivalent } from "@/lib/products/money"
 import { useCart } from "@/lib/cart"
 import { CheckoutPayment, checkoutDraftStorageKey, clearCheckoutSession, type CheckoutDraft } from "@/components/checkout-payment"
 import { SignaturePad } from "@/components/signature-pad"
@@ -41,6 +42,7 @@ export function CheckoutView({
   publishableKey: string
 }) {
   const { t } = useI18n()
+  const { format, local } = usePublicPrice()
   const router = useRouter()
   const { items, subtotal, clear } = useCart()
   const [firstName, setFirstName] = useState(contact.firstName)
@@ -365,13 +367,16 @@ export function CheckoutView({
                   {` · × ${item.qty}`}
                 </p>
               </div>
-              <p className="text-sm font-medium">{formatPrice(item.price * item.qty)}</p>
+              <p className="text-sm font-medium">{format(item.price * item.qty)}</p>
             </li>
           ))}
         </ul>
         <div className="mt-5 flex items-center justify-between border-t border-neutral-200 pt-4">
           <span className="text-sm text-neutral-600">{t.checkout.total}</span>
-          <span className="text-base font-semibold">{formatPrice(subtotal)}</span>
+          <span className="text-right text-base font-semibold">
+            {format(subtotal)}
+            {local ? <span className="ml-2 text-sm font-normal text-neutral-400">{formatUsdEquivalent(subtotal)}</span> : null}
+          </span>
         </div>
       </aside>
     </div>

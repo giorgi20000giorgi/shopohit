@@ -20,6 +20,8 @@ function parsePriceRules(value: unknown): PriceRules {
 }
 
 export async function readPriceRules(): Promise<PriceRules> {
+  const { ensureFreshRatesFromDisk } = await import("@/lib/countries/rates")
+  await ensureFreshRatesFromDisk()
   try {
     const raw = await readFile(file, "utf8")
     return parsePriceRules(JSON.parse(raw))

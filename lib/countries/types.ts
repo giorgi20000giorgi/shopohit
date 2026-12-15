@@ -27,6 +27,8 @@ export type Country = {
   currencySymbol: string
   /** Units of this currency in 1 USD. USD itself is 1. */
   usdRate: number
+  /** When the automatic rate service last wrote usdRate. */
+  lastRateUpdated?: string
   forwarders: Forwarder[]
 }
 

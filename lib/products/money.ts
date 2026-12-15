@@ -28,6 +28,41 @@ export function usdToLocal(usd: number, rate: number) {
   return Math.round(usd * rate * 100) / 100
 }
 
+function formatUsd(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+
+export function usesLocalCurrency(country: { currencyCode?: string; usdRate?: unknown } | null | undefined) {
+  const code = (country?.currencyCode ?? "USD").toUpperCase()
+  const rate = typeof country?.usdRate === "number" ? country.usdRate : Number.NaN
+  return code !== "USD" && Number.isFinite(rate) && rate > 0
+}
+
+export function formatPublicPrice(
+  usd: number,
+  country: { currencyCode?: string; currencySymbol?: string; usdRate?: number } | null | undefined,
+) {
+  if (!usesLocalCurrency(country)) return formatUsd(usd)
+  const amount = Math.round(usd * (country?.usdRate ?? 0))
+  const formatted = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(amount)
+  return `${formatted} ${country?.currencySymbol ?? ""}`.trim()
+}
+
+export function formatUsdEquivalent(usd: number) {
+  const whole = Math.round(usd * 100) % 100 === 0
+  const formatted = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  }).format(usd)
+  return `(${formatted} USD)`
+}
+
 export function formatLocal(amount: number, symbol: string) {
   const formatted = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 2,

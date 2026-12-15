@@ -309,17 +309,37 @@ function CountryFields({ country }: { country?: Country }) {
         required
         maxLength={4}
       />
-      <Field
-        label="კურსი (1 USD = )"
-        name="usdRate"
-        defaultValue={country ? String(country.usdRate) : ""}
-        placeholder="2.70"
-        required
-        inputMode="decimal"
-        className="sm:col-span-2"
-      />
+      <RateNote country={country} />
     </div>
   )
+}
+
+function RateNote({ country }: { country?: Country }) {
+  if (!country) {
+    return (
+      <p className="sm:col-span-2 text-sm text-neutral-500">კურსი ავტომატურად დაითვლება შენახვის შემდეგ.</p>
+    )
+  }
+  const rate = new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 }).format(country.usdRate)
+  return (
+    <div className="sm:col-span-2 rounded-2xl bg-neutral-50 px-3 py-3 text-sm text-neutral-600">
+      <p>
+        ავტომატური კურსი: 1 USD = {rate} {country.currencyCode}
+      </p>
+      <p className="mt-1">ბოლო განახლება: {formatRateUpdated(country.lastRateUpdated)}</p>
+    </div>
+  )
+}
+
+function formatRateUpdated(value: string | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return "—"
+  return new Intl.DateTimeFormat("ka-GE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Tbilisi",
+  }).format(date)
 }
 
 function Field({ label, className, ...props }: { label: string } & ComponentProps<typeof Input>) {

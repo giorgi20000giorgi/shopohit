@@ -124,6 +124,8 @@ function variantsOf(product: StoredProduct): Array<ProductVariant | null> {
 }
 
 export async function readAddedProducts() {
+  const { ensureFreshRatesFromDisk } = await import("@/lib/countries/rates")
+  await ensureFreshRatesFromDisk()
   const [stored, rules] = await Promise.all([readStoredProducts(), readPriceRules()])
   return stored
     .slice()

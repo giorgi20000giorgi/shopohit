@@ -13,12 +13,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { useI18n } from "@/components/i18n-provider"
-import { formatPrice } from "@/lib/catalog"
+import { usePublicPrice } from "@/components/price"
 import { useCart } from "@/lib/cart"
 
 export function CartDrawer() {
   const { items, open, setOpen, subtotal, updateQty, removeItem } = useCart()
   const { t, products } = useI18n()
+  const { format } = usePublicPrice()
   const count = items.reduce((sum, item) => sum + item.qty, 0)
 
   return (
@@ -96,7 +97,7 @@ export function CartDrawer() {
                         </button>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold">{formatPrice(item.price * item.qty)}</span>
+                        <span className="text-sm font-semibold">{format(item.price * item.qty)}</span>
                         <button
                           type="button"
                           aria-label={t.cart.remove}
@@ -118,7 +119,7 @@ export function CartDrawer() {
           <SheetFooter className="border-t border-neutral-200">
             <div className="mb-2 flex items-center justify-between text-sm">
               <span className="text-neutral-600">{t.cart.total}</span>
-              <span className="text-base font-semibold">{formatPrice(subtotal)}</span>
+              <span className="text-base font-semibold">{format(subtotal)}</span>
             </div>
             <Button className="h-11 w-full" nativeButton={false} render={<Link href="/checkout" />} onClick={() => setOpen(false)}>
               {t.cart.checkout}
