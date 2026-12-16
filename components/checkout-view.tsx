@@ -44,7 +44,7 @@ export function CheckoutView({
   const { t } = useI18n()
   const { format, local } = usePublicPrice()
   const router = useRouter()
-  const { items, subtotal, clear } = useCart()
+  const { items, subtotal, clear, removeProducts, setPrices } = useCart()
   const [firstName, setFirstName] = useState(contact.firstName)
   const [lastName, setLastName] = useState(contact.lastName)
   const [email, setEmail] = useState(contact.email)
@@ -77,11 +77,15 @@ export function CheckoutView({
                   ? t.checkout.paymentFailed
                   : error === "terms"
                     ? t.checkout.termsRequired
-                    : error === "signature"
+                      : error === "signature"
                       ? t.checkout.signatureRequired
-                      : error
-                      ? t.checkout.failed
-                      : null
+                      : error === "stock"
+                        ? t.checkout.stockGone
+                        : error === "verify"
+                          ? t.checkout.verifyFailed
+                          : error
+                            ? t.checkout.failed
+                            : null
 
   const draft: CheckoutDraft = {
     firstName,
@@ -230,7 +234,7 @@ export function CheckoutView({
   if (items.length === 0) {
     return (
       <CheckoutShell>
-        <p className="text-sm text-neutral-600">{t.checkout.empty}</p>
+        <p className="text-sm text-neutral-600">{error === "stock" ? t.checkout.stockGone : t.checkout.empty}</p>
         <Link href="/catalog" className="mt-6 inline-flex h-12 items-center justify-center rounded-xl bg-neutral-950 px-5 text-sm font-medium text-white">
           {t.checkout.viewCatalog}
         </Link>
@@ -344,6 +348,16 @@ export function CheckoutView({
               validate={validate}
               onPaid={async (paymentIntentId) => {
                 await confirm(paymentIntentId)
+              }}
+              onStock={(productIds) => {
+                removeProducts(productIds)
+                setError("stock")
+              }}
+              onPrices={(prices) => {
+                setPrices(prices.map((item) => ({ productSlug: item.productId, price: item.price })))
+              }}
+              onError={(next) => {
+                setError((current) => (next === null && current === "stock" ? current : next))
               }}
             />
             {message && <p className="mt-3 text-sm text-red-600">{message}</p>}

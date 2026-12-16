@@ -3,19 +3,24 @@
 import { useEffect, useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ScanChoices } from "@/components/admin/scan-choices"
 import { readSephoraScan, startSephoraScan, type ScanProgress } from "@/lib/scanners/local-scan"
 
 const idle: ScanProgress = { running: false, message: null, result: null, error: null }
 
 const groups = [
   { id: "perfume", label: "სუნამოები" },
-  { id: "hair", label: "თავის მოვლა" },
+  { id: "skincare", label: "თავის მოვლა" },
+  { id: "makeup", label: "მაკიაჟი" },
+  { id: "sets", label: "სასაჩუქრე ნაკრებები" },
+  { id: "bestsellers", label: "Best Sellers" },
 ] as const
 
 export function SephoraScanPanel() {
   const [progress, setProgress] = useState<ScanProgress>(idle)
   const [count, setCount] = useState("50")
   const [category, setCategory] = useState<(typeof groups)[number]["id"]>("perfume")
+  const [url, setUrl] = useState("")
   const [pending, startTransition] = useTransition()
 
   useEffect(() => {
@@ -30,7 +35,7 @@ export function SephoraScanPanel() {
 
   function run(mode: "update" | "add" | "sync") {
     startTransition(async () => {
-      setProgress(await startSephoraScan(mode, Number(count), category))
+      setProgress(await startSephoraScan(mode, Number(count), category, url))
     })
   }
 
@@ -38,24 +43,11 @@ export function SephoraScanPanel() {
 
   return (
     <div className="mt-5 grid gap-3">
-      <label className="grid gap-2 text-sm text-neutral-700">
-        კატეგორია
-        <select
-          value={category}
-          disabled={busy}
-          className="h-11 rounded-lg border border-input bg-transparent px-3 text-sm text-neutral-950 disabled:opacity-50"
-          onChange={(event) => setCategory(event.target.value as (typeof groups)[number]["id"])}
-        >
-          {groups.map((group) => (
-            <option key={group.id} value={group.id}>
-              {group.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Button type="button" className="h-11" disabled={busy} onClick={() => run("update")}>
+      <ScanChoices groups={groups} value={category} url={url} disabled={busy} onChange={setCategory} onUrl={setUrl} />
+      <Button type="button" className="h-11" disabled>
         არსებულების განახლება
       </Button>
+      <p className="text-sm text-neutral-500">განახლება მხოლოდ გადახდისას მოწმდება.</p>
       <div className="grid gap-2 sm:grid-cols-[1fr_7rem]">
         <Button type="button" className="h-11" disabled={busy} onClick={() => run("add")}>
           ახალი მოდელების დამატება

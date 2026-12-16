@@ -1,20 +1,17 @@
-import { spawn } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { existsSync, readFileSync } from "node:fs"
-import { fileURLToPath } from "node:url"
-import { BaseScannerEngine, BLOCK_MESSAGE, photoTextBlocked, priceOf } from "./scanners/engine.mjs"
+import { readFileSync } from "node:fs"
+import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, photoTextBlocked, priceOf, scanMessage } from "./scanners/engine.mjs"
 
 const engine = new BaseScannerEngine({
   store: "macys",
   homeUrl: "https://www.macys.com/",
+  geolocation: { latitude: 39.67745, longitude: -75.6537 },
+  permissions: ["geolocation"],
 })
 
 const SOURCE_PREFIX = "macys:74:"
 const productsPath = new URL("../data/products.json", import.meta.url)
 const progressPath = new URL("../data/macys-progress.json", import.meta.url)
-const profileDirectory = fileURLToPath(new URL("../data/scanner-chrome/", import.meta.url))
-const CDP_PORT = 9222
-let connectedBrowser = null
 
 const PLACES = {
   wallets: { categorySlug: "bags", categoryName: "ჩანთები და აქსესუარები", subcategorySlug: "wallets", subcategoryName: "საფულეები", weightKg: 0.3 },
@@ -22,6 +19,16 @@ const PLACES = {
   classic: { categorySlug: "watches", categoryName: "საათები", subcategorySlug: "classic", subcategoryName: "კლასიკური", weightKg: 0.2 },
   smart: { categorySlug: "watches", categoryName: "საათები", subcategorySlug: "smart", subcategoryName: "სმარტ საათები", weightKg: 0.15 },
   perfume: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "perfume", subcategoryName: "სუნამოები", weightKg: 0.4 },
+  shoes: { categorySlug: "shoes", categoryName: "ფეხსაცმელი", subcategorySlug: "unisex", subcategoryName: "ფეხსაცმელი", weightKg: 0.9 },
+  sale: { categorySlug: "sale", categoryName: "ფასდაკლება", subcategorySlug: "clearance", subcategoryName: "Sale / Clearance", weightKg: 0.5 },
+}
+
+const LISTINGS = {
+  perfume: "https://www.macys.com/shop/makeup-and-perfume/perfume?id=277259",
+  shoes: "https://www.macys.com/shop/shoes?id=13247",
+  bags: "https://www.macys.com/shop/handbags-wallets-accessories?id=26846",
+  watches: "https://www.macys.com/shop/jewelry-watches/watches?id=239616",
+  sale: "https://www.macys.com/shop/sale/by-category?id=384073",
 }
 
 function readEnv(name) {
@@ -42,67 +49,10 @@ async function humanWait(page) {
   else await pause(ms)
 }
 
-function chromeExecutable() {
-  const candidates = [
-    process.env.LOCALAPPDATA && `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
-    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
-  ].filter(Boolean)
-  return candidates.find((entry) => existsSync(entry)) || ""
-}
-
-async function cdpReady() {
-  try {
-    const response = await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`, { signal: AbortSignal.timeout(1500) })
-    if (!response.ok) return false
-    const body = await response.json()
-    return typeof body?.webSocketDebuggerUrl === "string"
-  } catch {
-    return false
-  }
-}
-
-async function launchSystemChrome() {
-  const executable = chromeExecutable()
-  if (!executable) throw new Error("chrome")
-  await mkdir(profileDirectory, { recursive: true })
-  const child = spawn(
-    executable,
-    [`--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${profileDirectory}`],
-    { detached: true, stdio: "ignore" },
-  )
-  child.unref()
-}
-
 async function connectChrome() {
-  if (!(await cdpReady())) {
-    await launchSystemChrome()
-    await new Promise((resolve) => setTimeout(resolve, 3000))
-    const started = Date.now()
-    while (!(await cdpReady())) {
-      if (Date.now() - started > 12_000) throw new Error("cdp")
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-    }
-  }
-  const { chromium } = await import("playwright")
-  connectedBrowser = await chromium.connectOverCDP(`http://127.0.0.1:${CDP_PORT}`)
-  const context = connectedBrowser.contexts()[0]
-  if (!context) throw new Error("cdp")
-  const page = await context.newPage()
-  page.setDefaultTimeout(30_000)
-  page.setDefaultNavigationTimeout(30_000)
-  engine.page = page
-  const response = await page.goto("https://www.macys.com/", { waitUntil: "domcontentloaded", timeout: 30_000 })
-  await engine.readNavigation(response)
+  const page = await engine.open()
   await humanWait(page)
   return page
-}
-
-async function disconnectChrome() {
-  const browser = connectedBrowser
-  connectedBrowser = null
-  engine.page = null
-  if (browser) await browser.close().catch(() => {})
 }
 
 function onHome(url) {
@@ -133,20 +83,21 @@ async function goHome(page) {
 }
 
 async function openSection(page, group) {
-  await goHome(page)
-  if (group === "bags") {
-    await clickThrough(page, 'a[href*="handbags-wallets-accessories"]')
-    return
+  const listing = LISTINGS[group]
+  if (!listing) throw new Error("group")
+  const response = await page.goto(listing, { waitUntil: "domcontentloaded", timeout: 45_000 })
+  await engine.readNavigation(response)
+  await page.waitForSelector('a[href*="/shop/product/"]', { timeout: 20_000 }).catch(() => {})
+}
+
+function parseMacysLink(raw) {
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== "https:" || url.hostname !== "www.macys.com") return null
+    return canonical(url.toString())
+  } catch {
+    return null
   }
-  if (group === "watches") {
-    await clickThrough(page, 'a[href*="/shop/jewelry-watches"]')
-    await page.mouse.wheel(0, 700).catch(() => {})
-    await clickThrough(page, 'a[href*="id=239616"]')
-    return
-  }
-  await clickThrough(page, 'a[href*="/shop/beauty"]')
-  await page.mouse.wheel(0, 700).catch(() => {})
-  await clickThrough(page, 'a[href*="id=277259"], a[href*="/fragrance"]')
 }
 
 async function openListedProduct(page, id) {
@@ -205,13 +156,18 @@ function macysPlace(name) {
   if (/\bwatch\s+(band|strap|box|winder)\b/i.test(text)) return null
   if (phrase(text, ["watch", "watches"])) return "classic"
   if (phrase(text, ["eau de parfum", "eau de toilette", "perfume", "perfumes", "parfum", "cologne", "colognes"])) return "perfume"
+  if (phrase(text, ["sneaker", "sneakers", "shoe", "shoes", "boot", "boots", "bootie", "booties", "sandal", "sandals", "heel", "heels", "loafer", "loafers", "slipper", "slippers", "pump", "pumps"])) return "shoes"
   return null
 }
 
-function inGroup(place, group) {
-  if (group === "bags") return place === "wallets" || place === "bags"
-  if (group === "watches") return place === "classic" || place === "smart"
-  return place === "perfume"
+function placeKeyFor(name, group) {
+  const found = macysPlace(name)
+  if (group === "sale") return found || "sale"
+  if (group === "bags") return found === "wallets" ? "wallets" : "bags"
+  if (group === "watches") return found === "smart" ? "smart" : "classic"
+  if (group === "shoes") return "shoes"
+  if (group === "perfume") return "perfume"
+  return found
 }
 
 async function writeProgress(progress) {
@@ -397,9 +353,9 @@ async function buildProduct(page, link, group) {
   const shot = await snapshot(page)
   if (!shot?.name || shot.id !== link.id) return null
   if (/this item is unavailable|currently unavailable/i.test(shot.text)) return null
-  const placeKey = macysPlace(shot.name)
-  if (!placeKey || !inGroup(placeKey, group)) return null
+  const placeKey = placeKeyFor(shot.name, group)
   const place = PLACES[placeKey]
+  if (!place) return null
   const prices = readPrices(shot.text)
   if (!prices) return null
   const labels = (shot.pickup || []).map((label) => String(label).trim()).filter(Boolean).slice(0, 8)
@@ -449,11 +405,102 @@ async function upload(site, token, body) {
   if (!response.ok) throw new Error(response.status === 404 ? "missing" : "upload")
 }
 
+function shelfPrice(product, next) {
+  if (!(next > 0)) return
+  const previous = product.storePrice
+  product.storePrice = next
+  product.costUsd = next
+  if (typeof previous !== "number" || product.sellingPrice === previous) {
+    product.sellingPrice = next
+    product.priceUsd = next
+  }
+}
+
+async function refreshOffer(page, id) {
+  const result = await page.evaluate(async (id) => {
+    const headers = { accept: "application/json" }
+    const bopsResponse = await fetch(
+      `/xapi/digital/v1/product/${id}/store/bopsavailable?_storeLocation=88&currency=USD&bigTicketItem=false`,
+      { credentials: "include", headers, signal: AbortSignal.timeout(20_000) },
+    )
+    if (!bopsResponse.ok) return { status: bopsResponse.status, pickup: [], priceText: "" }
+    const json = await bopsResponse.json()
+    const store = json?.productStoreBopsAvailable?.store
+    const address = store?.address || {}
+    const christiana =
+      address.zipCode === "19702" && /501 Christiana/i.test(address.line1 || "") && /newark/i.test(address.city || "")
+    const openUpcs = christiana
+      ? Object.values(json?.productStoreBopsAvailable?.upcNumberBopsMap || {})
+          .filter((item) => item?.availability?.storeAvailability === true && item?.availability?.bopsAvailability === true)
+          .map((item) => String(item?.identifier?.upcNumber || ""))
+          .filter(Boolean)
+      : []
+    const names = []
+    let priceText = ""
+    const productResponse = await fetch(`/xapi/digital/v1/product/${id}?size=large&currencyCode=USD&_regionCode=US`, {
+      credentials: "include",
+      headers,
+      signal: AbortSignal.timeout(20_000),
+    })
+    const product = productResponse.ok ? await productResponse.json() : null
+    if (product && openUpcs.length) {
+      const wanted = new Set(openUpcs)
+      const walk = (node) => {
+        if (!node || typeof node !== "object") return
+        const upc = String(node.identifier?.upcNumber || node.upcNumber || "")
+        const colorName = node.traits?.colors?.selectedColor?.name || node.traits?.color?.name || node.colorMap?.[node.colorId]?.name || ""
+        const sizeName = node.traits?.sizes?.selectedSize?.name || ""
+        if (wanted.has(upc) && colorName) names.push(String(colorName))
+        else if (wanted.has(upc) && sizeName && !/one size/i.test(sizeName)) names.push(String(sizeName))
+        if (node.colorMap && typeof node.colorMap === "object") {
+          for (const color of Object.values(node.colorMap)) {
+            const ids = [color?.upcNumber, ...(color?.upcNumbers || []), ...(color?.upcs || [])].map((item) => String(item || ""))
+            if (color?.name && ids.some((item) => wanted.has(item))) names.push(String(color.name))
+          }
+        }
+        for (const value of Object.values(node)) walk(value)
+      }
+      walk(product)
+    }
+    if (product) {
+      const amounts = []
+      const walkPrices = (node, depth) => {
+        if (amounts.length >= 4 || depth > 8 || node == null) return
+        if (typeof node === "string" && /^\$[0-9,]+\.[0-9]{2}$/.test(node.trim())) amounts.push(node.trim())
+        else if (typeof node === "object") {
+          for (const value of Object.values(node)) walkPrices(value, depth + 1)
+        }
+      }
+      walkPrices(product, 0)
+      if (amounts[0]) priceText = `Current price ${amounts[0]}`
+      if (amounts[1] && amounts[1] !== amounts[0]) priceText += ` Previous price ${amounts[1]}`
+    }
+    const pickup = [...new Set(names)].slice(0, 8)
+    return { status: 200, pickup: pickup.length ? pickup : openUpcs.length ? ["One"] : [], priceText }
+  }, id)
+  await engine.noteAccess(result.status)
+  return result
+}
+
 async function updateExisting() {
-  const page = await connectChrome()
+  engine.beginRefresh()
   const products = await readProducts()
-  const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
-  await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length || 0}`, result: null, error: null })
+  const targets = []
+  for (const product of products) {
+    if (!String(product.source || "").startsWith(SOURCE_PREFIX)) continue
+    if (!engine.refreshDue(product, await engine.isPriority(product))) continue
+    const url = typeof product.sourceUrl === "string" ? product.sourceUrl : ""
+    const webId = String(product.source || "").slice(SOURCE_PREFIX.length)
+    if (!url.startsWith("https://www.macys.com/shop/product/") || !/^[0-9]{5,12}$/.test(webId)) continue
+    targets.push(product)
+  }
+  if (targets.length === 0) {
+    await writeProgress({ running: false, message: null, result: "განახლების ვადა ჯერ არ მოსულა.", error: null })
+    return
+  }
+  const page = await engine.open({ home: false })
+  const opened = await page.goto(String(targets[0].sourceUrl), { waitUntil: "domcontentloaded", timeout: 45_000 })
+  await engine.readNavigation(opened)
   const checked = []
   const stocked = []
   let done = 0
@@ -461,49 +508,70 @@ async function updateExisting() {
     done += 1
     await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
     const source = String(product.source || "")
-    checked.push(source)
-    const url = typeof product.sourceUrl === "string" ? product.sourceUrl : ""
-    if (!url) {
-      product.inStock = false
-      product.options = (product.options || []).map((option) => ({ ...option, qty: 0 }))
-      await writeProducts(products)
-      continue
-    }
     const webId = source.slice(SOURCE_PREFIX.length)
-    const group = groupOf(product)
-    let shot = null
+    let offer = null
     try {
-      await openSection(page, group)
-      for (let pageIndex = 0; pageIndex < 8 && !shot; pageIndex += 1) {
-        if (pageIndex > 0 && !(await nextListingPage(page))) break
-        shot = await openProduct(page, webId, group)
-      }
+      offer = await refreshOffer(page, webId)
     } catch (error) {
-      if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
-      shot = null
+      if (engine.halted || (error instanceof Error && (error.message === BLOCK_MESSAGE || scanMessage(error.message)))) throw error
+      offer = null
     }
-    if (!shot) continue
-    const labels = (shot?.pickup || []).map((label) => String(label).trim().toLowerCase()).filter(Boolean)
+    if (!offer || offer.status !== 200) continue
+    const prices = readPrices(offer.priceText || "")
+    if (prices?.current) shelfPrice(product, prices.current)
+    const labels = (offer.pickup || []).map((label) => String(label).trim().toLowerCase()).filter(Boolean)
     const options = (product.options || []).map((option) => {
       if (!labels.length) return { ...option, qty: 0 }
       const name = `${option.colorName} ${option.volume}`.toLowerCase()
-      const hit = labels.some((label) => name.includes(label) || label.includes(option.colorName.toLowerCase()))
+      const hit = labels.some((label) => label === "one" || name.includes(label) || label.includes(option.colorName.toLowerCase()))
       return { ...option, qty: hit ? 1 : 0 }
     })
     product.options = options
     product.inStock = options.some((option) => option.qty > 0)
+    engine.stamp(product, await engine.isPriority(product))
+    checked.push(source)
     if (product.inStock) stocked.push(source)
     await writeProducts(products)
   }
-  if (!engine.halted && targets.length) {
+  await engine.close()
+  if (!engine.halted && checked.length) {
     const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
     await upload(site, readEnv("SCANNER_UPLOAD_TOKEN"), { kind: "scan-complete", checked, stocked })
   }
-  await writeProgress({ running: false, message: null, result: `განახლდა ${targets.length} მოდელი.`, error: null })
+  await writeProgress({ running: false, message: null, result: `განახლდა ${checked.length} მოდელი.`, error: null })
 }
 
-async function addNew(group, limit) {
+async function addDirect(page, link, group) {
+  const products = await readProducts()
+  const existing = new Set(
+    products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length)),
+  )
+  if (existing.has(link.id)) {
+    await writeProgress({ running: false, message: null, result: "ეს მოდელი უკვე არის.", error: null })
+    return
+  }
+  await writeProgress({ running: true, message: "მუშავდება 0 / 1", result: null, error: null })
+  const response = await page.goto(link.url, { waitUntil: "domcontentloaded", timeout: 45_000 })
+  await engine.readNavigation(response)
+  await page.waitForSelector("h1", { timeout: 15_000 }).catch(() => {})
+  const product = page.url().includes(`ID=${link.id}`) ? await buildProduct(page, link, group) : null
+  if (!product) {
+    await writeProgress({ running: false, message: null, result: "ამ ფილიალში პიკაპი არ არის.", error: null })
+    return
+  }
+  products.push(product)
+  await writeProducts(products)
+  await writeProgress({ running: false, message: null, result: "დაემატა 1 ახალი მოდელი.", error: null })
+}
+
+async function addNew(group, limit, productUrl) {
+  const direct = productUrl ? parseMacysLink(productUrl) : null
+  if (productUrl && !direct) throw new Error("link")
   const page = await connectChrome()
+  if (direct) {
+    await addDirect(page, direct, group)
+    return
+  }
   await openSection(page, group)
   await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
   const products = await readProducts()
@@ -541,7 +609,7 @@ async function addNew(group, limit) {
         if (opened) product = await buildProduct(page, link, group)
         if (/\/shop\/product\//.test(page.url())) await backToListing(page, group)
       } catch (error) {
-        if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
+        if (engine.halted || (error instanceof Error && (error.message === BLOCK_MESSAGE || scanMessage(error.message)))) throw error
         product = null
       }
       if (!product) continue
@@ -623,33 +691,32 @@ async function probe() {
 }
 
 const mode = process.argv[2]
-const group = process.argv[4] === "watches" || process.argv[4] === "perfume" ? process.argv[4] : "bags"
-const limit = Math.min(50, Math.max(1, Number(process.argv[3]) || 50))
+const group = LISTINGS[process.argv[4]] ? process.argv[4] : "bags"
+const productUrl = typeof process.argv[5] === "string" && process.argv[5].startsWith("https://") ? process.argv[5] : ""
+const limit = productUrl ? 1 : Math.min(50, Math.max(1, Number(process.argv[3]) || 50))
 const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
 
 try {
-  if (mode === "update") await updateExisting()
-  else if (mode === "add") await addNew(group, limit)
+  if (mode === "update") {
+    await writeProgress({ running: false, message: null, result: null, error: "განახლება მხოლოდ გადახდისას მოწმდება." })
+  }
+  else if (mode === "add") await addNew(group, limit, productUrl)
   else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"), process.argv[3] === "fresh")
   else if (mode === "probe") await probe()
   else throw new Error("mode")
 } catch (error) {
   const message = error instanceof Error ? error.message : ""
   if (mode !== "probe") {
+    const shown = explainScanError(message)
+    console.error(shown)
     await writeProgress({
       running: false,
       message: null,
       result: null,
-      error:
-        message === BLOCK_MESSAGE
-          ? message
-          : message === "missing"
-            ? "სერვერზე ეს სკანერი ჯერ არ დგას."
-            : "სკანერი ვერ გაეშვა. თავიდან სცადე.",
+      error: shown,
     })
   }
   process.exitCode = 1
 } finally {
-  await disconnectChrome()
   await engine.close()
 }

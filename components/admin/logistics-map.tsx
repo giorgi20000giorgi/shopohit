@@ -151,12 +151,16 @@ export function LogisticsMap({ station, orders }: { station: StationPin; orders:
     for (const pin of pins) {
       const position = maps.latLng(pin.latitude, pin.longitude)
       bounds.extend(position)
+      const icon = markerIcon(pin.kind, pin.name, pin.kind === "station" ? null : pin.orders.length, pin.key === selected)
       const marker = maps.marker(position, {
         title: pin.name,
         zIndexOffset: pin.key === selected ? 300 : pin.kind === "station" ? 100 : 200,
         icon: maps.divIcon({
           className: "shopohit-pin",
-          html: markerIcon(pin.kind, pin.name, pin.kind === "station" ? null : pin.orders.length, pin.key === selected),
+          html:
+            pin.kind === "store"
+              ? `<a href="${navigationUrl(pin.latitude, pin.longitude)}" target="_blank" rel="noopener noreferrer">${icon}</a>`
+              : icon,
           iconSize: [56, 56],
           iconAnchor: [26, 30],
         }),

@@ -147,6 +147,9 @@ const ka = {
     clearSignature: "Clear",
     signatureRequired: "გადახდამდე მოაწერე ხელი ველში.",
     payLockedHint: "გადახდის გასააქტიურებლად მონიშნეთ თანხმობა და მოაწერეთ ხელი",
+    checkingStock: "ვამოწმებთ მარაგსა და ფასს ფილიალში (15–40 წამი)...",
+    stockGone: "პიკაპი ამ ფილიალში აღარ არის. პროდუქტი კალათიდან ამოვიღეთ.",
+    verifyFailed: "მარაგის შემოწმება ვერ დასრულდა. სცადე ხელახლა.",
     termsLocal: (carrier: string, room: string) =>
       `ვადასტურებ, რომ შეკვეთა მივა არჩეულ გადამზიდთან (${carrier}, ოთახი #${room}). ვაღიარებ, რომ გამყიდველის პასუხისმგებლობა სრულდება ამ აშშ საწყობის მისამართზე დადასტურებული ჩაბარების შემდეგ.`,
   },
@@ -484,6 +487,9 @@ const en: Messages = {
     clearSignature: "Clear",
     signatureRequired: "Sign in the box before paying.",
     payLockedHint: "Check the consent box and sign to enable payment",
+    checkingStock: "Checking store stock and price (15–40 seconds)...",
+    stockGone: "Pickup is no longer available at this store. The product was removed from your cart.",
+    verifyFailed: "The stock check did not finish. Try again.",
     termsLocal: (carrier: string, room: string) =>
       `I confirm that my order will be delivered to my selected freight forwarder (${carrier}, Room #${room}). I acknowledge that the seller's responsibility ends upon confirmed delivery to this US warehouse address.`,
   },
@@ -821,6 +827,9 @@ const uk: Messages = {
     clearSignature: "Clear",
     signatureRequired: "Поставте підпис перед оплатою.",
     payLockedHint: "Щоб увімкнути оплату, позначте згоду та поставте підпис",
+    checkingStock: "Перевіряємо наявність і ціну у філії (15–40 секунд)...",
+    stockGone: "Самовивіз у цій філії більше недоступний. Товар прибрано з кошика.",
+    verifyFailed: "Перевірку наявності не завершено. Спробуйте ще раз.",
     termsLocal: (carrier: string, room: string) =>
       `Підтверджую, що замовлення буде доставлено обраному перевізнику (${carrier}, кімната #${room}). Визнаю, що відповідальність продавця закінчується після підтвердженої доставки на цю адресу складу в США.`,
   },
@@ -1160,6 +1169,9 @@ const uz: Messages = {
     clearSignature: "Clear",
     signatureRequired: "To‘lovdan oldin imzo qo‘ying.",
     payLockedHint: "To‘lovni yoqish uchun rozilikni belgilang va imzo qo‘ying",
+    checkingStock: "Filialdagi zaxira va narx tekshirilmoqda (15–40 soniya)...",
+    stockGone: "Bu filialda olib ketish endi yo‘q. Mahsulot savatdan olindi.",
+    verifyFailed: "Zaxirani tekshirish tugamadi. Qayta urinib ko‘ring.",
     termsLocal: (carrier: string, room: string) =>
       `Buyurtmam tanlangan tashuvchiga (${carrier}, xona #${room}) yetkazilishini tasdiqlayman. Sotuvchining javobgarligi ushbu AQSH ombor manziliga tasdiqlangan yetkazib berishdan keyin tugashini tan olaman.`,
   },
@@ -1496,6 +1508,9 @@ const hy: Messages = {
     clearSignature: "Clear",
     signatureRequired: "Վճարելուց առաջ ստորագրեք։",
     payLockedHint: "Վճարումը միացնելու համար նշեք համաձայնությունը և ստորագրեք",
+    checkingStock: "Ստուգում ենք մասնաճյուղի պաշարը և գինը (15–40 վայրկյան)...",
+    stockGone: "Այս մասնաճյուղում վերցնելն այլևս հասանելի չէ։ Ապրանքը հանվեց զամբյուղից։",
+    verifyFailed: "Պաշարի ստուգումն չավարտվեց։ Կրկին փորձեք։",
     termsLocal: (carrier: string, room: string) =>
       `Հաստատում եմ, որ պատվերը կառաքվի ընտրված փոխադրողին (${carrier}, սենյակ #${room}): Ընդունում եմ, որ վաճառողի պատասխանատվությունն ավարտվում է ԱՄՆ այս պահեստի հասցեին հաստատված առաքումից հետո:`,
   },
@@ -1832,6 +1847,9 @@ const az: Messages = {
     clearSignature: "Clear",
     signatureRequired: "Ödənişdən əvvəl imza atın.",
     payLockedHint: "Ödənişi aktivləşdirmək üçün razılığı işarələyin və imza atın",
+    checkingStock: "Filialda ehtiyat və qiymət yoxlanılır (15–40 saniyə)...",
+    stockGone: "Bu filialda təhvil artıq yoxdur. Məhsul səbətdən çıxarıldı.",
+    verifyFailed: "Ehtiyat yoxlaması bitmədi. Yenidən cəhd edin.",
     termsLocal: (carrier: string, room: string) =>
       `Sifarişimin seçilmiş daşıyıcıya (${carrier}, otaq #${room}) çatdırılacağını təsdiqləyirəm. Satıcının məsuliyyətinin bu ABŞ anbar ünvanına təsdiqlənmiş çatdırılmadan sonra bitdiyini qəbul edirəm.`,
   },

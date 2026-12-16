@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { loadStripe, type Stripe, type StripeExpressCheckoutElementClickEvent, type StripeExpressCheckoutElementConfirmEvent } from "@stripe/stripe-js"
 import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { useI18n } from "@/components/i18n-provider"
-import { beginCheckoutPayment, stageCheckoutDraft } from "@/lib/orders/actions"
+import { beginCheckoutPayment, stageCheckoutDraft, type CheckoutError } from "@/lib/orders/actions"
 import { TERMS_VERSION } from "@/lib/orders/terms"
 
 const draftKey = "shopohit-checkout-draft"
@@ -105,6 +105,9 @@ export function CheckoutPayment({
   pending,
   validate,
   onPaid,
+  onStock,
+  onPrices,
+  onError,
   className = "mt-10",
 }: {
   publishableKey: string
@@ -113,6 +116,9 @@ export function CheckoutPayment({
   pending: boolean
   validate: () => boolean
   onPaid: (paymentIntentId: string) => Promise<void>
+  onStock: (productIds: string[]) => void
+  onPrices: (prices: { productId: string; price: number }[]) => void
+  onError: (error: CheckoutError | null) => void
   className?: string
 }) {
   const lineKey = draft.lines.map((line) => `${line.productId}:${line.qty}`).join(",")
@@ -122,7 +128,14 @@ export function CheckoutPayment({
   draftRef.current = draft
   const [clientSecret, setClientSecret] = useState("")
   const [loading, setLoading] = useState(Boolean(publishableKey && draft.termsAccepted))
+  const [retry, setRetry] = useState(0)
   const termsReady = draft.termsAccepted && draft.termsAcceptedAt && draft.termsVersion === TERMS_VERSION
+  const stockRef = useRef(onStock)
+  const pricesRef = useRef(onPrices)
+  const errorRef = useRef(onError)
+  stockRef.current = onStock
+  pricesRef.current = onPrices
+  errorRef.current = onError
 
   useEffect(() => {
     if (!publishableKey || !termsReady) {
@@ -145,18 +158,36 @@ export function CheckoutPayment({
       userAgent: current.userAgent || navigator.userAgent,
     }).then((result) => {
       if (cancel) return
-      setClientSecret(result.ok ? result.clientSecret : "")
+      if (!result.ok) {
+        if (result.error === "stock") stockRef.current(result.removedIds ?? [])
+        errorRef.current(result.error)
+        setLoading(false)
+        return
+      }
+      pricesRef.current(result.prices)
+      errorRef.current(null)
+      setClientSecret(result.clientSecret)
       setLoading(false)
     }).catch(() => {
-      if (!cancel) setLoading(false)
+      if (!cancel) {
+        errorRef.current("verify")
+        setLoading(false)
+      }
     })
     return () => {
       cancel = true
     }
-  }, [publishableKey, lineKey, termsReady, draft.forwarderId, draft.roomId, draft.termsAcceptedAt])
+  }, [publishableKey, lineKey, termsReady, draft.forwarderId, draft.roomId, draft.termsAcceptedAt, retry])
 
   if (!publishableKey || !termsReady || !clientSecret) {
-    return <PaymentShell className={className} disabled={!canPay || !termsReady} paying={loading || pending} />
+    return (
+      <PaymentShell
+        className={className}
+        disabled={!canPay || !termsReady}
+        paying={loading || pending}
+        onCheck={loading || pending ? undefined : () => setRetry((value) => value + 1)}
+      />
+    )
   }
 
   return (
@@ -237,20 +268,38 @@ function LivePayment({
       setPaying(false)
       return
     }
-    const { error, paymentIntent } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        return_url: `${window.location.origin}/checkout`,
-        payment_method_data: {
-          billing_details: {
-            name: `${draft.firstName} ${draft.lastName}`.trim(),
-            email: draft.email,
-            phone: draft.phone.trim() || undefined,
+    let error: { message?: string } | undefined
+    let paymentIntent: { id: string; status: string } | undefined
+    try {
+      const result = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+          return_url: `${window.location.origin}/checkout`,
+          payment_method_data: {
+            billing_details: {
+              name: `${draft.firstName} ${draft.lastName}`.trim(),
+              email: draft.email,
+              phone: draft.phone.trim() || undefined,
+              address: {
+                country: "US",
+                postal_code: "19702",
+                state: "DE",
+                city: "Newark",
+                line1: "Christiana Mall",
+              },
+            },
           },
         },
-      },
-      redirect: "if_required",
-    })
+        redirect: "if_required",
+      })
+      error = result.error
+      paymentIntent = result.paymentIntent
+    } catch (failure) {
+      setCardError(failure instanceof Error ? failure.message : t.checkout.paymentFailed)
+      event?.paymentFailed({ reason: "fail" })
+      setPaying(false)
+      return
+    }
     if (error || paymentIntent?.status !== "succeeded") {
       setCardError(error?.message || t.checkout.paymentFailed)
       event?.paymentFailed({ message: error?.message })
@@ -292,11 +341,22 @@ function LivePayment({
   )
 }
 
-function PaymentShell({ className, disabled, paying }: { className: string; disabled?: boolean; paying: boolean }) {
+function PaymentShell({
+  className,
+  disabled,
+  paying,
+  onCheck,
+}: {
+  className: string
+  disabled?: boolean
+  paying: boolean
+  onCheck?: () => void
+}) {
   const { t } = useI18n()
   const locked = Boolean(disabled)
   return (
     <div className={`${className} grid gap-3`}>
+      {paying ? <p className="text-sm text-neutral-700">{t.checkout.checkingStock}</p> : null}
       {locked ? <p className="text-sm text-neutral-500">{t.checkout.payLockedHint}</p> : null}
       <div className={`grid gap-4 ${locked ? "pointer-events-none opacity-50" : ""}`} aria-disabled={locked}>
         <div className="grid grid-cols-2 gap-3">
@@ -317,7 +377,12 @@ function PaymentShell({ className, disabled, paying }: { className: string; disa
             <ShellField label={t.checkout.cvc} hint="CVC" />
           </div>
         </div>
-        <PayButton disabled={locked || paying} muted={paying || locked} label={paying ? t.checkout.paying : t.checkout.pay} />
+        <PayButton
+          disabled={locked || paying || !onCheck}
+          muted={paying || locked}
+          label={paying ? t.checkout.checkingStock : t.checkout.pay}
+          onClick={onCheck}
+        />
       </div>
     </div>
   )
@@ -351,7 +416,7 @@ function PayButton({ label, disabled, muted, onClick }: { label: string; disable
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`h-12 w-full rounded-xl bg-neutral-950 text-sm font-medium text-white hover:bg-neutral-800 ${muted ? "disabled:opacity-60" : "disabled:opacity-100"}`}
+      className={`min-h-12 w-full rounded-xl bg-neutral-950 px-4 py-3 text-sm font-medium leading-5 text-white hover:bg-neutral-800 ${muted ? "disabled:opacity-60" : "disabled:opacity-100"}`}
     >
       {label}
     </button>

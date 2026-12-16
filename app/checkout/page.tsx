@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   title: "შეკვეთა",
 }
 
+export const maxDuration = 90
+
 export default function CheckoutPage() {
   return (
     <Suspense fallback={<div className="mx-auto h-80 w-full max-w-5xl animate-pulse px-4 py-16" />}>

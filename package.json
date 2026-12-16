@@ -7,9 +7,6 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "scan:famousfootwear": "node scripts/famousfootwear-job.mjs update",
-    "scan:sunglasshut": "node scripts/sunglasshut-job.mjs update",
-    "scan:uniqlo": "node scripts/uniqlo-job.mjs update",
     "scan:macys": "node scripts/macys-job.mjs update",
     "scan:sephora": "node scripts/sephora-job.mjs update"
   },

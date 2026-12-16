@@ -1,7 +1,7 @@
 import { access, mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { revalidatePath } from "next/cache"
-import { authorizeUpload } from "@/lib/scanners/famousfootwear"
+import { authorizeUpload } from "@/lib/scanners/upload-auth"
 import { listedPrices } from "@/lib/products/markup"
 import { readSaleEndsAt } from "@/lib/products/sale-window"
 import { readStoredProducts, upsertProduct } from "@/lib/products/store"
@@ -17,6 +17,10 @@ const SOURCE_URL = /^https:\/\/www\.sephora\.com\/product\/[a-z0-9]+(?:-[a-z0-9]
 const PLACES = {
   perfume: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "perfume", subcategoryName: "სუნამოები", weightKg: 0.4 },
   haircare: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "haircare", subcategoryName: "თავის მოვლა", weightKg: 0.5 },
+  skincare: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "skincare", subcategoryName: "თავის მოვლა", weightKg: 0.5 },
+  makeup: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "makeup", subcategoryName: "მაკიაჟი", weightKg: 0.3 },
+  sets: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "sets", subcategoryName: "სასაჩუქრე ნაკრებები", weightKg: 0.6 },
+  bestsellers: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "bestsellers", subcategoryName: "Best Sellers", weightKg: 0.4 },
 } as const
 
 type PlaceKey = keyof typeof PLACES
@@ -73,9 +77,8 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
   if (source !== `${SOURCE_PREFIX}${skuId}`) return null
   if (typeof value.name !== "string" || value.name.length < 2 || value.name.length > 120) return null
   if (typeof value.brand !== "string" || value.brand.length < 1 || value.brand.length > 40) return null
-  const namedPlace = sephoraPlace(`${value.brand} ${value.name}`)
-  const submittedPlace = value.subcategorySlug === "perfume" || value.subcategorySlug === "haircare" ? value.subcategorySlug : null
-  const placeKey = namedPlace || submittedPlace
+  const submittedPlace = typeof value.subcategorySlug === "string" && value.subcategorySlug in PLACES ? value.subcategorySlug as PlaceKey : null
+  const placeKey = submittedPlace || sephoraPlace(`${value.brand} ${value.name}`)
   const place = placeKey ? PLACES[placeKey] : null
   if (!place || value.categorySlug !== place.categorySlug || value.subcategorySlug !== place.subcategorySlug) return null
   if (value.delivery !== "7d") return null

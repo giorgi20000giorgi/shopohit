@@ -4,23 +4,178 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 
 const dataDirectory = fileURLToPath(new URL("../../data/", import.meta.url))
-const profileDirectory = fileURLToPath(new URL("../../data/scanner-chrome/", import.meta.url))
 const cacheDirectory = fileURLToPath(new URL("../../data/scanner-cache/", import.meta.url))
-const BLOCK_RE = /blocked|just a moment|attention required|captcha|access denied|verify you are human/i
-export const BLOCK_MESSAGE = "მაღაზიამ დროებით დაბლოკა წვდომა (Captcha). შეამოწმე Chrome ფანჯარა."
+const usageFile = path.join(dataDirectory, "scanner-usage.json")
+const configFile = path.join(dataDirectory, "scanner-config.json")
+const envFile = path.join(path.dirname(dataDirectory), ".env.local")
+const PRIORITY_MS = 24 * 60 * 60 * 1000
+const STANDARD_MS = 48 * 60 * 60 * 1000
+const AD_HOSTS = [
+  "google-analytics.com",
+  "googletagmanager.com",
+  "googleadservices.com",
+  "googlesyndication.com",
+  "doubleclick.net",
+  "facebook.net",
+  "connect.facebook.net",
+  "hotjar.com",
+  "segment.io",
+  "segment.com",
+  "newrelic.com",
+  "nr-data.net",
+  "scorecardresearch.com",
+  "quantserve.com",
+  "adnxs.com",
+  "criteo.com",
+  "criteo.net",
+  "taboola.com",
+  "outbrain.com",
+  "demdex.net",
+  "omtrdc.net",
+  "everesttech.net",
+  "bluekai.com",
+  "krxd.net",
+  "fullstory.com",
+  "mouseflow.com",
+  "optimizely.com",
+  "adsrvr.org",
+  "amazon-adsystem.com",
+  "cloudflareinsights.com",
+  "sentry.io",
+  "datadoghq.com",
+  "bat.bing.com",
+  "analytics.tiktok.com",
+  "sc-static.net",
+]
+const BLOCK_RE = /just a moment|attention required|verify you are human|access denied|pardon our interruption|you have been blocked|cf-browser-verification/i
+export const BLOCK_MESSAGE = "მაღაზიამ დროებით დაბლოკა წვდომა. სესია დაიხურა."
+
+export function failureMessage({ status = 0, url = "", why = "" } = {}) {
+  const place = url ? ` ${url}` : ""
+  if (status === 404 || why === "404") return `გვერდი ვერ მოიძებნა (404).${place}`.trim()
+  if (why === "brand") return `ბრენდი ვერ მოიძებნა.${place}`.trim()
+  const code = status === 403 || status === 429 ? ` HTTP ${status}.` : ""
+  return `მაღაზიამ დაბლოკა წვდომა.${code}${place}`.trim()
+}
+
+export function scanMessage(message) {
+  if (typeof message !== "string") return ""
+  if (
+    message === BLOCK_MESSAGE ||
+    message.startsWith("გვერდი ვერ მოიძებნა") ||
+    message.startsWith("მაღაზიამ დაბლოკა") ||
+    message.startsWith("ბრენდი ვერ") ||
+    message.startsWith("გვერდი დროზე არ გაიხსნა")
+  ) {
+    return message
+  }
+  return ""
+}
+
+export function explainScanError(message, labels = {}) {
+  const known = scanMessage(message)
+  if (known) return known
+  if (message === "link") return labels.link || "პროდუქტის ლინკი ამ მაღაზიის არ არის."
+  if (message === "missing") return "სერვერზე ეს სკანერი ჯერ არ დგას."
+  if (message === "store") return labels.store || "ფილიალი ვერ დადასტურდა."
+  if (message === "bright-data") return "Bright Data-ს ბრაუზერი ვერ გაიხსნა. ადმინში ჩასვი wss:// ბმული."
+  const text = String(message || "").replace(/wss:\/\/\S+/gi, "")
+  const url = text.match(/https?:\/\/[^\s"',)]+/)?.[0] || ""
+  if (message === "timeout" || /timeout/i.test(text)) {
+    return `გვერდი დროზე არ გაიხსნა.${url ? ` ${url}` : ""}`.trim()
+  }
+  const first = text.split(/\r?\n/).map((line) => line.trim()).find(Boolean) || ""
+  if (first && first !== "mode") {
+    const detail = url && !first.includes(url) ? `${first} ${url}` : first
+    return detail.slice(0, 220)
+  }
+  return "სკანერი ვერ გაეშვა. თავიდან სცადე."
+}
+
+const DEFAULT_PACE = {
+  batchSize: 1,
+  pauseMin: 2_000,
+  pauseMax: 5_000,
+  photoPauseMin: 2_000,
+  photoPauseMax: 5_000,
+}
+
+function paceNumber(value, fallback) {
+  const number = Math.floor(Number(value))
+  return Number.isFinite(number) && number >= 0 ? number : fallback
+}
+
+function normalizePace(pace) {
+  const batchSize = Math.max(1, paceNumber(pace?.batchSize, DEFAULT_PACE.batchSize) || 1)
+  const pauseMin = paceNumber(pace?.pauseMin, DEFAULT_PACE.pauseMin)
+  const pauseMax = Math.max(pauseMin, paceNumber(pace?.pauseMax, DEFAULT_PACE.pauseMax))
+  const photoPauseMin = paceNumber(pace?.photoPauseMin, DEFAULT_PACE.photoPauseMin)
+  const photoPauseMax = Math.max(photoPauseMin, paceNumber(pace?.photoPauseMax, DEFAULT_PACE.photoPauseMax))
+  return { batchSize, pauseMin, pauseMax, photoPauseMin, photoPauseMax }
+}
+
+function between(min, max) {
+  if (max <= min) return min
+  return min + Math.floor(Math.random() * (max - min + 1))
+}
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-async function markProfileClean() {
-  const prefsPath = path.join(profileDirectory, "Default", "Preferences")
+function withTimeout(work, ms, label) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(label)), ms)
+    Promise.resolve(work).then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error) => {
+        clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
+}
+
+function endpointFromText(text) {
+  const match = String(text || "").match(/^BRIGHTDATA_BROWSER_WS=(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s#\r\n]+))/m)
+  return String(match?.[1] || match?.[2] || match?.[3] || "").trim()
+}
+
+async function browserEndpoint() {
+  const fromProcess = String(process.env.BRIGHTDATA_BROWSER_WS || "").trim()
+  if (fromProcess.startsWith("wss://")) return fromProcess
   try {
-    const prefs = JSON.parse(await readFile(prefsPath, "utf8"))
-    prefs.profile = { ...prefs.profile, exit_type: "Normal", exited_cleanly: true }
-    await writeFile(prefsPath, JSON.stringify(prefs))
+    const value = endpointFromText(await readFile(envFile, "utf8"))
+    return value.startsWith("wss://") ? value : ""
   } catch {
-    // The profile is created on the first launch.
+    return ""
+  }
+}
+
+function brandNames(value) {
+  if (!Array.isArray(value)) return []
+  return [...new Set(value.map((item) => String(item || "").trim().toLowerCase()).filter(Boolean))]
+}
+
+function matchesBrand(brand, list) {
+  const name = String(brand || "").trim().toLowerCase()
+  if (!name || list.length === 0) return false
+  return list.some((item) => name === item || name.includes(item))
+}
+
+function hostMatches(hostname, domain) {
+  return hostname === domain || hostname.endsWith(`.${domain}`)
+}
+
+function adRequest(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase()
+    return AD_HOSTS.some((domain) => hostMatches(host, domain))
+  } catch {
+    return false
   }
 }
 
@@ -148,25 +303,34 @@ async function readPageBytes(page, imageUrl, encode) {
 }
 
 export class BaseScannerEngine {
-  constructor({ store, homeUrl, geolocation = null, permissions = null }) {
+  constructor({ store, homeUrl, geolocation = null, permissions = null, pace = null }) {
     this.store = store
     this.homeUrl = homeUrl
     this.geolocation = geolocation
     this.permissions = permissions
+    this.pace = normalizePace(pace)
+    this.browser = null
     this.context = null
     this.page = null
     this.products = 0
-    this.blockStreak = 0
     this.halted = false
+    this.retainPhotos = false
+    this.refreshMode = false
+    this.priorityCache = null
     this.checkpointPath = path.join(dataDirectory, "scanner-checkpoints", `${store}.json`)
   }
 
   ensureRunning() {
-    if (this.halted) throw new Error(BLOCK_MESSAGE)
+    if (this.halted) throw new Error(this.blockMessage || BLOCK_MESSAGE)
   }
 
-  clearBlock() {
-    this.blockStreak = 0
+  async pageUrl() {
+    if (!this.page) return ""
+    try {
+      return this.page.url() || ""
+    } catch {
+      return ""
+    }
   }
 
   async pageBlocked() {
@@ -176,80 +340,188 @@ export class BaseScannerEngine {
     return BLOCK_RE.test(`${title}\n${text}`)
   }
 
-  async registerBlock() {
-    this.blockStreak += 1
-    if (this.blockStreak < 3) return
+  async registerBlock(detail = {}) {
+    if (this.halted) throw new Error(this.blockMessage || BLOCK_MESSAGE)
+    const url = detail.url || (await this.pageUrl())
+    const status = Number(detail.status) || 0
+    const why = detail.why || "block"
+    const message = failureMessage({ status, url, why })
+    this.blockMessage = message
     this.halted = true
-    console.error(BLOCK_MESSAGE)
+    console.error(message)
     await mkdir(dataDirectory, { recursive: true }).catch(() => {})
     await appendFile(
       path.join(dataDirectory, "scanner-block.log"),
-      `${new Date().toISOString()} ${this.store} ${BLOCK_MESSAGE}\n`,
+      `${new Date().toISOString()} ${this.store} ${message}\n`,
     ).catch(() => {})
-    throw new Error(BLOCK_MESSAGE)
+    const current = await this.readCheckpoint()
+    const rest = current && typeof current === "object" ? { ...current } : {}
+    delete rest.store
+    await this.writeCheckpoint({
+      ...rest,
+      halted: true,
+      stoppedAt: new Date().toISOString(),
+      reason: message,
+      status,
+      url,
+    }).catch(() => {})
+    throw new Error(message)
   }
 
-  async noteAccess(status) {
+  async noteAccess(status, url = "") {
     this.ensureRunning()
-    if (status === 403 || status === 429) await this.registerBlock()
-    else if (status >= 200 && status < 300) this.clearBlock()
+    if (status === 404) throw new Error(failureMessage({ status: 404, url, why: "404" }))
+    if (status === 403 || status === 429) await this.registerBlock({ status, url: url || (await this.pageUrl()), why: "http" })
   }
 
   async readNavigation(response) {
-    await this.humanize()
+    await this.notePage()
+    if (!this.refreshMode) await this.humanize()
     const status = typeof response?.status === "function" ? response.status() : 0
-    if (status === 403 || status === 429 || (await this.pageBlocked())) {
-      await this.registerBlock()
-      await this.cooldown()
-      return
+    const url = await this.pageUrl()
+    if (status === 404 || /\/error\/404(?:$|[/?#])/i.test(url)) {
+      throw new Error(failureMessage({ status: 404, url, why: "404" }))
     }
-    this.clearBlock()
+    if (status === 403 || status === 429) await this.registerBlock({ status, url, why: "http" })
+    if (await this.pageBlocked()) await this.registerBlock({ status, url, why: "captcha" })
   }
 
-  async open() {
+  async loadLists() {
+    if (this.priorityCache) return
+    try {
+      const parsed = JSON.parse(await readFile(configFile, "utf8"))
+      this.priorityCache = brandNames(parsed?.priorityBrands)
+    } catch {
+      this.priorityCache = []
+    }
+  }
+
+  async isPriority(product) {
+    if (product?.isPriority === true) return true
+    await this.loadLists()
+    return matchesBrand(product?.brand, this.priorityCache)
+  }
+
+  refreshDue(product, priority) {
+    const stamp = Date.parse(product?.lastCheckedAt || product?.checkedAt || product?.createdAt || "")
+    if (!Number.isFinite(stamp)) return true
+    return Date.now() - stamp >= (priority ? PRIORITY_MS : STANDARD_MS)
+  }
+
+  stamp(product, priority) {
+    const now = new Date().toISOString()
+    product.lastCheckedAt = now
+    product.checkedAt = now
+    if (priority) product.isPriority = true
+    return product
+  }
+
+  beginRefresh() {
+    this.retainPhotos = true
+    this.refreshMode = true
+  }
+
+  async installRefreshFilter(page) {
+    await page.route("**/*", (route) => {
+      const request = route.request()
+      const type = request.resourceType()
+      if (type === "image" || type === "media" || type === "font") {
+        route.abort().catch(() => {})
+        return
+      }
+      route.continue().catch(() => {})
+    })
+  }
+
+  async bumpUsage(field) {
+    const day = new Date().toISOString().slice(0, 10)
+    let usage = {}
+    try {
+      const parsed = JSON.parse(await readFile(usageFile, "utf8"))
+      usage = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {}
+    } catch {
+      usage = {}
+    }
+    const row = usage[day] && typeof usage[day] === "object" ? usage[day] : { sessions: 0, pages: 0 }
+    row.sessions = Number(row.sessions) || 0
+    row.pages = Number(row.pages) || 0
+    row[field] += 1
+    usage[day] = row
+    await mkdir(dataDirectory, { recursive: true })
+    await writeFile(usageFile, `${JSON.stringify(usage)}\n`)
+  }
+
+  async noteSession() {
+    await this.bumpUsage("sessions").catch(() => {})
+  }
+
+  async notePage() {
+    await this.bumpUsage("pages").catch(() => {})
+  }
+
+  async open({ home = true } = {}) {
     this.ensureRunning()
     if (this.page) return this.page
+    const endpoint = await browserEndpoint()
+    if (!endpoint.startsWith("wss://")) throw new Error("bright-data")
     const { chromium } = await import("playwright")
-    await mkdir(profileDirectory, { recursive: true })
-    await markProfileClean()
-    const launchOptions = {
-      channel: "chrome",
-      headless: false,
-      chromiumSandbox: true,
-      viewport: { width: 1366, height: 900 },
-      locale: "en-US",
-      ignoreDefaultArgs: ["--enable-automation"],
-      args: ["--hide-crash-restore-bubble"],
+    const connecting = chromium.connectOverCDP(endpoint)
+    try {
+      this.browser = await withTimeout(connecting, 20_000, "bright-data")
+    } catch {
+      connecting.then((browser) => browser.close().catch(() => {})).catch(() => {})
+      throw new Error("bright-data")
     }
-    if (this.geolocation) launchOptions.geolocation = this.geolocation
-    if (this.permissions?.length) launchOptions.permissions = this.permissions
-    this.context = await chromium.launchPersistentContext(profileDirectory, launchOptions)
-    await this.context.addInitScript(() => {
+    let context = this.browser.contexts()[0]
+    if (!context) {
       try {
-        Object.defineProperty(navigator, "webdriver", { get: () => undefined })
+        context = await this.browser.newContext()
       } catch {
-        // This Chrome build does not allow the property to be redefined.
+        throw new Error("bright-data")
       }
-    })
-    this.page = this.context.pages()[0] || (await this.context.newPage())
+    }
+    this.context = context
+    const origin = new URL(this.homeUrl).origin
+    if (this.geolocation) {
+      await withTimeout(this.context.setGeolocation(this.geolocation), 4_000, "geo").catch(() => {})
+    }
+    for (const permission of this.permissions || []) {
+      await withTimeout(this.context.grantPermissions([permission], { origin }), 4_000, "permission").catch(() => {})
+    }
+    this.page = await this.context.newPage()
+    if (this.refreshMode) await this.installRefreshFilter(this.page)
+    await this.page.setViewportSize({ width: 1366, height: 900 }).catch(() => {})
     this.page.setDefaultTimeout(30_000)
-    this.page.setDefaultNavigationTimeout(30_000)
-    const response = await this.page.goto(this.homeUrl, { waitUntil: "domcontentloaded", timeout: 30_000 })
+    this.page.setDefaultNavigationTimeout(45_000)
+    await this.noteSession()
+    if (!home) return this.page
+    const response = await this.page.goto(this.homeUrl, { waitUntil: "domcontentloaded", timeout: 45_000 })
     await this.readNavigation(response)
     return this.page
   }
 
   async close() {
-    const context = this.context
+    const browser = this.browser
+    this.browser = null
     this.context = null
     this.page = null
-    if (context) await context.close().catch(() => {})
+    if (!browser) return
+    await withTimeout(browser.close().catch(() => {}), 8_000, "close").catch(() => {})
+  }
+
+  async pauseFor(min, max) {
+    const ms = between(min, max)
+    if (ms <= 0) return
+    if (this.page) await this.page.waitForTimeout(ms).catch(() => wait(ms))
+    else await wait(ms)
   }
 
   async humanPause() {
-    const ms = 2000 + Math.floor(Math.random() * 3000)
-    if (this.page) await this.page.waitForTimeout(ms).catch(() => wait(ms))
-    else await wait(ms)
+    await this.pauseFor(this.pace.pauseMin, this.pace.pauseMax)
+  }
+
+  async photoPause() {
+    await this.pauseFor(this.pace.photoPauseMin, this.pace.photoPauseMax)
   }
 
   async humanize() {
@@ -260,13 +532,6 @@ export class BaseScannerEngine {
     await wait(350 + Math.floor(Math.random() * 500))
     await page.mouse.move(260 + Math.random() * 500, 180 + Math.random() * 280, { steps: 8 }).catch(() => {})
     await page.mouse.wheel(0, -60 - Math.random() * 80).catch(() => {})
-  }
-
-  async cooldown() {
-    await wait(15_000 + Math.floor(Math.random() * 15_000))
-    if (!this.page) return
-    await this.page.goto(this.homeUrl, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => {})
-    await this.humanize()
   }
 
   async reload() {
@@ -281,14 +546,7 @@ export class BaseScannerEngine {
     this.products += 1
     await this.humanPause()
     await this.humanize()
-    if (this.page) {
-      if (await this.pageBlocked()) {
-        await this.registerBlock()
-        await this.cooldown()
-        return
-      }
-      this.clearBlock()
-    }
+    if (this.page && (await this.pageBlocked())) await this.registerBlock()
     if (this.products % 20 === 0) await this.reload()
   }
 
@@ -308,25 +566,12 @@ export class BaseScannerEngine {
   async pull(url, encode) {
     this.ensureRunning()
     await this.open()
-    let blocked = false
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      this.ensureRunning()
-      let httpBlock = false
-      try {
-        const payload = await withRetry(() => readPageBytes(this.page, url, encode), 1)
-        if (payload?.b64) {
-          this.clearBlock()
-          return Buffer.from(payload.b64, "base64")
-        }
-        httpBlock = payload?.status === 403 || payload?.status === 429
-        blocked = httpBlock
-      } catch (error) {
-        if (error instanceof Error && (this.halted || error.message === BLOCK_MESSAGE)) throw error
-        blocked = error instanceof Error && error.message === "timeout"
-      }
-      if (httpBlock) await this.registerBlock()
-      if (!blocked || attempt === 3) break
-      await this.cooldown()
+    try {
+      const payload = await withRetry(() => readPageBytes(this.page, url, encode), 1)
+      if (payload?.b64) return Buffer.from(payload.b64, "base64")
+      if (payload?.status === 403 || payload?.status === 429) await this.registerBlock()
+    } catch (error) {
+      if (error instanceof Error && (this.halted || error.message === BLOCK_MESSAGE)) throw error
     }
     return null
   }
@@ -380,6 +625,18 @@ export class BaseScannerEngine {
   async downloadPhoto(url, { fresh = false, description = "" } = {}) {
     this.ensureRunning()
     if (photoTextBlocked(url, description)) return { blocked: true }
+    if (this.retainPhotos) {
+      try {
+        const cached = await readFile(cachePath(url))
+        if (isWebp(cached) && cached.length >= 1000 && cached.length <= 400_000) {
+          if (await this.showsPerson(cached)) return { blocked: true }
+          return { bytes: cached, ext: "webp" }
+        }
+      } catch {
+        // Refresh keeps the photos already on disk.
+      }
+      return null
+    }
     if (!fresh) {
       try {
         const cached = await readFile(cachePath(url))
@@ -391,7 +648,7 @@ export class BaseScannerEngine {
         // This photo is not cached yet.
       }
     }
-    await this.humanPause()
+    await this.photoPause()
     const bytes = await this.pull(url, true)
     if (!bytes || !isWebp(bytes) || bytes.length < 1000 || bytes.length > 400_000) return null
     if (await this.showsPerson(bytes)) return { blocked: true }
@@ -402,7 +659,8 @@ export class BaseScannerEngine {
 
   async fetchBytes(url, maxBytes = 1_500_000) {
     this.ensureRunning()
-    await this.humanPause()
+    if (this.retainPhotos) return null
+    await this.photoPause()
     const bytes = await this.pull(url, false)
     if (!bytes || bytes.length < 1000 || bytes.length > maxBytes) return null
     return bytes

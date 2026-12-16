@@ -1,12 +1,19 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
-import { BaseScannerEngine, BLOCK_MESSAGE, photoTextBlocked, priceOf } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, photoTextBlocked, priceOf, scanMessage } from "./scanners/engine.mjs"
 
 const engine = new BaseScannerEngine({
   store: "sephora",
   homeUrl: "https://www.sephora.com/",
   geolocation: { latitude: 39.67951, longitude: -75.65265 },
   permissions: ["geolocation", "notifications", "accelerometer", "gyroscope", "magnetometer"],
+  pace: {
+    batchSize: 1,
+    pauseMin: 6_000,
+    pauseMax: 12_000,
+    photoPauseMin: 2_000,
+    photoPauseMax: 5_000,
+  },
 })
 
 const SOURCE_PREFIX = "sephora:0644:"
@@ -16,12 +23,18 @@ const progressPath = new URL("../data/sephora-progress.json", import.meta.url)
 
 const PLACES = {
   perfume: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "perfume", subcategoryName: "სუნამოები", weightKg: 0.4 },
-  haircare: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "haircare", subcategoryName: "თავის მოვლა", weightKg: 0.5 },
+  skincare: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "skincare", subcategoryName: "თავის მოვლა", weightKg: 0.5 },
+  makeup: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "makeup", subcategoryName: "მაკიაჟი", weightKg: 0.3 },
+  sets: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "sets", subcategoryName: "სასაჩუქრე ნაკრებები", weightKg: 0.6 },
+  bestsellers: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "bestsellers", subcategoryName: "Best Sellers", weightKg: 0.4 },
 }
 
-const FALLBACK_CATEGORIES = {
-  perfume: ["cat160006"],
-  hair: ["cat150006"],
+const SHOPS = {
+  perfume: { shop: "https://www.sephora.com/shop/fragrance", labels: ["Fragrance", "Perfume"], fallback: ["cat160006"] },
+  skincare: { shop: "https://www.sephora.com/shop/skincare", labels: ["Skincare", "Skin Care"], fallback: [] },
+  makeup: { shop: "https://www.sephora.com/shop/makeup-cosmetics", labels: ["Makeup"], fallback: [] },
+  sets: { shop: "https://www.sephora.com/shop/value-sets", labels: ["Value Sets", "Gift Sets"], fallback: [] },
+  bestsellers: { shop: "https://www.sephora.com/beauty/beauty-best-sellers", labels: ["Bestsellers", "Best Sellers"], fallback: [] },
 }
 
 function readEnv(name) {
@@ -32,20 +45,23 @@ function readEnv(name) {
   return value
 }
 
-function phrase(text, words) {
-  return words.some((word) => {
-    const body = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "[\\s-]+")
-    return new RegExp(`(?:^|[^a-z0-9])${body}(?=$|[^a-z0-9])`, "i").test(text)
-  })
-}
-
-function sephoraPlace(name, group) {
-  const text = name.toLowerCase()
-  const perfume = phrase(text, ["eau de parfum", "eau de toilette", "perfume", "perfumes", "parfum", "cologne", "colognes", "fragrance", "fragrances"])
-  const hair = phrase(text, ["haircare", "hair care", "skincare", "skin care"])
-  if (group === "perfume") return perfume ? "perfume" : null
-  if (perfume && !hair) return null
-  return "haircare"
+function parseSephoraLink(raw) {
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== "https:" || url.hostname !== "www.sephora.com") return null
+    const productId = url.pathname.match(/-(P[0-9]{4,12})$/i)?.[1]?.toUpperCase() || ""
+    if (!productId) return null
+    return {
+      productId,
+      skuId: /^[0-9]{5,12}$/.test(url.searchParams.get("skuId") || "") ? url.searchParams.get("skuId") : "",
+      brand: "",
+      name: "",
+      targetUrl: `${url.pathname}${url.search}`,
+      pageUrl: url.toString(),
+    }
+  } catch {
+    return null
+  }
 }
 
 async function writeProgress(progress) {
@@ -166,10 +182,12 @@ async function evaluateLimited(page, fn, arg, timeoutMs = 25_000) {
   try {
     return await page.evaluate(fn, arg)
   } catch (error) {
-    if (error instanceof Error && /timeout/i.test(error.message)) {
+      if (error instanceof Error && /timeout/i.test(error.message)) {
+      if (await engine.pageBlocked()) await engine.registerBlock()
       await acceptSitePrompts(page)
       await page.reload({ waitUntil: "domcontentloaded", timeout: 15_000 }).catch(() => {})
-      throw new Error("timeout")
+      const where = page.url()
+      throw new Error(where ? `timeout ${where}` : "timeout")
     }
     throw error
   } finally {
@@ -177,21 +195,18 @@ async function evaluateLimited(page, fn, arg, timeoutMs = 25_000) {
   }
 }
 
-async function scanPause(page) {
-  await page.waitForTimeout(700 + Math.floor(Math.random() * 900)).catch(() => {})
-}
-
-async function openCatalog(page) {
-  const response = await page.goto("https://www.sephora.com/", { waitUntil: "domcontentloaded", timeout: 30_000 })
-  await engine.readNavigation(response)
-  await acceptSitePrompts(page)
-  await engine.humanPause()
-}
-
 async function categoryIds(page, group) {
-  const labels = group === "perfume" ? ["Perfume", "Fragrance"] : ["Hair", "Skincare"]
+  const spec = SHOPS[group] || SHOPS.perfume
   const found = []
-  for (const label of labels) {
+  const opened = await page.goto(spec.shop, { waitUntil: "domcontentloaded", timeout: 30_000 })
+  await engine.readNavigation(opened)
+  await acceptSitePrompts(page)
+  const shopId = await page.evaluate(() => {
+    const html = document.documentElement?.innerHTML || ""
+    return html.match(/"categoryId":"(cat[0-9]+)"/)?.[1] || ""
+  }).catch(() => "")
+  if (/^cat[0-9]+$/.test(shopId)) found.push(shopId)
+  for (const label of spec.labels) {
     await engine.humanPause()
     const id = await evaluateLimited(page, async (label) => {
       const response = await fetch(`/api/v2/catalog/search?type=keyword&q=${encodeURIComponent(label)}&pageSize=1&currentPage=1&loc=en-US`, {
@@ -206,11 +221,65 @@ async function categoryIds(page, group) {
       const hit = names.find((item) => String(item.displayName || "").toLowerCase() === wanted) || names.find((item) => String(item.displayName || "").toLowerCase().startsWith(wanted))
       return { status: response.status, id: String(hit?.nodeStr || hit?.categoryId || "") }
     }, label)
-    await engine.noteAccess(id.status)
+    await engine.noteAccess(id.status, `https://www.sephora.com/api/v2/catalog/search?q=${encodeURIComponent(label)}`)
     if (/^cat[0-9]+$/.test(id.id)) found.push(id.id)
   }
-  const fallback = FALLBACK_CATEGORIES[group] || []
-  return [...new Set([...found, ...fallback])]
+  return [...new Set([...found, ...spec.fallback])]
+}
+
+async function fillSku(page, item) {
+  if (/^[0-9]{5,12}$/.test(item.skuId) && item.brand && item.name) return item
+  const result = await evaluateLimited(page, async (productId) => {
+    const response = await fetch(`/api/v2/catalog/products/${productId}?loc=en-US`, {
+      credentials: "include",
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (!response.ok) return { status: response.status, skuId: "", brand: "", name: "" }
+    const json = await response.json()
+    const current = json.currentSku || json.productDetails?.currentSku || {}
+    const details = json.productDetails || json
+    return {
+      status: response.status,
+      skuId: String(current.skuId || ""),
+      brand: String(details.brand?.displayName || json.brandName || ""),
+      name: String(details.displayName || json.displayName || ""),
+    }
+  }, item.productId)
+  await engine.noteAccess(result.status, `https://www.sephora.com/api/v2/catalog/products/${item.productId}`)
+  return {
+    ...item,
+    skuId: /^[0-9]{5,12}$/.test(item.skuId) ? item.skuId : /^[0-9]{5,12}$/.test(result.skuId) ? result.skuId : "",
+    brand: item.brand || result.brand,
+    name: item.name || result.name,
+  }
+}
+
+async function anchorItems(page) {
+  return page.evaluate(() => {
+    const items = []
+    const seen = new Set()
+    for (const link of document.querySelectorAll('a[href*="/product/"]')) {
+      let url
+      try {
+        url = new URL(link.href, location.origin)
+      } catch {
+        continue
+      }
+      if (url.hostname !== "www.sephora.com") continue
+      const productId = url.pathname.match(/-(P[0-9]{4,12})$/i)?.[1]?.toUpperCase() || ""
+      if (!productId || seen.has(productId)) continue
+      seen.add(productId)
+      items.push({
+        productId,
+        skuId: /^[0-9]{5,12}$/.test(url.searchParams.get("skuId") || "") ? url.searchParams.get("skuId") : "",
+        brand: "",
+        name: (link.innerText || "").replace(/\s+/g, " ").trim().slice(0, 120),
+        targetUrl: `${url.pathname}${url.search}`,
+      })
+    }
+    return items.slice(0, 80)
+  })
 }
 
 async function listingPage(page, categoryId, currentPage) {
@@ -232,7 +301,7 @@ async function listingPage(page, categoryId, currentPage) {
     }))
     return { status: response.status, products }
   }, { categoryId, currentPage })
-  await engine.noteAccess(result.status)
+  await engine.noteAccess(result.status, `https://www.sephora.com/api/v2/catalog/categories/${categoryId}/products?currentPage=${currentPage}`)
   return result.products.filter((item) => /^P[0-9]{4,12}$/.test(item.productId) && /^[0-9]{5,12}$/.test(item.skuId))
 }
 
@@ -277,60 +346,12 @@ async function pickupSkus(page, productId, skuId) {
     { productId, skuId },
     35_000,
   )
-  await engine.noteAccess(result.status)
+  await engine.noteAccess(result.status, `https://www.sephora.com/api/v3/users/profiles/current/ropisproduct/${productId}`)
   return result.skus
 }
 
-async function batchPickupSkus(page, items) {
-  const result = await evaluateLimited(
-    page,
-    async (items) => {
-      const results = []
-      for (const item of items) {
-        const response = await fetch(`/api/v3/users/profiles/current/ropisproduct/${item.productId}?preferedSku=${item.skuId}&countryCode=US&loc=en-US`, {
-          credentials: "include",
-          headers: { accept: "application/json" },
-          signal: AbortSignal.timeout(12_000),
-        })
-        if (!response.ok) {
-          results.push({ productId: item.productId, status: response.status, skus: [] })
-          continue
-        }
-        const json = await response.json()
-        const rows = [json.currentSku, ...(json.regularChildSkus || [])].filter(Boolean)
-        const skus = []
-        for (const sku of rows) {
-          const flags = sku.actionFlags || {}
-          const status = String(flags.availabilityStatus || "")
-          const ready = flags.isBopisableStore === true && flags.isAddToPickupBasket === true && sku.isOutOfStock !== true && /^(in stock|limited stock)$/i.test(status)
-          if (!ready || !/^[0-9]{5,12}$/.test(String(sku.skuId || ""))) continue
-          const alt = (sku.alternateImages || []).map((image) => image.altText || "").find((text) => /mL|fl oz/i.test(text)) || ""
-          const ml = alt.match(/(\d+(?:\.\d+)?)\s*mL/i)
-          const oz = alt.match(/(\d+(?:\.\d+)?)\s*fl oz/i)
-          const images = [`https://www.sephora.com/productimages/sku/s${sku.skuId}-main-zoom.jpg?imwidth=800`]
-          for (const image of sku.alternateImages || []) {
-            const raw = image.imageUrl || image.url || ""
-            if (!raw || /swatch/i.test(raw)) continue
-            const absolute = new URL(raw, "https://www.sephora.com").toString().split("?")[0]
-            if (!images.includes(absolute)) images.push(absolute)
-          }
-          skus.push({
-            skuId: String(sku.skuId),
-            listPrice: String(sku.listPrice || ""),
-            salePrice: String(sku.salePrice || ""),
-            volume: ml ? `${ml[1]} ml` : oz ? `${oz[1]} oz` : "",
-            images: images.slice(0, 4),
-          })
-        }
-        results.push({ productId: item.productId, status: response.status, skus })
-      }
-      return results
-    },
-    items,
-    50_000,
-  )
-  for (const row of result) await engine.noteAccess(row.status)
-  return result
+function stopped(error) {
+  return engine.halted || (error instanceof Error && (error.message === BLOCK_MESSAGE || scanMessage(error.message) !== ""))
 }
 
 async function savePhotos(id, urls) {
@@ -350,9 +371,8 @@ async function savePhotos(id, urls) {
 }
 
 async function buildSku(page, item, sku, group) {
-  const placeKey = sephoraPlace(`${item.brand} ${item.name} ${sku.volume}`, group)
-  if (!placeKey) return null
-  const place = PLACES[placeKey]
+  const place = PLACES[group]
+  if (!place) return null
   const sourceUrl = canonical(item.targetUrl, sku.skuId)
   if (!sourceUrl) return null
   const list = money(sku.listPrice)
@@ -407,28 +427,74 @@ async function upload(site, token, body) {
   if (!response.ok) throw new Error(response.status === 404 ? "missing" : "upload")
 }
 
+function shelfPrice(product, next) {
+  if (!(next > 0)) return
+  const previous = product.storePrice
+  product.storePrice = next
+  product.costUsd = next
+  if (typeof previous !== "number" || product.sellingPrice === previous) {
+    product.sellingPrice = next
+    product.priceUsd = next
+  }
+}
+
+async function confirmStoreData(page) {
+  const confirmed = await page.evaluate(async (storeId) => {
+    const response = await fetch("/api/v3/util/stores?latitude=39.67951&longitude=-75.65265&radius=10", {
+      credentials: "include",
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (!response.ok) return { status: response.status, ok: false }
+    const json = await response.json()
+    const store = (json.stores || []).find((item) => String(item.storeId) === storeId)
+    const address = store?.address || {}
+    const phone = String(address.phone || "").replace(/\D/g, "")
+    const ok = Boolean(
+      store &&
+        store.isBopisable === true &&
+        /christiana/i.test(address.address1 || "") &&
+        /newark/i.test(address.city || "") &&
+        String(address.postalCode || "").startsWith("19702") &&
+        phone === "3027389000",
+    )
+    return { status: response.status, ok }
+  }, STORE_ID)
+  await engine.noteAccess(confirmed.status)
+  if (!confirmed.ok) throw new Error("store")
+}
+
 async function updateExisting() {
-  const page = await engine.open()
-  await keepScannerPage(page)
-  await acceptSitePrompts(page)
-  await confirmStore(page)
-  await openCatalog(page)
+  engine.beginRefresh()
   const products = await readProducts()
-  const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX))
-  await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length || 0}`, result: null, error: null })
+  const targets = []
+  for (const product of products) {
+    if (!String(product.source || "").startsWith(SOURCE_PREFIX)) continue
+    if (!engine.refreshDue(product, await engine.isPriority(product))) continue
+    const sourceUrl = typeof product.sourceUrl === "string" ? product.sourceUrl : ""
+    const skuId = String(product.source || "").slice(SOURCE_PREFIX.length)
+    const productId = sourceUrl.match(/-(P[0-9]{4,12})\?/)?.[1] || ""
+    if (!productId || !/^[0-9]{5,12}$/.test(skuId)) continue
+    targets.push(product)
+  }
+  if (targets.length === 0) {
+    await writeProgress({ running: false, message: null, result: "განახლების ვადა ჯერ არ მოსულა.", error: null })
+    return
+  }
+  const page = await engine.open({ home: false })
+  await keepScannerPage(page)
+  const opened = await page.goto(String(targets[0].sourceUrl), { waitUntil: "domcontentloaded", timeout: 45_000 })
+  await engine.readNavigation(opened)
+  await confirmStoreData(page)
   const checked = []
   const stocked = []
   let done = 0
   for (const product of targets) {
     done += 1
-    await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
     const source = String(product.source || "")
-    checked.push(source)
+    await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
     const skuId = source.slice(SOURCE_PREFIX.length)
-    const sourceUrl = typeof product.sourceUrl === "string" ? product.sourceUrl : ""
-    const productId = sourceUrl.match(/-(P[0-9]{4,12})\?/)?.[1] || ""
-    if (!productId || !/^[0-9]{5,12}$/.test(skuId)) continue
-    await engine.humanPause()
+    const productId = String(product.sourceUrl).match(/-(P[0-9]{4,12})\?/)?.[1] || ""
     if (await engine.pageBlocked()) await engine.registerBlock()
     let ready = false
     try {
@@ -439,74 +505,171 @@ async function updateExisting() {
         const list = money(hit.listPrice)
         const sale = money(hit.salePrice)
         const current = sale && list && sale < list ? sale : list || sale
-        if (current) Object.assign(product, priceOf(current, list && list > current ? list : null))
+        if (current) shelfPrice(product, current)
       }
     } catch (error) {
-      if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
+      if (stopped(error)) throw error
       continue
     }
     product.options = (product.options || []).map((option) => ({ ...option, qty: ready ? 1 : 0 }))
     product.inStock = ready
+    engine.stamp(product, await engine.isPriority(product))
+    checked.push(source)
     if (ready) stocked.push(source)
     await writeProducts(products)
   }
-  if (!engine.halted && targets.length) {
+  await engine.close()
+  if (!engine.halted && checked.length) {
     const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
     await upload(site, readEnv("SCANNER_UPLOAD_TOKEN"), { kind: "scan-complete", checked, stocked })
   }
-  await writeProgress({ running: false, message: null, result: `განახლდა ${targets.length} მოდელი.`, error: null })
+  await writeProgress({ running: false, message: null, result: `განახლდა ${checked.length} მოდელი.`, error: null })
 }
 
-async function addNew(group, limit) {
+async function importPicked(page, items, group, limit, direct) {
+  const products = await readProducts()
+  const existing = new Set(
+    products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length)),
+  )
+  let added = 0
+  await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
+  for (const raw of items) {
+    if (added >= limit) break
+    let item = raw
+    try {
+      item = await fillSku(page, raw)
+    } catch (error) {
+      if (stopped(error)) throw error
+      continue
+    }
+    if (!/^[0-9]{5,12}$/.test(item.skuId)) continue
+    if (direct && existing.has(item.skuId)) {
+      await writeProgress({ running: false, message: null, result: "ეს მოდელი უკვე არის.", error: null })
+      return
+    }
+    let skus = []
+    try {
+      skus = await pickupSkus(page, item.productId, item.skuId)
+    } catch (error) {
+      if (stopped(error)) throw error
+      skus = []
+    }
+    const wanted = direct ? skus.filter((sku) => sku.skuId === item.skuId) : skus
+    for (const sku of wanted) {
+      if (added >= limit || existing.has(sku.skuId)) continue
+      let product = null
+      try {
+        product = await buildSku(page, item, sku, group)
+      } catch (error) {
+        if (stopped(error)) throw error
+        product = null
+      }
+      if (!product) continue
+      products.push(product)
+      existing.add(sku.skuId)
+      await writeProducts(products)
+      added += 1
+      await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
+    }
+  }
+  await writeProgress({
+    running: false,
+    message: null,
+    result: added > 0 ? `დაემატა ${added} ახალი მოდელი.` : direct ? "ამ ფილიალში პიკაპი არ არის." : "ახალი მოდელი ვერ მოიძებნა.",
+    error: null,
+  })
+}
+
+async function addNew(group, limit, productUrl) {
+  const direct = productUrl ? parseSephoraLink(productUrl) : null
+  if (productUrl && !direct) throw new Error("link")
   const page = await engine.open()
   await keepScannerPage(page)
   await acceptSitePrompts(page)
   await confirmStore(page)
-  await openCatalog(page)
+  if (direct) {
+    await importPicked(page, [direct], group, 1, true)
+    return
+  }
   const categories = await categoryIds(page, group)
+  if (categories.length === 0) {
+    await importPicked(page, await anchorItems(page), group, limit, false)
+    return
+  }
   await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
   const products = await readProducts()
   const existing = new Set(
     products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length)),
   )
+  const saved = await engine.readCheckpoint()
+  const resume = saved?.mode === "add" && saved.group === group && saved.done !== true ? saved : null
+  const savedCategory = resume ? String(resume.categoryId || "") : ""
+  const savedPage = resume && Number.isFinite(resume.page) ? resume.page : 0
+  const savedProductId = resume ? String(resume.productId || "") : ""
+  let skipCategory = Boolean(savedCategory)
+  let skipPage = Boolean(savedPage)
   const seen = new Set()
-  let added = 0
+  let added = resume && Number.isFinite(resume.added) ? resume.added : 0
+  if (skipCategory && !categories.includes(savedCategory)) {
+    skipCategory = false
+    skipPage = false
+    added = 0
+  }
   for (const categoryId of categories) {
+    if (added >= limit) break
+    if (skipCategory) {
+      if (categoryId !== savedCategory) continue
+      skipCategory = false
+    }
     for (let currentPage = 1; added < limit && currentPage <= 25; currentPage += 1) {
+      if (skipPage) {
+        if (currentPage !== savedPage) continue
+        skipPage = false
+      }
       await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
       let links = []
       try {
         links = await listingPage(page, categoryId, currentPage)
       } catch (error) {
-        if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
+        if (stopped(error)) throw error
         break
       }
       if (!links.length) break
       const queue = links.filter((item) => !seen.has(item.productId))
-      for (let index = 0; added < limit && index < queue.length; index += 5) {
-        const chunk = queue.slice(index, index + 5)
-        for (const item of chunk) seen.add(item.productId)
-        await scanPause(page)
-        await acceptSitePrompts(page)
-        if (await engine.pageBlocked()) await engine.registerBlock()
-        let checked = []
-        try {
-          checked = await batchPickupSkus(page, chunk)
-        } catch (error) {
-          if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
-          checked = []
-        }
-        for (const row of checked) {
-          const item = chunk.find((entry) => entry.productId === row.productId)
-          if (!item || !row.skus.length) continue
-          for (const sku of row.skus) {
+      let start = 0
+      if (savedProductId && categoryId === savedCategory && currentPage === savedPage) {
+        const at = queue.findIndex((item) => item.productId === savedProductId)
+        start = at >= 0 ? at + 1 : 0
+        for (let index = 0; index < start; index += 1) seen.add(queue[index].productId)
+      }
+      const batchSize = engine.pace.batchSize
+      for (let index = start; added < limit && index < queue.length; ) {
+        const batch = queue.slice(index, index + batchSize)
+        index += batch.length
+        let touched = false
+        for (const item of batch) {
+          if (added >= limit) break
+          if (seen.has(item.productId)) continue
+          seen.add(item.productId)
+          touched = true
+          await acceptSitePrompts(page)
+          if (await engine.pageBlocked()) await engine.registerBlock()
+          let skus = []
+          try {
+            skus = await pickupSkus(page, item.productId, item.skuId)
+          } catch (error) {
+            if (stopped(error)) throw error
+            if (await engine.pageBlocked()) await engine.registerBlock()
+            skus = []
+          }
+          for (const sku of skus) {
             if (added >= limit || existing.has(sku.skuId)) continue
             await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
             let product = null
             try {
               product = await buildSku(page, item, sku, group)
             } catch (error) {
-              if (engine.halted || (error instanceof Error && error.message === BLOCK_MESSAGE)) throw error
+              if (stopped(error)) throw error
               product = null
             }
             if (!product) continue
@@ -515,10 +678,21 @@ async function addNew(group, limit) {
             await writeProducts(products)
             added += 1
           }
+          await engine.writeCheckpoint({
+            mode: "add",
+            group,
+            categoryId,
+            page: currentPage,
+            productId: item.productId,
+            added,
+            done: false,
+          })
         }
+        if (touched) await engine.humanPause()
       }
     }
   }
+  await engine.writeCheckpoint({ mode: "add", group, added, done: true })
   await writeProgress({
     running: false,
     message: null,
@@ -566,29 +740,27 @@ async function sync(site, token, fresh) {
 }
 
 const mode = process.argv[2]
-const group = process.argv[4] === "hair" ? "hair" : "perfume"
-const limit = Math.min(50, Math.max(1, Number(process.argv[3]) || 50))
+const group = SHOPS[process.argv[4]] ? process.argv[4] : "perfume"
+const productUrl = typeof process.argv[5] === "string" && process.argv[5].startsWith("https://") ? process.argv[5] : ""
+const limit = productUrl ? 1 : Math.min(50, Math.max(1, Number(process.argv[3]) || 50))
 const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
 
 try {
-  if (mode === "update") await updateExisting()
-  else if (mode === "add") await addNew(group, limit)
+  if (mode === "update") {
+    await writeProgress({ running: false, message: null, result: null, error: "განახლება მხოლოდ გადახდისას მოწმდება." })
+  }
+  else if (mode === "add") await addNew(group, limit, productUrl)
   else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"), process.argv[3] === "fresh")
   else throw new Error("mode")
 } catch (error) {
   const message = error instanceof Error ? error.message : ""
+  const shown = explainScanError(message, { store: "Christiana Mall-ის ფილიალი ვერ დადასტურდა." })
+  console.error(shown)
   await writeProgress({
     running: false,
     message: null,
     result: null,
-    error:
-      message === BLOCK_MESSAGE
-        ? message
-        : message === "missing"
-          ? "სერვერზე ეს სკანერი ჯერ არ დგას."
-          : message === "store"
-            ? "Christiana Mall-ის ფილიალი ვერ დადასტურდა."
-            : "სკანერი ვერ გაეშვა. თავიდან სცადე.",
+    error: shown,
   })
   process.exitCode = 1
 } finally {

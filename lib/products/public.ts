@@ -25,7 +25,7 @@ function optionId(label: string, index: number) {
 }
 
 function storedImage(src: string) {
-  return src.startsWith("/") || src.startsWith("https://www.famousfootwear.com/blob/product-images/")
+  return src.startsWith("/")
 }
 
 function orderedImages(images: string[], mainImage: number) {

@@ -14,11 +14,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function readSourceUrl(value: unknown) {
   if (typeof value !== "string") return undefined
-  if (/^https:\/\/www\.sunglasshut\.com\/us\/[A-Za-z0-9][A-Za-z0-9/_.-]{0,180}$/.test(value)) return value
-  if (/^https:\/\/www\.uniqlo\.com\/us\/en\/products\/E[0-9]{5,9}-[0-9]{3}\/[0-9]{2}$/.test(value)) return value
-  if (/^https:\/\/www\.famousfootwear\.com\/product\/[a-z0-9]+(?:-[a-z0-9]+){0,24}-[0-9]{4,12}$/.test(value)) return value
   if (/^https:\/\/www\.macys\.com\/shop\/product\/[a-z0-9]+(?:-[a-z0-9]+){0,48}\?ID=[0-9]{5,12}$/.test(value)) return value
   if (/^https:\/\/www\.sephora\.com\/product\/[a-z0-9]+(?:-[a-z0-9]+)*-P[0-9]{4,12}\?skuId=[0-9]{5,12}$/i.test(value)) return value
+  if (/^https:\/\/www\.bjs\.com\/product\/[a-z0-9][a-z0-9/_.-]{0,180}$/i.test(value)) return value
+  if (/^https:\/\/www\.costco\.com\/[a-z0-9][a-z0-9/_.-]{0,180}$/i.test(value)) return value
   return undefined
 }
 
@@ -41,6 +40,10 @@ function parseStored(value: unknown): StoredProduct | null {
     source: typeof value.source === "string" ? value.source : "",
     sourceUrl: readSourceUrl(value.sourceUrl),
     inStock: value.inStock === true ? true : value.inStock === false ? false : undefined,
+    isPriority: value.isPriority === true ? true : undefined,
+    checkedAt: typeof value.checkedAt === "string" && Number.isFinite(Date.parse(value.checkedAt)) ? value.checkedAt : undefined,
+    lastCheckedAt:
+      typeof value.lastCheckedAt === "string" && Number.isFinite(Date.parse(value.lastCheckedAt)) ? value.lastCheckedAt : undefined,
     store:
       internalStoreName(typeof value.source === "string" ? value.source : "") ||
       (typeof value.store === "string" ? value.store : ""),
@@ -119,6 +122,9 @@ export function upsertProduct(product: StoredProduct) {
         sellingPrice: product.sellingPrice ?? current[index].sellingPrice,
         saleEndsAt: product.saleEndsAt ?? current[index].saleEndsAt,
         inStock: product.inStock !== undefined ? product.inStock : current[index].inStock,
+        isPriority: product.isPriority !== undefined ? product.isPriority : current[index].isPriority,
+        checkedAt: product.checkedAt || current[index].checkedAt,
+        lastCheckedAt: product.lastCheckedAt || current[index].lastCheckedAt,
       }
     }
     await writeProducts(next)
@@ -146,6 +152,9 @@ export function replaceProduct(product: StoredProduct) {
       sellingPrice: product.sellingPrice ?? current[index].sellingPrice,
       saleEndsAt: product.saleEndsAt ?? current[index].saleEndsAt,
       inStock: product.inStock !== undefined ? product.inStock : current[index].inStock,
+      isPriority: product.isPriority !== undefined ? product.isPriority : current[index].isPriority,
+      checkedAt: product.checkedAt || current[index].checkedAt,
+      lastCheckedAt: product.lastCheckedAt || current[index].lastCheckedAt,
     }
     await writeProducts(next)
   })

@@ -1,53 +1,87 @@
 [
   {
-    "id": "famousfootwear-03591",
-    "store": "famousfootwear",
-    "storeCode": "03591",
-    "name": "Famous Footwear — Price's Corner",
+    "id": "macys-74",
+    "store": "macys",
+    "storeCode": "74",
+    "name": "Macy's — Christiana Mall",
     "address": {
-      "street": "3232 Kirkwood Highway",
+      "street": "501 Christiana Mall",
+      "addressLine2": "",
+      "city": "Newark",
+      "state": "DE",
+      "zipCode": "19702",
+      "country": "US"
+    },
+    "latitude": 39.677447,
+    "longitude": -75.653696,
+    "placeId": "node:4603432907"
+  },
+  {
+    "id": "sephora-0644",
+    "store": "sephora",
+    "storeCode": "0644",
+    "name": "Sephora — Christiana Mall",
+    "address": {
+      "street": "118 Christiana Mall",
+      "addressLine2": "",
+      "city": "Newark",
+      "state": "DE",
+      "zipCode": "19702",
+      "country": "US"
+    },
+    "latitude": 39.67951,
+    "longitude": -75.65265,
+    "placeId": "node:4603432909"
+  },
+  {
+    "id": "bjs-0015",
+    "store": "bjs",
+    "storeCode": "0015",
+    "name": "BJ's — New Castle",
+    "address": {
+      "street": "124 Sunset Blvd",
+      "addressLine2": "",
+      "city": "New Castle",
+      "state": "DE",
+      "zipCode": "19720",
+      "country": "US"
+    },
+    "latitude": 39.668193,
+    "longitude": -75.597613,
+    "placeId": "way:545569284"
+  },
+  {
+    "id": "bjs-0354",
+    "store": "bjs",
+    "storeCode": "0354",
+    "name": "BJ's — Newport / Wilmington",
+    "address": {
+      "street": "2131 Kirkwood Hwy",
       "addressLine2": "",
       "city": "Wilmington",
       "state": "DE",
-      "zipCode": "19808",
+      "zipCode": "19805",
       "country": "US"
     },
-    "latitude": 39.735009,
-    "longitude": -75.625254,
-    "placeId": "way:920588138"
+    "latitude": 39.739898,
+    "longitude": -75.61117,
+    "placeId": "way:692346019"
   },
   {
-    "id": "sunglasshut-6097",
-    "store": "sunglasshut",
-    "storeCode": "6097",
-    "name": "Sunglass Hut — Christiana Mall",
+    "id": "costco-246",
+    "store": "costco",
+    "storeCode": "246",
+    "name": "Costco — Newark",
     "address": {
-      "street": "411 Christiana Mall",
+      "street": "900 Center Blvd",
       "addressLine2": "",
       "city": "Newark",
       "state": "DE",
       "zipCode": "19702",
       "country": "US"
     },
-    "latitude": 39.679138,
-    "longitude": -75.652471,
-    "placeId": ""
-  },
-  {
-    "id": "uniqlo-129991",
-    "store": "uniqlo",
-    "storeCode": "129991",
-    "name": "UNIQLO — Christiana Mall",
-    "address": {
-      "street": "132 Christiana Mall",
-      "addressLine2": "Unit 1575",
-      "city": "Newark",
-      "state": "DE",
-      "zipCode": "19702",
-      "country": "US"
-    },
-    "latitude": 39.67828,
-    "longitude": -75.65245,
-    "placeId": "way:143259361"
+    "latitude": 39.677096,
+    "longitude": -75.647405,
+    "placeId": "way:140792090"
   }
 ]

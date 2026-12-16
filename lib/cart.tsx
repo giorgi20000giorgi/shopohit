@@ -14,6 +14,8 @@ type CartContextValue = {
   addItem: (item: NewCartItem, qty?: number) => void
   updateQty: (lineId: string, qty: number) => void
   removeItem: (lineId: string) => void
+  removeProducts: (productSlugs: string[]) => void
+  setPrices: (prices: { productSlug: string; price: number }[]) => void
   clear: () => void
 }
 
@@ -130,6 +132,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
       },
       removeItem: (lineId) => {
         setItems((current) => (current ?? readCart()).filter((item) => item.lineId !== lineId))
+      },
+      removeProducts: (productSlugs) => {
+        const gone = new Set(productSlugs)
+        setItems((current) => (current ?? readCart()).filter((item) => !gone.has(item.productSlug)))
+      },
+      setPrices: (prices) => {
+        const next = new Map(prices.map((item) => [item.productSlug, item.price]))
+        setItems((current) =>
+          (current ?? readCart()).map((item) => {
+            const price = next.get(item.productSlug)
+            return typeof price === "number" && price > 0 ? { ...item, price } : item
+          }),
+        )
       },
       clear: () => setItems([]),
     }

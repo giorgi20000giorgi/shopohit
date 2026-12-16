@@ -104,6 +104,12 @@ export type StoredProduct = {
   store?: string
   /** False after a finished store scan found no branch stock. Absent means the last scan did not mark it. */
   inStock?: boolean
+  /** Priority models refresh every 24 hours. The rest refresh every 48 hours. */
+  isPriority?: boolean
+  /** Last time a scanner confirmed price and pickup stock. */
+  checkedAt?: string
+  /** Same confirmation time. Refresh reads this first. */
+  lastCheckedAt?: string
   /** Admin-only link to the original product page. Never sent to the storefront. */
   sourceUrl?: string
   costUsd?: number

@@ -8,7 +8,8 @@
     "visible": true,
     "currencyCode": "GEL",
     "currencySymbol": "₾",
-    "usdRate": 2.7,
+    "usdRate": 2.627807,
+    "lastRateUpdated": "2026-12-16T16:31:25.468Z",
     "forwarders": [
       {
         "id": "51308820-0c28-4fb5-9c30-d6d6b9baa10e",
@@ -21,13 +22,13 @@
           "zipCode": "19808",
           "country": "US"
         },
-        "latitude": null,
-        "longitude": null,
-        "placeId": "",
+        "latitude": 39.730651,
+        "longitude": -75.633872,
+        "placeId": "way:972187924",
         "info": "",
         "warning": "",
-        "registerUrl": "",
-        "registerLabel": ""
+        "registerLabel": "",
+        "registerUrl": ""
       }
     ]
   },
@@ -40,7 +41,8 @@
     "visible": true,
     "currencyCode": "UAH",
     "currencySymbol": "₴",
-    "usdRate": 41.5,
+    "usdRate": 46.04824,
+    "lastRateUpdated": "2026-12-16T16:31:25.468Z",
     "forwarders": []
   },
   {
@@ -64,7 +66,8 @@
     "visible": true,
     "currencyCode": "UZS",
     "currencySymbol": "so'm",
-    "usdRate": 12800,
+    "usdRate": 12433.852203,
+    "lastRateUpdated": "2026-12-16T16:31:25.468Z",
     "forwarders": []
   },
   {
@@ -76,7 +79,8 @@
     "visible": true,
     "currencyCode": "AMD",
     "currencySymbol": "֏",
-    "usdRate": 385,
+    "usdRate": 364.659624,
+    "lastRateUpdated": "2026-12-16T16:31:25.468Z",
     "forwarders": []
   },
   {
@@ -88,7 +92,8 @@
     "visible": true,
     "currencyCode": "AZN",
     "currencySymbol": "₼",
-    "usdRate": 1.7,
+    "usdRate": 1.726957,
+    "lastRateUpdated": "2026-12-16T16:31:25.468Z",
     "forwarders": []
   }
 ]

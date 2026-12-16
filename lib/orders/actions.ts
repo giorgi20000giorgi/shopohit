@@ -13,12 +13,13 @@ import { listOrders, placeOrder } from "@/lib/orders/store"
 import { parseTermsAcceptance } from "@/lib/orders/terms"
 import type { Order, OrderContact, OrderLine } from "@/lib/orders/types"
 import { customerUnitPrice, unitStoreCost } from "@/lib/products/price-adjust"
+import { verifyCheckoutStock, type StockQuote } from "@/lib/orders/checkout-stock"
 import { readPriceRules } from "@/lib/products/price-rules-store"
 import { readStoredProducts } from "@/lib/products/store"
 import { productPhoto } from "@/lib/orders/line-photo"
 import { stripeServer } from "@/lib/stripe"
 
-export type CheckoutError = "auth" | "contact" | "phone" | "room" | "forwarder" | "empty" | "pickup" | "payment" | "save" | "terms" | "signature" | "sold"
+export type CheckoutError = "auth" | "contact" | "phone" | "room" | "forwarder" | "empty" | "pickup" | "payment" | "save" | "terms" | "signature" | "sold" | "stock" | "verify"
 
 export type CheckoutTermsInput = {
   termsAccepted?: boolean
@@ -242,7 +243,9 @@ export async function beginCheckoutPayment(input: {
   attempt: string
   forwarderId: string
   roomId: string
-} & CheckoutTermsInput): Promise<{ ok: true; clientSecret: string } | { ok: false; error: CheckoutError }> {
+} & CheckoutTermsInput): Promise<
+  { ok: true; clientSecret: string; prices: StockQuote[] } | { ok: false; error: CheckoutError; removedIds?: string[] }
+> {
   const stripe = stripeServer()
   if (!stripe) return { ok: false, error: "payment" }
   if (!(await allowCheckoutCreate())) return { ok: false, error: "payment" }
@@ -261,6 +264,11 @@ export async function beginCheckoutPayment(input: {
   const context = await getPublicContext()
   const forwarder = forwardersForCheckout(context.countries, context.country).find((item) => item.id === input.forwarderId)
   if (!forwarder) return { ok: false, error: "forwarder" }
+
+  const rules = await readPriceRules()
+  const stock = await verifyCheckoutStock(input.lines, rules)
+  if (!stock.ok) return stock
+  if (stock.removedIds.length > 0) return { ok: false, error: "stock", removedIds: stock.removedIds }
 
   const priced = await priceCheckoutLines(input.lines, false)
   if (!priced.ok) return priced
@@ -296,7 +304,7 @@ export async function beginCheckoutPayment(input: {
   )
   if (!intent.client_secret) return { ok: false, error: "payment" }
   await stripe.paymentIntents.update(intent.id, { metadata })
-  return { ok: true, clientSecret: intent.client_secret }
+  return { ok: true, clientSecret: intent.client_secret, prices: stock.prices }
 }
 
 function lineFingerprint(lines: OrderLine[]) {

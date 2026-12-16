@@ -10,7 +10,7 @@ alwaysApply: true
 - Photos come from the open Google Chrome page (`page.evaluate`). Do not fetch product photos with an external HTTP client.
 - Keep the original photo URL only after Chrome could not save the file.
 - `storePrice` is the store price. `sellingPrice` and `priceUsd` stay the marked-up price. The storefront reads `priceUsd`.
-- Pickup stays the existing Delaware branch: Famous Footwear 03591, Sunglass Hut Christiana, UNIQLO 129991.
+- Pickup stays the Delaware branches in use: Sephora Christiana Mall 0644, Macy's Christiana Mall 74, BJ's New Castle 0015 and Wilmington 0354, Costco Newark warehouse 246.
 
 ```javascript
 // ❌ a new store with its own browser and fetch()

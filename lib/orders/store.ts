@@ -84,7 +84,6 @@ function parseLineImage(value: unknown) {
   if (typeof value !== "string" || value.length > 500) return undefined
   if (/^\/uploads\/products\/p_[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(value)) return value
   if (/^\/uploads\/hot-sales\/hs_[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(value)) return value
-  if (/^https:\/\/www\.famousfootwear\.com\/blob\/product-images\/[0-9/]+[A-Za-z0-9_]+\.(jpg|jpeg|png|webp)$/i.test(value)) return value
   return undefined
 }
 

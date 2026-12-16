@@ -1,0 +1,384 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, priceOf, scanMessage } from "./scanners/engine.mjs"
+
+const engine = new BaseScannerEngine({ store: "bjs", homeUrl: "https://www.bjs.com/" })
+const SOURCE_PREFIX = "bjs:"
+const productsPath = new URL("../data/products.json", import.meta.url)
+const progressPath = new URL("../data/bjs-progress.json", import.meta.url)
+const STORE_NAME = "BJ's — New Castle / Wilmington"
+
+const CLUBS = [
+  {
+    id: "0015",
+    urls: ["https://www.bjs.com/cl/new%20castle/0015"],
+    needles: ["124 sunset", "19720"],
+    markers: ["0015", "new castle", "19720"],
+  },
+  {
+    id: "0354",
+    urls: ["https://www.bjs.com/cl/elsmere/0354", "https://www.bjs.com/cl/wilmington/0354", "https://www.bjs.com/cl/newport/0354"],
+    needles: ["kirkwood", "19805"],
+    markers: ["0354", "kirkwood", "19805", "wilmington"],
+  },
+]
+
+const PLACES = [
+  { test: /perfume|fragrance|cologne|eau de/i, categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "perfume", subcategoryName: "სუნამოები", weightKg: 0.4 },
+  { test: /shampoo|conditioner|hair/i, categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "haircare", subcategoryName: "თავის მოვლა", weightKg: 0.5 },
+  { test: /laptop|macbook/i, categorySlug: "tech", categoryName: "ტექნიკა", subcategorySlug: "laptops", subcategoryName: "ლეპტოპები", weightKg: 2 },
+  { test: /iphone|phone/i, categorySlug: "tech", categoryName: "ტექნიკა", subcategorySlug: "phones", subcategoryName: "ტელეფონები", weightKg: 0.4 },
+  { test: /headphone|earbud|airpod/i, categorySlug: "tech", categoryName: "ტექნიკა", subcategorySlug: "headphones", subcategoryName: "ყურსასმენები", weightKg: 0.3 },
+  { test: /sunglass/i, categorySlug: "bags", categoryName: "ჩანთები და აქსესუარები", subcategorySlug: "sunglasses", subcategoryName: "მზის სათვალეები", weightKg: 0.2 },
+  { test: /wallet/i, categorySlug: "bags", categoryName: "ჩანთები და აქსესუარები", subcategorySlug: "wallets", subcategoryName: "საფულეები", weightKg: 0.3 },
+  { test: /handbag|tote|backpack|\bbag\b/i, categorySlug: "bags", categoryName: "ჩანთები და აქსესუარები", subcategorySlug: "bags", subcategoryName: "ჩანთები", weightKg: 0.9 },
+  { test: /sneaker|shoe/i, categorySlug: "shoes", categoryName: "ფეხსაცმელი", subcategorySlug: "unisex", subcategoryName: "უნისექსი", weightKg: 0.9 },
+  { test: /watch/i, categorySlug: "watches", categoryName: "საათები", subcategorySlug: "classic", subcategoryName: "კლასიკური", weightKg: 0.2 },
+]
+
+function stopped(error) {
+  return engine.halted || (error instanceof Error && (error.message === BLOCK_MESSAGE || scanMessage(error.message)))
+}
+
+async function writeProgress(value) {
+  await writeFile(progressPath, `${JSON.stringify(value)}\n`)
+}
+
+async function readProducts() {
+  try {
+    const parsed = JSON.parse(await readFile(productsPath, "utf8"))
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+async function writeProducts(products) {
+  await writeFile(productsPath, `${JSON.stringify(products, null, 2)}\n`)
+}
+
+async function confirmBranch(page, branch) {
+  for (const url of branch.urls) {
+    try {
+      const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 })
+      await engine.readNavigation(response)
+      const text = (await page.evaluate(() => (document.body?.innerText || "").slice(0, 12000))).toLowerCase()
+      if (branch.needles.every((needle) => text.includes(needle))) return
+    } catch (error) {
+      if (stopped(error)) throw error
+    }
+  }
+  throw new Error("store")
+}
+
+function windowStock(blob, marker) {
+  const lower = blob.toLowerCase()
+  const needle = marker.toLowerCase()
+  let available = false
+  let unavailable = false
+  let from = 0
+  let hits = 0
+  while (from < lower.length && hits < 6) {
+    const at = lower.indexOf(needle, from)
+    if (at < 0) break
+    hits += 1
+    const slice = lower.slice(Math.max(0, at - 180), at + 220)
+    if (/out of stock|unavailable|not available|sold out/.test(slice)) unavailable = true
+    else if (/\b(?:in stock|available for pickup|ready for pickup|pick up today|available)\b/.test(slice)) available = true
+    from = at + needle.length
+  }
+  if (available && !unavailable) return true
+  if (unavailable && !available) return false
+  return null
+}
+
+function offerFrom(payload) {
+  const blob = `${payload.text}\n${payload.html}`
+  const states = CLUBS.map((club) => {
+    const votes = club.markers.map((marker) => windowStock(blob, marker)).filter((vote) => vote !== null)
+    if (votes.some(Boolean)) return true
+    if (votes.length && votes.every((vote) => vote === false)) return false
+    return null
+  })
+  const priceMatch = String(payload.text || "").match(/\$\s*(\d{1,4}(?:\.\d{2})?)/)
+  const price = priceMatch ? Number(priceMatch[1]) : 0
+  const available = states.some((state) => state === true)
+  const unavailable = states.every((state) => state === false)
+  const club = states[0] === true ? "0015" : states[1] === true ? "0354" : ""
+  return {
+    name: String(payload.name || "").replace(/\s+/g, " ").trim(),
+    price: price > 0 && price < 5000 ? price : 0,
+    available,
+    known: available || unavailable,
+    club,
+    images: Array.isArray(payload.images) ? payload.images : [],
+  }
+}
+
+async function readOffer(page) {
+  const payload = await page.evaluate(() => {
+    const text = (document.body?.innerText || "").slice(0, 20000)
+    const html = (document.documentElement?.innerHTML || "").slice(0, 180000)
+    const name = document.querySelector("h1")?.textContent || ""
+    const images = []
+    for (const image of document.querySelectorAll("img")) {
+      const src = image.currentSrc || image.src || ""
+      if (/^https:\/\//.test(src) && !/sprite|logo|icon|\.svg|placeholder/i.test(src)) images.push(src.split("?")[0])
+    }
+    return { text, html, name, images: [...new Set(images)].slice(0, 8) }
+  })
+  return offerFrom(payload)
+}
+
+function productIdFrom(href) {
+  try {
+    const url = new URL(href)
+    if (url.hostname !== "www.bjs.com" || !/\/product\//i.test(url.pathname)) return ""
+    const match = url.pathname.match(/(\d{5,12})\/?$/)
+    return match?.[1] || ""
+  } catch {
+    return ""
+  }
+}
+
+function sourceUrlFrom(href, id) {
+  try {
+    const url = new URL(href)
+    const path = url.pathname.toLowerCase().replace(/[^a-z0-9/_.-]/g, "")
+    const clean = `https://www.bjs.com${path}`.replace(/\/$/, "")
+    if (!/^https:\/\/www\.bjs\.com\/product\/[a-z0-9][a-z0-9/_.-]{0,180}$/.test(clean)) return ""
+    if (!clean.includes(id)) return ""
+    return clean
+  } catch {
+    return ""
+  }
+}
+
+function placeFor(name) {
+  return PLACES.find((place) => place.test.test(name)) || null
+}
+
+const LISTINGS = {
+  vitamins: "https://www.bjs.com/category/health-and-wellness/vitamins-and-supplements/",
+  electronics: "https://www.bjs.com/category/tvs-and-electronics/",
+  appliances: "https://www.bjs.com/category/home-and-kitchen/kitchen-appliances/",
+  skincare: "https://www.bjs.com/category/personal-care/skin-care/",
+  popular: "https://www.bjs.com/search?q=best%20sellers",
+}
+
+const GROUP_PLACES = {
+  vitamins: { categorySlug: "health", categoryName: "ჯანმრთელობა", subcategorySlug: "vitamins", subcategoryName: "ვიტამინები და დანამატები", weightKg: 0.5 },
+  electronics: { categorySlug: "tech", categoryName: "ტექნიკა", subcategorySlug: "electronics", subcategoryName: "ელექტრონიკა", weightKg: 1 },
+  appliances: { categorySlug: "home", categoryName: "სახლი", subcategorySlug: "appliances", subcategoryName: "წვრილი საოჯახო ტექნიკა", weightKg: 2 },
+  skincare: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "skincare", subcategoryName: "თავის მოვლა", weightKg: 0.4 },
+  popular: { categorySlug: "home", categoryName: "სახლი", subcategorySlug: "popular", subcategoryName: "პოპულარული", weightKg: 1 },
+}
+
+function parseBjsLink(raw) {
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== "https:" || url.hostname !== "www.bjs.com") return ""
+    const id = productIdFrom(url.toString())
+    return id ? sourceUrlFrom(url.toString(), id) : ""
+  } catch {
+    return ""
+  }
+}
+
+async function savePhotos(id, urls) {
+  const images = []
+  for (const url of urls) {
+    if (images.length >= 4) break
+    const photo = await engine.downloadPhoto(url, { description: url })
+    if (photo?.blocked || !photo?.bytes) continue
+    const filename = `0-${images.length}.webp`
+    const folder = new URL(`../public/uploads/products/${id}/`, import.meta.url)
+    await mkdir(folder, { recursive: true })
+    await writeFile(new URL(filename, folder), photo.bytes)
+    images.push(`/uploads/products/${id}/${filename}`)
+  }
+  return images
+}
+
+async function updateExisting() {
+  engine.beginRefresh()
+  const products = await readProducts()
+  const targets = []
+  for (const product of products) {
+    if (!String(product.source || "").startsWith(SOURCE_PREFIX)) continue
+    if (!engine.refreshDue(product, await engine.isPriority(product))) continue
+    const url = typeof product.sourceUrl === "string" ? product.sourceUrl : ""
+    if (!url.startsWith("https://www.bjs.com/product/")) continue
+    targets.push(product)
+  }
+  if (targets.length === 0) {
+    await writeProgress({ running: false, message: null, result: "განახლების ვადა ჯერ არ მოსულა.", error: null })
+    return
+  }
+  const page = await engine.open({ home: false })
+  const opened = await page.goto(String(targets[0].sourceUrl), { waitUntil: "domcontentloaded", timeout: 45_000 })
+  await engine.readNavigation(opened)
+  const checked = []
+  const stocked = []
+  let done = 0
+  for (const product of targets) {
+    done += 1
+    await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
+    const source = String(product.source || "")
+    const url = String(product.sourceUrl || "")
+    try {
+      const response = done === 1 ? null : await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 })
+      if (response) await engine.readNavigation(response)
+      const offer = await readOffer(page)
+      if (!offer.known) continue
+      if (offer.price) {
+        const previous = product.storePrice
+        product.storePrice = offer.price
+        product.costUsd = offer.price
+        if (typeof previous !== "number" || product.sellingPrice === previous) {
+          product.sellingPrice = offer.price
+          product.priceUsd = offer.price
+        }
+      }
+      product.options = (product.options || []).map((option) => ({ ...option, qty: offer.available ? 1 : 0 }))
+      product.inStock = offer.available
+      engine.stamp(product, await engine.isPriority(product))
+      checked.push(source)
+      if (offer.available) stocked.push(source)
+      await writeProducts(products)
+    } catch (error) {
+      if (stopped(error)) throw error
+    }
+  }
+  await engine.close()
+  await writeProgress({ running: false, message: null, result: `განახლდა ${checked.length} მოდელი.`, error: null })
+}
+
+async function saveBjs(products, existing, offer, id, sourceUrl, group) {
+  const place = placeFor(offer.name) || GROUP_PLACES[group]
+  if (!place) return false
+  const productId = `p_bjs_${id}`
+  const images = await savePhotos(productId, offer.images)
+  if (!images.length) return false
+  const brand = (offer.name.split(/\s+/)[0] || "BJ's").slice(0, 40)
+  const priced = priceOf(offer.price, null)
+  const description = offer.name.slice(0, 700)
+  products.push({
+    id: productId,
+    createdAt: new Date().toISOString(),
+    checkedAt: new Date().toISOString(),
+    lastCheckedAt: new Date().toISOString(),
+    categorySlug: place.categorySlug,
+    categoryName: place.categoryName,
+    subcategorySlug: place.subcategorySlug,
+    subcategoryName: place.subcategoryName,
+    name: offer.name.slice(0, 120),
+    brand,
+    source: `bjs:${offer.club}:${id}`,
+    sourceUrl,
+    inStock: true,
+    isPriority: engine.priorityCache.includes(brand.toLowerCase()) ? true : undefined,
+    store: offer.club === "0354" ? "BJ's — Newport / Wilmington" : "BJ's — New Castle",
+    ...priced,
+    weightKg: place.weightKg,
+    delivery: "7d",
+    descriptions: { ka: description, en: description },
+    kind: "simple",
+    colors: [],
+    tech: null,
+    options: [{ colorName: "One", colorHex: "#1c1c1c", volume: "", images, mainImage: 0, qty: 1 }],
+  })
+  existing.add(id)
+  await writeProducts(products)
+  return true
+}
+
+async function addNew(group, limit, productUrl) {
+  const direct = productUrl ? parseBjsLink(productUrl) : ""
+  if (productUrl && !direct) throw new Error("link")
+  const listing = LISTINGS[group]
+  if (!direct && !listing) throw new Error("group")
+  await engine.loadLists()
+  const page = await engine.open()
+  for (const club of CLUBS) await confirmBranch(page, club)
+  const products = await readProducts()
+  const existing = new Set(
+    products
+      .filter((product) => /^bjs:(?:0015|0354|de):/.test(String(product.source || "")))
+      .map((product) => String(product.source).match(/(\d{5,12})$/)?.[1] || ""),
+  )
+  const queue = direct ? [direct] : []
+  if (!direct) {
+    const response = await page.goto(listing, { waitUntil: "domcontentloaded", timeout: 45_000 })
+    await engine.readNavigation(response)
+    const hrefs = await page.evaluate(() => [...document.querySelectorAll("a[href]")].map((link) => link.href))
+    const seen = new Set()
+    for (const href of hrefs) {
+      const id = productIdFrom(href)
+      const sourceUrl = id ? sourceUrlFrom(href, id) : ""
+      if (!id || !sourceUrl || existing.has(id) || seen.has(id)) continue
+      seen.add(id)
+      queue.push(sourceUrl)
+    }
+  }
+  let added = 0
+  let opened = 0
+  const cap = direct ? 1 : Math.max(limit * 8, 12)
+  await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
+  for (const sourceUrl of queue) {
+    if (added >= limit || opened >= cap) break
+    const id = productIdFrom(sourceUrl)
+    if (!id || existing.has(id)) {
+      if (direct && existing.has(id)) {
+        await writeProgress({ running: false, message: null, result: "ეს მოდელი უკვე არის.", error: null })
+        return
+      }
+      continue
+    }
+    opened += 1
+    try {
+      const openedPage = await page.goto(sourceUrl, { waitUntil: "domcontentloaded", timeout: 45_000 })
+      await engine.readNavigation(openedPage)
+      const offer = await readOffer(page)
+      if (!offer.available || !offer.club || !offer.price || offer.name.length < 2) continue
+      if (await saveBjs(products, existing, offer, id, sourceUrl, group)) {
+        added += 1
+        await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
+      }
+    } catch (error) {
+      if (stopped(error)) throw error
+    }
+    if (!direct) await engine.humanPause()
+  }
+  await writeProgress({
+    running: false,
+    message: null,
+    result: added > 0 ? `დაემატა ${added} ახალი მოდელი.` : direct ? "ამ ფილიალში პიკაპი არ არის." : "ახალი მოდელი ვერ მოიძებნა.",
+    error: null,
+  })
+}
+
+const mode = process.argv[2]
+const group = LISTINGS[process.argv[4]] ? process.argv[4] : "vitamins"
+const productUrl = typeof process.argv[5] === "string" && process.argv[5].startsWith("https://") ? process.argv[5] : ""
+const limit = productUrl ? 1 : Math.min(20, Math.max(1, Number(process.argv[3]) || 5))
+
+try {
+  if (mode === "update") {
+    await writeProgress({ running: false, message: null, result: null, error: "განახლება მხოლოდ გადახდისას მოწმდება." })
+  }
+  else if (mode === "add") await addNew(group, limit, productUrl)
+  else throw new Error("mode")
+} catch (error) {
+  const message = error instanceof Error ? error.message : ""
+  const shown = explainScanError(message, { store: "BJ's-ის Delaware ფილიალი ვერ დადასტურდა." })
+  console.error(shown)
+  await writeProgress({
+    running: false,
+    message: null,
+    result: null,
+    error: shown,
+  })
+  process.exitCode = 1
+} finally {
+  await engine.close()
+}

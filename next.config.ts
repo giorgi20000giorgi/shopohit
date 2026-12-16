@@ -15,11 +15,6 @@ const nextConfig: NextConfig = {
         hostname: "images.unsplash.com",
         pathname: "/**",
       },
-      {
-        protocol: "https",
-        hostname: "www.famousfootwear.com",
-        pathname: "/blob/product-images/**",
-      },
     ],
   },
   turbopack: {

@@ -1,7 +1,7 @@
 import { access, mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { revalidatePath } from "next/cache"
-import { authorizeUpload } from "@/lib/scanners/famousfootwear"
+import { authorizeUpload } from "@/lib/scanners/upload-auth"
 import { listedPrices } from "@/lib/products/markup"
 import { readSaleEndsAt } from "@/lib/products/sale-window"
 import { readStoredProducts, upsertProduct } from "@/lib/products/store"
@@ -20,6 +20,8 @@ const PLACES = {
   classic: { categorySlug: "watches", categoryName: "საათები", subcategorySlug: "classic", subcategoryName: "კლასიკური", weightKg: 0.2 },
   smart: { categorySlug: "watches", categoryName: "საათები", subcategorySlug: "smart", subcategoryName: "სმარტ საათები", weightKg: 0.15 },
   perfume: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "perfume", subcategoryName: "სუნამოები", weightKg: 0.4 },
+  shoes: { categorySlug: "shoes", categoryName: "ფეხსაცმელი", subcategorySlug: "unisex", subcategoryName: "ფეხსაცმელი", weightKg: 0.9 },
+  sale: { categorySlug: "sale", categoryName: "ფასდაკლება", subcategorySlug: "clearance", subcategoryName: "Sale / Clearance", weightKg: 0.5 },
 } as const
 
 type PlaceKey = keyof typeof PLACES
@@ -45,6 +47,7 @@ export function macysPlace(name: string): PlaceKey | null {
   if (/\bwatch\s+(band|strap|box|winder)\b/i.test(text)) return null
   if (phrase(text, ["watch", "watches"])) return "classic"
   if (phrase(text, ["eau de parfum", "eau de toilette", "perfume", "perfumes", "parfum", "cologne", "colognes"])) return "perfume"
+  if (phrase(text, ["sneaker", "sneakers", "shoe", "shoes", "boot", "boots", "bootie", "booties", "sandal", "sandals", "heel", "heels", "loafer", "loafers", "slipper", "slippers", "pump", "pumps"])) return "shoes"
   return null
 }
 
@@ -78,7 +81,9 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
   if (source !== `${SOURCE_PREFIX}${webId}`) return null
   if (typeof value.name !== "string" || value.name.length < 2 || value.name.length > 120) return null
   if (typeof value.brand !== "string" || value.brand.length < 1 || value.brand.length > 40) return null
-  const placeKey = macysPlace(value.name)
+  const placeKey = (Object.keys(PLACES) as PlaceKey[]).find(
+    (key) => PLACES[key].categorySlug === value.categorySlug && PLACES[key].subcategorySlug === value.subcategorySlug,
+  )
   const place = placeKey ? PLACES[placeKey] : null
   if (!place || value.categorySlug !== place.categorySlug || value.subcategorySlug !== place.subcategorySlug) return null
   if (value.delivery !== "7d") return null

@@ -1,30 +1,43 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Glasses, Shirt, ShoppingBag, Sparkles, Store } from "lucide-react"
+import { headers } from "next/headers"
+import { Package, ShoppingBag, Sparkles, Warehouse } from "lucide-react"
 import { AdminBack } from "@/components/admin/admin-back"
+import { BrightDataCard } from "@/components/admin/bright-data-card"
 import { requireAdmin } from "@/lib/admin/guard"
+import { readBrightDataStatus } from "@/lib/scanners/bright-data"
 
 export const metadata: Metadata = {
   title: "მაღაზიების სკანერი",
 }
 
 const scanners = [
-  { href: "/admin/scanners/famousfootwear" as const, title: "famousfootwear.com", icon: Store },
-  { href: "/admin/scanners/sunglasshut" as const, title: "sunglasshut.com", icon: Glasses },
-  { href: "/admin/scanners/uniqlo" as const, title: "uniqlo.com", icon: Shirt },
-  { href: "/admin/scanners/macys" as const, title: "macys.com", icon: ShoppingBag },
   { href: "/admin/scanners/sephora" as const, title: "sephora.com", icon: Sparkles },
+  { href: "/admin/scanners/macys" as const, title: "macys.com", icon: ShoppingBag },
+  { href: "/admin/scanners/bjs" as const, title: "bjs.com", icon: Warehouse },
+  { href: "/admin/scanners/costco" as const, title: "costco.com", icon: Package },
 ]
+
+function localHost(value: string) {
+  const host = value.split(":")[0]?.toLowerCase() ?? ""
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]"
+}
 
 export default async function ScannersPage() {
   await requireAdmin("scanners")
+  const status = await readBrightDataStatus()
+  const host = (await headers()).get("host") ?? ""
+  const canSave = process.env.NODE_ENV !== "production" && localHost(host)
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
       <div>
         <AdminBack />
         <h1 className="mt-4 text-2xl font-semibold tracking-tight">მაღაზიების სკანერი</h1>
-        <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-500">თითო ბარათი ერთი მაღაზიის სკანერია.</p>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-500">
+          ოთხი მაღაზია Delaware-ის პიკაპზე. სკანერი Bright Data-ს ბრაუზერს იყენებს.
+        </p>
       </div>
+      <BrightDataCard initial={status} canSave={canSave} />
       <div className="grid gap-4 sm:grid-cols-2">
         {scanners.map((scanner) => {
           const Icon = scanner.icon

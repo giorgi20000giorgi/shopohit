@@ -333,7 +333,7 @@ export function deleteHotSale(id: string) {
   })
 }
 
-export const hotSalePickupBranchId = "famousfootwear-03591"
+export const hotSalePickupBranchId = "sephora-0644"
 
 export function claimHotSale(id: string) {
   return enqueue(async () => {
