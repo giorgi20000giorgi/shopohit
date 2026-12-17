@@ -50,8 +50,9 @@ export function ScanChoices<T extends string>({
           inputMode="url"
           placeholder="https://"
           disabled={disabled}
+          maxLength={2000}
           className="h-11"
-          onChange={(event) => onUrl(event.target.value.slice(0, 400))}
+          onChange={(event) => onUrl(event.target.value.slice(0, 2000))}
         />
       </label>
     </>

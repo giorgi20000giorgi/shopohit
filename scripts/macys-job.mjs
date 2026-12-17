@@ -236,7 +236,7 @@ function canonical(href) {
     const url = new URL(href, "https://www.macys.com")
     const id = url.searchParams.get("ID") || ""
     const slug = url.pathname.match(/\/shop\/product\/([^/]+)/)?.[1]?.toLowerCase() || ""
-    if (!/^[0-9]{5,12}$/.test(id) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null
+    if (!/^[0-9]{5,12}$/.test(id) || !/^[a-z0-9.]+(?:-[a-z0-9.]+)*$/.test(slug)) return null
     return { id, url: `https://www.macys.com/shop/product/${slug}?ID=${id}` }
   } catch {
     return null

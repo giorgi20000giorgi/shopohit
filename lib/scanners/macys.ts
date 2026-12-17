@@ -13,7 +13,7 @@ import type { StoredProduct } from "@/lib/products/types"
 const SOURCE_PREFIX = "macys:74:"
 const PRODUCT_ID = /^p_macys74_[0-9]{5,12}$/
 const IMAGE_NAME = /^\d{1,3}-\d{1,2}\.webp$/
-const SOURCE_URL = /^https:\/\/www\.macys\.com\/shop\/product\/[a-z0-9]+(?:-[a-z0-9]+){0,48}\?ID=[0-9]{5,12}$/
+const SOURCE_URL = /^https:\/\/www\.macys\.com\/shop\/product\/[a-z0-9.]+(?:-[a-z0-9.]+){0,48}\?ID=[0-9]{5,12}$/
 
 const PLACES = {
   wallets: { categorySlug: "bags", categoryName: "ჩანთები და აქსესუარები", subcategorySlug: "wallets", subcategoryName: "საფულეები", weightKg: 0.3 },

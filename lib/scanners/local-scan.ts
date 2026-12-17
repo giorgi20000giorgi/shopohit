@@ -133,7 +133,7 @@ function storeLink(store: "sephora" | "macys" | "bjs" | "costco", raw: string) {
   if (store === "macys") {
     if (host !== "www.macys.com") return null
     const id = url.searchParams.get("ID") || ""
-    if (!/\/shop\/product\/[a-z0-9-]+$/i.test(url.pathname) || !/^[0-9]{5,12}$/.test(id)) return null
+    if (!/\/shop\/product\/[a-z0-9.-]+$/i.test(url.pathname) || !/^[0-9]{5,12}$/.test(id)) return null
     return `https://www.macys.com${url.pathname.toLowerCase()}?ID=${id}`
   }
   if (store === "bjs") {
