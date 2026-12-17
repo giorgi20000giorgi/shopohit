@@ -1,6 +1,7 @@
 "use client"
 
 import { useTransition } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AdminMobileNav, type AdminNavLink } from "@/components/admin/admin-mobile-nav"
 import { CountrySwitcher } from "@/components/country-switcher"
@@ -21,6 +22,7 @@ export function AdminHeader({
 }) {
   const router = useRouter()
   const [, startTransition] = useTransition()
+  const scanners = links.find((link) => link.id === "scanners")
 
   return (
     <>
@@ -28,6 +30,14 @@ export function AdminHeader({
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <Logo href="/admin" />
           <div className="flex items-center gap-2">
+            {scanners && (
+              <Link
+                href={scanners.href}
+                className={buttonVariants({ variant: "outline", className: "hidden h-10 px-3 md:inline-flex" })}
+              >
+                სკანერები
+              </Link>
+            )}
             {activeCode && (
               <CountrySwitcher
                 countries={countries}

@@ -3,7 +3,6 @@
 import { spawn } from "node:child_process"
 import { readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { headers } from "next/headers"
 import { requireAdmin } from "@/lib/admin/guard"
 
 export type ScanProgress = {
@@ -24,11 +23,6 @@ const macysProgress = path.join(process.cwd(), "data", "macys-progress.json")
 const sephoraProgress = path.join(process.cwd(), "data", "sephora-progress.json")
 const bjsProgress = path.join(process.cwd(), "data", "bjs-progress.json")
 const costcoProgress = path.join(process.cwd(), "data", "costco-progress.json")
-
-function localHost(value: string) {
-  const host = value.split(":")[0]?.toLowerCase() ?? ""
-  return host === "localhost" || host === "127.0.0.1" || host === "[::1]"
-}
 
 function pidFile(file: string) {
   return file.replace(/\.json$/, ".pid")
@@ -158,10 +152,6 @@ export async function startMacysScan(
 ) {
   await requireAdmin("scanners")
   if (mode === "update") return refreshClosed
-  const host = (await headers()).get("host") ?? ""
-  if (process.env.NODE_ENV === "production" || !localHost(host)) {
-    return { ...idle, error: "სკანერი მხოლოდ ლოკალურ კომპიუტერზე ეშვება." }
-  }
   const link = storeLink("macys", productUrl)
   if (link === null) return publish(macysProgress, { ...idle, error: "პროდუქტის ლინკი ამ მაღაზიის არ არის." })
   const current = await readProgress(macysProgress)
@@ -188,10 +178,6 @@ export async function startSephoraScan(
 ) {
   await requireAdmin("scanners")
   if (mode === "update") return refreshClosed
-  const host = (await headers()).get("host") ?? ""
-  if (process.env.NODE_ENV === "production" || !localHost(host)) {
-    return { ...idle, error: "სკანერი მხოლოდ ლოკალურ კომპიუტერზე ეშვება." }
-  }
   const link = storeLink("sephora", productUrl)
   if (link === null) return publish(sephoraProgress, { ...idle, error: "პროდუქტის ლინკი ამ მაღაზიის არ არის." })
   const current = await readProgress(sephoraProgress)
@@ -218,10 +204,6 @@ export async function startBjsScan(
 ) {
   await requireAdmin("scanners")
   if (mode === "update") return refreshClosed
-  const host = (await headers()).get("host") ?? ""
-  if (process.env.NODE_ENV === "production" || !localHost(host)) {
-    return { ...idle, error: "სკანერი მხოლოდ ლოკალურ კომპიუტერზე ეშვება." }
-  }
   const link = storeLink("bjs", productUrl)
   if (link === null) return publish(bjsProgress, { ...idle, error: "პროდუქტის ლინკი ამ მაღაზიის არ არის." })
   const current = await readProgress(bjsProgress)
@@ -248,10 +230,6 @@ export async function startCostcoScan(
 ) {
   await requireAdmin("scanners")
   if (mode === "update") return refreshClosed
-  const host = (await headers()).get("host") ?? ""
-  if (process.env.NODE_ENV === "production" || !localHost(host)) {
-    return { ...idle, error: "სკანერი მხოლოდ ლოკალურ კომპიუტერზე ეშვება." }
-  }
   const link = storeLink("costco", productUrl)
   if (link === null) return publish(costcoProgress, { ...idle, error: "პროდუქტის ლინკი ამ მაღაზიის არ არის." })
   const current = await readProgress(costcoProgress)

@@ -5,7 +5,7 @@ export const adminCards = [
   { id: "branches", href: "/admin/branches", title: "ფილიალები" },
   { id: "orders", href: "/admin/orders", title: "შეკვეთები" },
   { id: "hot-sales", href: "/admin/hot-sales", title: "Hot Sales (ლაივ აქციები)" },
-  { id: "scanners", href: "/admin/scanners", title: "მაღაზიების სკანერი" },
+  { id: "scanners", href: "/admin/scanners", title: "სკანერები" },
   { id: "users", href: "/admin/users", title: "მომხმარებლები" },
   { id: "prices", href: "/admin/prices", title: "ფასების მართვა" },
   { id: "map", href: "/admin/map", title: "რუკა" },

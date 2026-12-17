@@ -1,6 +1,4 @@
-import { Suspense } from "react"
 import type { Metadata } from "next"
-import { headers } from "next/headers"
 import { AdminBack } from "@/components/admin/admin-back"
 import { ClubScanPanel } from "@/components/admin/club-scan-panel"
 import { requireAdmin } from "@/lib/admin/guard"
@@ -25,18 +23,8 @@ export default async function BjsScannerPage() {
         <p className="mt-2 text-sm leading-6 text-neutral-500">
           კატეგორია ბარათზე ირჩევა. კონკრეტული ლინკი მხოლოდ იმ ერთ პროდუქტს წამოიღებს. პიკაპი New Castle-ში ან Newport / Wilmington-ში მოწმდება.
         </p>
-        <Suspense fallback={null}>
-          <LocalScan />
-        </Suspense>
+        <ClubScanPanel store="bjs" />
       </div>
     </div>
   )
-}
-
-async function LocalScan() {
-  const host = (await headers()).get("host") ?? ""
-  const name = host.split(":")[0]?.toLowerCase() ?? ""
-  if (process.env.NODE_ENV === "production") return null
-  if (name !== "localhost" && name !== "127.0.0.1" && name !== "[::1]") return null
-  return <ClubScanPanel store="bjs" />
 }

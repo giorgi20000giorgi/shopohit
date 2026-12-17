@@ -2,7 +2,6 @@
 
 import { readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { headers } from "next/headers"
 import { requireAdmin } from "@/lib/admin/guard"
 
 export type BrightDataBranch = { store: string; label: string }
@@ -34,11 +33,6 @@ function configPath() {
 
 function usagePath() {
   return path.join(process.cwd(), "data", "scanner-usage.json")
-}
-
-function localHost(value: string) {
-  const host = value.split(":")[0]?.toLowerCase() ?? ""
-  return host === "localhost" || host === "127.0.0.1" || host === "[::1]"
 }
 
 function endpointFromText(text: string) {
@@ -153,10 +147,6 @@ async function writeEnvEndpoint(value: string) {
 
 export async function saveBrightDataSettings(endpoint: string, priorityText: string) {
   await requireAdmin("scanners")
-  const host = (await headers()).get("host") ?? ""
-  if (process.env.NODE_ENV === "production" || !localHost(host)) {
-    return { ok: false as const, error: "ბმული ამ კომპიუტერის ადმინიდან ინახება." }
-  }
   const trimmed = endpoint.trim()
   if (trimmed) {
     const next = validEndpoint(trimmed)

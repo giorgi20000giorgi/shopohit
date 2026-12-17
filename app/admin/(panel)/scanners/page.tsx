@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { headers } from "next/headers"
 import { Package, ShoppingBag, Sparkles, Warehouse } from "lucide-react"
 import { AdminBack } from "@/components/admin/admin-back"
 import { BrightDataCard } from "@/components/admin/bright-data-card"
@@ -18,16 +17,9 @@ const scanners = [
   { href: "/admin/scanners/costco" as const, title: "costco.com", icon: Package },
 ]
 
-function localHost(value: string) {
-  const host = value.split(":")[0]?.toLowerCase() ?? ""
-  return host === "localhost" || host === "127.0.0.1" || host === "[::1]"
-}
-
 export default async function ScannersPage() {
   await requireAdmin("scanners")
   const status = await readBrightDataStatus()
-  const host = (await headers()).get("host") ?? ""
-  const canSave = process.env.NODE_ENV !== "production" && localHost(host)
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
       <div>
@@ -37,7 +29,7 @@ export default async function ScannersPage() {
           ოთხი მაღაზია Delaware-ის პიკაპზე. სკანერი Bright Data-ს ბრაუზერს იყენებს.
         </p>
       </div>
-      <BrightDataCard initial={status} canSave={canSave} />
+      <BrightDataCard initial={status} canSave />
       <div className="grid gap-4 sm:grid-cols-2">
         {scanners.map((scanner) => {
           const Icon = scanner.icon
