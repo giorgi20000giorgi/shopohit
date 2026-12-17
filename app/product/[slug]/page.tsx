@@ -13,6 +13,7 @@ type ProductPageProps = {
 
 export async function generateStaticParams() {
   const products = await readAddedProducts()
+  if (products.length === 0) return [{ slug: "_" }]
   return products.map((product) => ({ slug: product.slug }))
 }
 
