@@ -329,7 +329,8 @@ async function pickupSkus(page, productId, skuId) {
         const images = [`https://www.sephora.com/productimages/sku/s${sku.skuId}-main-zoom.jpg?imwidth=800`]
         for (const image of sku.alternateImages || []) {
           const raw = image.imageUrl || image.url || ""
-          if (!raw || /swatch/i.test(raw)) continue
+          if (!raw || /swatch|\.mp4|\.webm|\.m3u8|\/video(?:s|player)?\/|video[-_](?:thumb|poster|tile|preview)/i.test(raw)) continue
+          if (/\bvideo\b/i.test(image.altText || "")) continue
           const absolute = new URL(raw, "https://www.sephora.com").toString().split("?")[0]
           if (!images.includes(absolute)) images.push(absolute)
         }

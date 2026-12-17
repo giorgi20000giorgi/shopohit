@@ -124,7 +124,11 @@ async function readOffer(page) {
     const images = []
     for (const image of document.querySelectorAll("img")) {
       const src = image.currentSrc || image.src || ""
-      if (/^https:\/\//.test(src) && !/sprite|logo|icon|\.svg|placeholder/i.test(src)) images.push(src.split("?")[0])
+      const slide = image.closest("li, figure, button, [role='listitem']")
+      const label = `${image.alt || ""} ${slide?.getAttribute("aria-label") || ""}`
+      if (!/^https:\/\//.test(src) || /sprite|logo|icon|\.svg|placeholder|\.mp4|\.webm|\.m3u8|\/video(?:s|player)?\/|video[-_](?:thumb|poster|tile|preview)/i.test(src)) continue
+      if (/\bvideo\b|play video/i.test(label) || slide?.querySelector("video, source[type^='video']")) continue
+      images.push(src.split("?")[0])
     }
     const colors = []
     const sizes = []

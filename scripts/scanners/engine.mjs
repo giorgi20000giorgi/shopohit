@@ -191,8 +191,25 @@ const PERSON_TEXT = /(?:^|[^a-z0-9])(?:on-model|onmodel|lifestyle|lookbook|model
 let faceModel = null
 let tfApi = null
 
+const VIDEO_FILE = /\.(?:mp4|webm|m3u8|m4v|mov|ogv|m4s)(?:$|[?#])/i
+const VIDEO_PLAYER = /googlevideo\.com|youtube\.com\/embed|player\.vimeo\.com|brightcove\.net|cloudflarestream\.com/i
+const VIDEO_THUMB = /\/video(?:s|player)?\/|video[-_](?:thumb|poster|tile|preview)|i\.ytimg\.com|ytimg\.com\/vi\//i
+
+export function videoRequest(url, type = "") {
+  const value = String(url || "")
+  if (type === "media") return true
+  if (VIDEO_FILE.test(value) || VIDEO_PLAYER.test(value)) return true
+  if (type === "document" || type === "stylesheet" || type === "script") return false
+  return VIDEO_THUMB.test(value)
+}
+
+export function videoThumbnail(url) {
+  const value = String(url || "")
+  return VIDEO_FILE.test(value) || VIDEO_THUMB.test(value)
+}
+
 export function photoTextBlocked(url, description = "") {
-  return PERSON_TEXT.test(`${url || ""}\n${description || ""}`)
+  return videoThumbnail(url) || PERSON_TEXT.test(`${url || ""}\n${description || ""}`)
 }
 
 const COLOR_HEX = [
@@ -229,7 +246,7 @@ export function variantMatrix(rows, { requirePickup = true } = {}) {
     const key = `${color.toLowerCase()}\u0000${size.toLowerCase()}`
     const images = []
     for (const url of Array.isArray(row?.images) ? row.images : []) {
-      if (typeof url === "string" && /^https?:\/\//i.test(url) && !images.includes(url)) images.push(url)
+      if (typeof url === "string" && /^https?:\/\//i.test(url) && !videoThumbnail(url) && !images.includes(url)) images.push(url)
     }
     const pickup = row?.pickup === true
     const current = merged.get(key)
@@ -264,7 +281,7 @@ export function variantMatrix(rows, { requirePickup = true } = {}) {
 export function rowsFromChoices(colors, sizes, images, pickup) {
   const colorNames = [...new Set((colors || []).map((name) => cleanLabel(name, 80)).filter(Boolean))]
   const sizeNames = [...new Set((sizes || []).map((name) => cleanLabel(name, 40)).filter((name) => name && !/^one size$/i.test(name)))]
-  const photos = Array.isArray(images) ? images : []
+  const photos = (Array.isArray(images) ? images : []).filter((url) => typeof url === "string" && !videoThumbnail(url))
   if (colorNames.length && sizeNames.length) {
     return colorNames.flatMap((color) => sizeNames.map((size) => ({ color, size, pickup: pickup === true, images: photos })))
   }
@@ -558,16 +575,18 @@ export class BaseScannerEngine {
     this.refreshMode = true
   }
 
-  async installRefreshFilter(page) {
-    await page.route("**/*", (route) => {
+  async installTrafficFilter(page) {
+    const gate = (route) => {
       const request = route.request()
       const type = request.resourceType()
-      if (type === "image" || type === "media" || type === "font") {
+      if (videoRequest(request.url(), type) || (this.refreshMode && (type === "image" || type === "media" || type === "font"))) {
         route.abort().catch(() => {})
         return
       }
       route.continue().catch(() => {})
-    })
+    }
+    if (this.context) await this.context.route("**/*", gate).catch(() => {})
+    if (page) await page.route("**/*", gate).catch(() => {})
   }
 
   async bumpUsage(field) {
@@ -626,7 +645,7 @@ export class BaseScannerEngine {
       await withTimeout(this.context.grantPermissions([permission], { origin }), 4_000, "permission").catch(() => {})
     }
     this.page = await this.context.newPage()
-    if (this.refreshMode) await this.installRefreshFilter(this.page)
+    await this.installTrafficFilter(this.page)
     await this.page.setViewportSize({ width: 1366, height: 900 }).catch(() => {})
     this.page.setDefaultTimeout(30_000)
     this.page.setDefaultNavigationTimeout(45_000)
@@ -761,7 +780,7 @@ export class BaseScannerEngine {
 
   async downloadPhoto(url, { fresh = false, description = "" } = {}) {
     this.ensureRunning()
-    if (photoTextBlocked(url, description)) return { blocked: true }
+    if (photoTextBlocked(url, description) || videoThumbnail(url)) return { blocked: true }
     if (this.retainPhotos) {
       try {
         const cached = await readFile(cachePath(url))

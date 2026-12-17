@@ -253,13 +253,19 @@ async function snapshot(page) {
         .find((text) => text.length > 1 && text.length < 40 && name.toLowerCase().startsWith(text.toLowerCase())) || ""
     const text = (document.body?.innerText || "").slice(0, 9000)
     const images = []
+    const videoPhoto = (src) => /\.mp4|\.webm|\.m3u8|\/video(?:s|player)?\/|video[-_](?:thumb|poster|tile|preview)|i\.ytimg\.com/i.test(src)
     const addImage = (src) => {
-      if (!/macysassets\.com|scene7\.com/i.test(src) || /swatch|sprite|logo|icon|video/i.test(src)) return
+      if (!/macysassets\.com|scene7\.com/i.test(src) || /swatch|sprite|logo|icon/i.test(src) || videoPhoto(src)) return
       const sized = `${src.split("?")[0]}?wid=800&fmt=jpeg&qlt=80`
       if (!images.includes(sized) && images.length < 8) images.push(sized)
     }
     addImage(document.querySelector('meta[property="og:image"]')?.getAttribute("content") || "")
-    for (const img of document.querySelectorAll("img")) addImage(img.currentSrc || img.src || "")
+    for (const img of document.querySelectorAll("img")) {
+      const slide = img.closest("li, figure, button, [role='listitem']")
+      const label = `${img.getAttribute("alt") || ""} ${slide?.getAttribute("aria-label") || ""}`
+      if (/\bvideo\b|play video/i.test(label) || slide?.querySelector("video, source[type^='video']")) continue
+      addImage(img.currentSrc || img.src || "")
+    }
     const crumbs = []
     const addCrumb = (value) => {
       const label = String(value || "").replace(/\s+/g, " ").trim()
@@ -381,8 +387,10 @@ async function snapshot(page) {
       const colorById = new Map()
       const sizeById = new Map()
       const imageUrl = (file) => {
-        const raw = String(file || "")
-        if (!raw || /swatch|sprite/i.test(raw)) return ""
+        const raw = String(file?.filePath || file?.url || file || "")
+        const kind = String(file?.type || file?.mediaType || file?.imageType || "")
+        if (!raw || /swatch|sprite/i.test(raw) || file?.showVideo === true || file?.isVideo === true || /video/i.test(kind)) return ""
+        if (/\.mp4|\.webm|\.m3u8|\/video(?:s|player)?\/|video[-_](?:thumb|poster|tile|preview)/i.test(raw)) return ""
         if (/^https?:/i.test(raw)) return `${raw.split("?")[0]}?wid=800&fmt=jpeg&qlt=80`
         return `https://slimages.macysassets.com/is/image/MCY/products/${raw}?wid=800&fmt=jpeg&qlt=80`
       }
@@ -390,7 +398,7 @@ async function snapshot(page) {
         const files = [...(color?.imagery?.images || []), ...(color?.images || [])]
         const urls = []
         for (const image of files) {
-          const url = imageUrl(image?.filePath || image?.url || image)
+          const url = imageUrl(image)
           if (url && !urls.includes(url)) urls.push(url)
         }
         return urls
