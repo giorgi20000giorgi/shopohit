@@ -175,8 +175,8 @@ export function BasicsStep({
           <textarea
             value={description}
             onChange={(event) => onDescription(event.target.value)}
-            rows={4}
-            maxLength={800}
+            rows={8}
+            maxLength={4000}
             className="w-full resize-y rounded-lg border border-input bg-white px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           />
         </Field>

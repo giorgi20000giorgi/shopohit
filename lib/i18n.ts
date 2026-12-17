@@ -87,6 +87,7 @@ const ka = {
     decrease: "შემცირება",
     increase: "გაზრდა",
     add: "კალათაში დამატება",
+    details: "პროდუქტის დეტალები",
     image: (n: number) => `სურათი ${n}`,
   },
   cart: {
@@ -427,6 +428,7 @@ const en: Messages = {
     decrease: "Decrease",
     increase: "Increase",
     add: "Add to cart",
+    details: "Product Details",
     image: (n) => `Image ${n}`,
   },
   cart: {
@@ -767,6 +769,7 @@ const uk: Messages = {
     decrease: "Зменшити",
     increase: "Збільшити",
     add: "Додати в кошик",
+    details: "Деталі товару",
     image: (n) => `Зображення ${n}`,
   },
   cart: {
@@ -1109,6 +1112,7 @@ const uz: Messages = {
     decrease: "Kamaytirish",
     increase: "Ko'paytirish",
     add: "Savatga qo'shish",
+    details: "Mahsulot tafsilotlari",
     image: (n) => `Rasm ${n}`,
   },
   cart: {
@@ -1448,6 +1452,7 @@ const hy: Messages = {
     decrease: "Նվազեցնել",
     increase: "Ավելացնել",
     add: "Ավելացնել զամբյուղ",
+    details: "Ապրանքի մանրամասներ",
     image: (n) => `Նկար ${n}`,
   },
   cart: {
@@ -1787,6 +1792,7 @@ const az: Messages = {
     decrease: "Azalt",
     increase: "Artır",
     add: "Səbətə əlavə et",
+    details: "Məhsul təfərrüatları",
     image: (n) => `Şəkil ${n}`,
   },
   cart: {

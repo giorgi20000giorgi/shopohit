@@ -9,6 +9,8 @@ const TYPES: Record<string, string> = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".gif": "image/gif",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
 }
 
 function safeParts(parts: string[]) {
@@ -25,7 +27,7 @@ function safeParts(parts: string[]) {
   return file
 }
 
-async function serve(parts: string[]) {
+async function serve(parts: string[], request: Request) {
   const file = safeParts(parts)
   if (!file) return new Response(null, { status: 404 })
 
@@ -42,12 +44,37 @@ async function serve(parts: string[]) {
     }
     const type = TYPES[path.extname(fileReal).toLowerCase()]
     if (!type) return new Response(null, { status: 404 })
+    const etag = `"${Math.round(info.mtimeMs).toString(16)}-${info.size.toString(16)}"`
+    const range = type.startsWith("video/") ? request.headers.get("range") : null
+    const match = range?.match(/^bytes=(\d*)-(\d*)$/)
+    if (match) {
+      const total = bytes.byteLength
+      const start = match[1] ? Number(match[1]) : 0
+      const end = match[2] ? Number(match[2]) : total - 1
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start > end || start >= total) {
+        return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } })
+      }
+      const last = Math.min(end, total - 1)
+      const slice = bytes.subarray(start, last + 1)
+      return new Response(new Uint8Array(slice), {
+        status: 206,
+        headers: {
+          "Content-Type": type,
+          "Content-Length": String(slice.byteLength),
+          "Content-Range": `bytes ${start}-${last}/${total}`,
+          "Accept-Ranges": "bytes",
+          "Cache-Control": "public, max-age=3600",
+          ETag: etag,
+        },
+      })
+    }
     return new Response(new Uint8Array(bytes), {
       headers: {
         "Content-Type": type,
         "Content-Length": String(bytes.byteLength),
+        "Accept-Ranges": "bytes",
         "Cache-Control": "public, max-age=3600",
-        ETag: `"${Math.round(info.mtimeMs).toString(16)}-${info.size.toString(16)}"`,
+        ETag: etag,
       },
     })
   } catch {
@@ -58,5 +85,5 @@ async function serve(parts: string[]) {
 export async function GET(request: Request, context: { params: Promise<{ path: string[] }> }) {
   void request.url
   const { path: parts } = await context.params
-  return serve(parts)
+  return serve(parts, request)
 }

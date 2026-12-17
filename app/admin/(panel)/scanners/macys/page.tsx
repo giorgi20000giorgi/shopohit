@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { AdminBack } from "@/components/admin/admin-back"
-import { MacysScanPanel } from "@/components/admin/macys-scan-panel"
+import { LinkScanPanel } from "@/components/admin/link-scan-panel"
+import { readMacysScan, startMacysScan, syncMacysScan } from "@/lib/scanners/local-scan"
 import { requireAdmin } from "@/lib/admin/guard"
 
 export const metadata: Metadata = {
@@ -22,9 +23,9 @@ export default async function MacysScannerPage() {
         <p className="text-sm font-medium">მარაგი და ახალი მოდელები</p>
         <p className="mt-2 text-sm leading-6 text-neutral-500">
           ინახება მხოლოდ ის ფერი და ზომა, რომელიც ამ ფილიალში ასაღებად დევს. ფასი მაღაზიის ფასია.
-          კატეგორია ბარათზე ირჩევა. კონკრეტული ლინკი მხოლოდ იმ ერთ პროდუქტს წამოიღებს. პიკაპი Christiana Mall-ში მოწმდება.
+          ჩასვი 1-დან 5-მდე ლინკი. ცარიელი ველი გამოტოვდება. კატეგორია გვერდიდან ირჩევა. პიკაპი Christiana Mall-ში მოწმდება.
         </p>
-        <MacysScanPanel />
+        <LinkScanPanel read={readMacysScan} start={startMacysScan} sync={syncMacysScan} />
       </div>
     </div>
   )

@@ -105,10 +105,18 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
   if (compareAtUsd !== null && (typeof compareAtUsd !== "number" || compareAtUsd <= priceUsd)) return null
   if (typeof value.weightKg !== "number" || Math.abs(value.weightKg - place.weightKg) > 0.001) return null
   if (!isRecord(value.descriptions)) return null
-  const customerText = (text: string) => (/macys|christiana|newark|19702|ფილიალ/i.test(text) ? "" : text)
+  const customerText = (text: string) =>
+    text
+      .replace(/\b(?:macy'?s|sephora|bj'?s|costco|christiana(?:\s+mall)?|newark|finish\s*line)\b/gi, "")
+      .replace(/\b(?:19702|19720|19805)\b/g, "")
+      .replace(/ფილიალ\S*/g, "")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+      .slice(0, 4000)
   const ka = value.descriptions.ka
   const en = value.descriptions.en
-  if (typeof ka !== "string" || typeof en !== "string" || ka.length > 400 || en.length > 400) return null
+  if (typeof ka !== "string" || typeof en !== "string" || ka.length > 4000 || en.length > 4000) return null
   const submittedColors = Array.isArray(value.colors) ? value.colors : []
   const colors = submittedColors.length ? readUploadedColors(submittedColors, id) : null
   if (submittedColors.length > 0 && !colors) return null

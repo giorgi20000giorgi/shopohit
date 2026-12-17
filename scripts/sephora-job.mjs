@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
-import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, paintMatrix, priceOf, scanMessage, variantMatrix } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, paintMatrix, priceOf, scanMessage, standardPrice, variantMatrix } from "./scanners/engine.mjs"
 
 const engine = new BaseScannerEngine({
   store: "sephora",
@@ -64,9 +64,20 @@ function parseSephoraLink(raw) {
   }
 }
 
+let batch = null
+const batchLines = []
+
 async function writeProgress(progress) {
+  if (batch && progress?.running === false) {
+    const line = progress.result || progress.error
+    if (typeof line === "string" && line) batch.notes.push(line)
+    return
+  }
+  const next = batch && progress?.running === true
+    ? { ...progress, message: `მუშავდება ${batch.index} / ${batch.total}` }
+    : progress
   await mkdir(new URL("../data/", import.meta.url), { recursive: true })
-  await writeFile(progressPath, `${JSON.stringify(progress)}\n`)
+  await writeFile(progressPath, `${JSON.stringify(next)}\n`)
 }
 
 async function readProducts() {
@@ -75,14 +86,6 @@ async function readProducts() {
 
 async function writeProducts(products) {
   await writeFile(productsPath, `${JSON.stringify(products, null, 2)}\n`)
-}
-
-function cleanText(value) {
-  return String(value || "")
-    .replace(/sephora|christiana|newark|19702|ფილიალ/gi, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 360)
 }
 
 function money(value) {
@@ -357,8 +360,61 @@ function stopped(error) {
   return engine.halted || (error instanceof Error && (error.message === BLOCK_MESSAGE || scanMessage(error.message) !== ""))
 }
 
-async function buildCatalogProduct(item, skus, group) {
-  const place = PLACES[group]
+async function readCatalogCopy(page, productId) {
+  if (!/^P[0-9]{4,12}$/.test(productId)) return ""
+  try {
+    const result = await evaluateLimited(page, async (productId) => {
+      const response = await fetch(`/api/v2/catalog/products/${productId}?loc=en-US`, {
+        credentials: "include",
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(15_000),
+      })
+      if (!response.ok) return { status: response.status, text: "" }
+      const json = await response.json()
+      const details = json.productDetails || json
+      const current = json.currentSku || details.currentSku || {}
+      const parts = []
+      const take = (value) => {
+        if (typeof value === "string") parts.push(value)
+        else if (Array.isArray(value)) value.forEach(take)
+        else if (value && typeof value === "object") {
+          if (typeof value.name === "string" && typeof value.description === "string") parts.push(`${value.name}: ${value.description}`)
+          else if (typeof value.description === "string") parts.push(value.description)
+          else if (typeof value.content === "string") parts.push(value.content)
+        }
+      }
+      take(details.longDescription)
+      take(details.shortDescription)
+      take(details.suggestedUsage)
+      take(details.ingredients)
+      take(details.whatItIs)
+      take(current.ingredientDesc)
+      take(current.highlights)
+      take(details.fragrance)
+      take(details.notes)
+      return { status: response.status, text: parts.join("\n\n") }
+    }, productId)
+    if (result.status === 403 || result.status === 429) {
+      await engine.noteAccess(result.status, `https://www.sephora.com/api/v2/catalog/products/${productId}`)
+    }
+    return engine.productCopy(result.text)
+  } catch (error) {
+    if (stopped(error)) throw error
+    return ""
+  }
+}
+
+function placeForItem(item, group) {
+  const text = `${item?.name || ""} ${item?.targetUrl || ""}`.toLowerCase()
+  if (/gift set|gift-set|value set|value-set/.test(text)) return PLACES.sets
+  if (/eau de parfum|eau de toilette|perfume|parfum|cologne|fragrance|eau-de-parfum|eau-de-toilette/.test(text)) return PLACES.perfume
+  if (/lipstick|mascara|foundation|concealer|eyeshadow|makeup|lip-gloss|lip gloss|blush/.test(text)) return PLACES.makeup
+  if (/moisturizer|moisturiser|serum|cleanser|sunscreen|skin care|skin-care|skincare|face cream|face-cream/.test(text)) return PLACES.skincare
+  return PLACES[group] || PLACES.perfume
+}
+
+async function buildCatalogProduct(page, item, skus, group) {
+  const place = placeForItem(item, group)
   if (!place || !/^P[0-9]{4,12}$/.test(item.productId)) return null
   const pricedSku = skus.find((sku) => sku.pickup) || skus[0]
   if (!pricedSku) return null
@@ -368,13 +424,15 @@ async function buildCatalogProduct(item, skus, group) {
   const sale = money(pricedSku.salePrice)
   const current = sale && list && sale < list ? sale : list || sale
   if (!current) return null
+  const guarded = standardPrice(`$${list || ""} $${sale || ""}\n${pricedSku.listPrice || ""}\n${pricedSku.salePrice || ""}`, current, list && list > current ? list : null)
+  if (!guarded.current) return null
   const matrix = variantMatrix(skus.map((sku) => ({ color: sku.color, size: sku.size, pickup: sku.pickup === true, images: sku.images })))
   if (!matrix) return null
   const id = `p_sephora0644_${item.productId}`
   const saved = await engine.saveVariantPhotos(id, matrix)
   if (!saved) return null
-  const priced = priceOf(current, list && list > current ? list : null)
-  const description = cleanText(`${item.brand} ${item.name}`)
+  const priced = priceOf(guarded.current, guarded.previous)
+  const description = await readCatalogCopy(page, item.productId)
   return {
     id,
     createdAt: new Date().toISOString(),
@@ -446,6 +504,7 @@ async function confirmStoreData(page) {
 }
 
 async function updateExisting() {
+  if (engine.singleStep()) return
   engine.beginRefresh()
   const products = await readProducts()
   const targets = []
@@ -487,7 +546,8 @@ async function updateExisting() {
         const list = money(hit.listPrice)
         const sale = money(hit.salePrice)
         const current = sale && list && sale < list ? sale : list || sale
-        if (current) shelfPrice(product, current)
+        const guarded = current ? standardPrice(`$${list || ""} $${sale || ""}\n${hit.listPrice || ""}\n${hit.salePrice || ""}`, current, list && list > current ? list : null) : null
+        if (guarded?.current) shelfPrice(product, guarded.current)
       }
       if (/^P[0-9]{4,12}$/.test(key) && skus.length) {
         paintMatrix(product, variantMatrix(skus.map((sku) => ({ color: sku.color, size: sku.size, pickup: sku.pickup === true, images: sku.images })), { requirePickup: false }))
@@ -529,7 +589,7 @@ async function importPicked(page, items, group, limit, direct) {
   const products = await readProducts()
   const existing = knownKeys(products)
   let added = 0
-  await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
+  await writeProgress({ running: true, message: engine.singleStep() ? "მუშავდება 1 / 1" : `მუშავდება 0 / ${limit}`, result: null, error: null })
   for (const raw of items) {
     if (added >= limit) break
     let item = raw
@@ -541,7 +601,7 @@ async function importPicked(page, items, group, limit, direct) {
     }
     if (!/^[0-9]{5,12}$/.test(item.skuId)) continue
     if (direct && (existing.has(item.productId) || existing.has(item.skuId))) {
-      await writeProgress({ running: false, message: null, result: "ეს მოდელი უკვე არის.", error: null })
+      await writeProgress({ running: false, message: null, result: "ეს პროდუქტი უკვე არის საიტზე", error: null })
       return
     }
     let skus = []
@@ -554,7 +614,7 @@ async function importPicked(page, items, group, limit, direct) {
     if (!direct && (existing.has(item.productId) || skus.some((sku) => existing.has(sku.skuId)))) continue
     let product = null
     try {
-      product = await buildCatalogProduct(item, skus, group)
+      product = await buildCatalogProduct(page, item, skus, group)
     } catch (error) {
       if (stopped(error)) throw error
       product = null
@@ -565,7 +625,7 @@ async function importPicked(page, items, group, limit, direct) {
     for (const sku of skus) existing.add(sku.skuId)
     await writeProducts(products)
     added += 1
-    await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
+    await writeProgress({ running: true, message: engine.singleStep() ? "მუშავდება 1 / 1" : `მუშავდება ${added} / ${limit}`, result: null, error: null })
   }
   await writeProgress({
     running: false,
@@ -578,13 +638,20 @@ async function importPicked(page, items, group, limit, direct) {
 async function addNew(group, limit, productUrl) {
   const direct = productUrl ? parseSephoraLink(productUrl) : null
   if (productUrl && !direct) throw new Error("link")
+  if (direct) {
+    const taken = await engine.alreadyOnSite()
+    if (taken) {
+      await writeProgress({ running: false, message: null, result: taken, error: null })
+      return
+    }
+  }
   const page = await engine.open()
   await keepScannerPage(page)
   await acceptSitePrompts(page)
   await confirmStore(page)
   await engine.ensureDelawareStore(page)
-  if (direct) {
-    await importPicked(page, [direct], group, 1, true)
+  if (direct || engine.singleStep()) {
+    await importPicked(page, direct ? [direct] : [], group, 1, true)
     return
   }
   const categories = await categoryIds(page, group)
@@ -660,7 +727,7 @@ async function addNew(group, limit, productUrl) {
           await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
           let product = null
           try {
-            product = await buildCatalogProduct(item, skus, group)
+            product = await buildCatalogProduct(page, item, skus, group)
           } catch (error) {
             if (stopped(error)) throw error
             product = null
@@ -704,8 +771,13 @@ async function sync(site, token, fresh) {
       already = new Set()
     }
   }
-  const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX) && !already.has(product.id))
-  await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length || 0}`, result: null, error: null })
+  const owned = engine.linkedTargets(products, SOURCE_PREFIX, (product) => {
+    const parsed = parseSephoraLink(engine.linkUrl || "")
+    return Boolean(parsed && String(product.source || "") === `${SOURCE_PREFIX}${parsed.productId}`)
+  })
+  const targets = engine.singleStep() ? owned : owned.filter((product) => !already.has(product.id))
+  const total = engine.singleStep() ? 1 : targets.length
+  await writeProgress({ running: true, message: `მუშავდება ${targets.length ? 1 : 0} / ${total}`, result: null, error: null })
   if (targets.length === 0) {
     await writeProgress({ running: false, message: null, result: "Sephora-ს ნივთი ჯერ არ არის.", error: null })
     return
@@ -713,7 +785,7 @@ async function sync(site, token, fresh) {
   let done = 0
   for (const product of targets) {
     done += 1
-    await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
+    await writeProgress({ running: true, message: `მუშავდება ${done} / ${total}`, result: null, error: null })
     const names = new Set()
     for (const color of product.colors || []) {
       for (const image of color.images || []) names.add(image.split("/").pop())
@@ -735,27 +807,65 @@ async function sync(site, token, fresh) {
   await writeProgress({ running: false, message: null, result: `სერვერზე გადავიდა ${targets.length} მოდელი.`, error: null })
 }
 
+async function addLinks(group, links) {
+  batchLines.length = 0
+  batch = { index: 1, total: links.length, notes: [] }
+  for (let i = 0; i < links.length; i += 1) {
+    batch.index = i + 1
+    batch.notes = []
+    engine.bindLink(links[i])
+    await writeProgress({ running: true, message: `მუშავდება ${i} / ${links.length}`, result: null, error: null })
+    await addNew(group, 1, links[i])
+    const note = batch.notes[batch.notes.length - 1]
+    if (note) batchLines.push(`ლინკი ${i + 1}: ${note}`)
+  }
+  batch = null
+  await writeProgress({ running: false, message: null, result: batchLines.join("\n"), error: null })
+}
+
+async function syncLinks(site, token, links) {
+  batchLines.length = 0
+  batch = { index: 1, total: links.length, notes: [] }
+  for (let i = 0; i < links.length; i += 1) {
+    batch.index = i + 1
+    batch.notes = []
+    engine.bindLink(links[i])
+    await sync(site, token, false)
+    const note = batch.notes[batch.notes.length - 1]
+    if (note) batchLines.push(`ლინკი ${i + 1}: ${note}`)
+  }
+  batch = null
+  await writeProgress({ running: false, message: null, result: batchLines.join("\n"), error: null })
+}
+
 const mode = process.argv[2]
 const group = SHOPS[process.argv[4]] ? process.argv[4] : "perfume"
-const productUrl = typeof process.argv[5] === "string" && process.argv[5].startsWith("https://") ? process.argv[5] : ""
+const links = process.argv.slice(5).filter((item) => typeof item === "string" && item.startsWith("https://")).slice(0, 5)
+const productUrl = links[0] || ""
 const limit = productUrl ? 1 : Math.min(50, Math.max(1, Number(process.argv[3]) || 50))
 const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
 
 try {
-  if (mode === "update") {
-    await writeProgress({ running: false, message: null, result: null, error: "განახლება მხოლოდ გადახდისას მოწმდება." })
+  if (mode === "add" && links.length > 1) await addLinks(group, links)
+  else if (mode === "sync" && links.length > 1) await syncLinks(site, readEnv("SCANNER_UPLOAD_TOKEN"), links)
+  else {
+    engine.bindLink(productUrl)
+    if (mode === "update") {
+      await writeProgress({ running: false, message: null, result: null, error: "განახლება მხოლოდ გადახდისას მოწმდება." })
+    }
+    else if (mode === "add") await addNew(group, limit, productUrl)
+    else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"), process.argv[3] === "fresh")
+    else throw new Error("mode")
   }
-  else if (mode === "add") await addNew(group, limit, productUrl)
-  else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"), process.argv[3] === "fresh")
-  else throw new Error("mode")
 } catch (error) {
   const message = error instanceof Error ? error.message : ""
+  batch = null
   const shown = explainScanError(message, { store: "Christiana Mall-ის ფილიალი ვერ დადასტურდა." })
   console.error(shown)
   await writeProgress({
     running: false,
     message: null,
-    result: null,
+    result: batchLines.length ? batchLines.join("\n") : null,
     error: shown,
   })
   process.exitCode = 1

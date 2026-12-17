@@ -72,6 +72,39 @@ export function scanMessage(message) {
   return ""
 }
 
+export const ALREADY_ON_SITE = "ეს პროდუქტი უკვე არის საიტზე"
+
+function identityKeys(url) {
+  const keys = new Set()
+  try {
+    const parsed = new URL(String(url || ""))
+    if (parsed.protocol !== "https:") return keys
+    parsed.hash = ""
+    const pathName = parsed.pathname.replace(/\/+$/, "") || "/"
+    keys.add(`${parsed.origin}${pathName}${parsed.search}`)
+    keys.add(`${parsed.origin}${pathName}`)
+    for (const name of ["ID", "skuId", "id"]) {
+      const value = parsed.searchParams.get(name) || ""
+      if (/^[0-9]{5,12}$/.test(value)) keys.add(value)
+    }
+    const productId = pathName.match(/-(P[0-9]{4,12})$/i)?.[1]
+    if (productId) keys.add(productId.toUpperCase())
+    const tail = pathName.match(/([0-9]{5,12})(?:\.html)?$/i)?.[1]
+    if (tail) keys.add(tail)
+  } catch {
+    /* not a product link */
+  }
+  return keys
+}
+
+function catalogKeys(product) {
+  const keys = identityKeys(product?.sourceUrl)
+  const source = String(product?.source || "")
+  const id = source.match(/([0-9]{5,12}|P[0-9]{4,12})$/i)?.[1] || ""
+  if (id) keys.add(/^[0-9]/.test(id) ? id : id.toUpperCase())
+  return keys
+}
+
 export function explainScanError(message, labels = {}) {
   const known = scanMessage(message)
   if (known) return known
@@ -191,21 +224,27 @@ const PERSON_TEXT = /(?:^|[^a-z0-9])(?:on-model|onmodel|lifestyle|lookbook|model
 let faceModel = null
 let tfApi = null
 
-const VIDEO_FILE = /\.(?:mp4|webm|m3u8|m4v|mov|ogv|m4s)(?:$|[?#])/i
-const VIDEO_PLAYER = /googlevideo\.com|youtube\.com\/embed|player\.vimeo\.com|brightcove\.net|cloudflarestream\.com/i
+const VIDEO_FILE = /\.(?:mp4|webm|m3u8|m4v|mov|ogv|m4s|mpd)(?:$|[?#])/i
+const VIDEO_SEGMENT = /\.ts(?:$|[?#])/i
+const VIDEO_PLAYER = /googlevideo\.com|youtube\.com\/embed|player\.vimeo\.com|brightcove\.net|cloudflarestream\.com|videoplayback|[?&](?:format|mime|container)=(?:mp4|webm|m3u8|ts)\b/i
 const VIDEO_THUMB = /\/video(?:s|player)?\/|video[-_](?:thumb|poster|tile|preview)|i\.ytimg\.com|ytimg\.com\/vi\//i
+const VIDEO_ACCEPT = /(?:^|[,;])\s*(?:video\/|application\/(?:vnd\.apple\.mpegurl|x-mpegurl|dash\+xml))/i
 
-export function videoRequest(url, type = "") {
+export function videoRequest(url, type = "", headers = null) {
   const value = String(url || "")
-  if (type === "media") return true
+  const kind = String(type || "")
+  if (kind === "media") return true
   if (VIDEO_FILE.test(value) || VIDEO_PLAYER.test(value)) return true
-  if (type === "document" || type === "stylesheet" || type === "script") return false
+  if (VIDEO_SEGMENT.test(value)) return kind !== "document" && kind !== "stylesheet" && kind !== "script"
+  const accept = headers && typeof headers === "object" ? String(headers.accept || headers.Accept || "") : ""
+  if (accept && VIDEO_ACCEPT.test(accept) && kind !== "document" && kind !== "stylesheet" && kind !== "script") return true
+  if (kind === "document" || kind === "stylesheet" || kind === "script") return false
   return VIDEO_THUMB.test(value)
 }
 
 export function videoThumbnail(url) {
   const value = String(url || "")
-  return VIDEO_FILE.test(value) || VIDEO_THUMB.test(value)
+  return VIDEO_FILE.test(value) || VIDEO_SEGMENT.test(value) || VIDEO_PLAYER.test(value) || VIDEO_THUMB.test(value)
 }
 
 export function photoTextBlocked(url, description = "") {
@@ -231,6 +270,172 @@ const COLOR_HEX = [
 export function colorHex(name) {
   const text = String(name || "").toLowerCase()
   return COLOR_HEX.find(([word]) => text.includes(word))?.[1] || "#767676"
+}
+
+/** Saved on every product as descriptions.ka and descriptions.en. */
+export const PRODUCT_COPY_LIMIT = 4000
+
+const COPY_STOP = /^(?:shipping(?: (?:&|and) returns)?(?: polic(?:y|ies))?|delivery|returns?(?: polic(?:y|ies))?|reviews?|ratings?|questions|q\s*&\s*a|customers also(?: viewed| bought)?|you may also(?: like)?|recommended|recently viewed|similar products|complete the look|frequently bought|related products|from the brand|write a review|customer reviews|chat with a (?:product )?expert)$/i
+const SERVICE_COPY = /this item may not be shipped|u\.s\. virgin islands|american samoa|northern mariana islands|extended holiday return policy|enjoy a longer window to return|most of your holiday purchases|for complete details,?\s*see our|california and minnesota customers|shipping\s*(?:&|and)\s*returns\s+polic|chat with a (?:product )?expert|our experts can answer|\b1[\s.-]?800[\s.-]\d{3}[\s.-]\d{4}\b/i
+
+function cutService(value) {
+  const text = String(value || "")
+  const at = text.search(SERVICE_COPY)
+  return at >= 0 ? text.slice(0, at) : text
+}
+
+/** Drop shipping, returns, and store-service sentences. Product features stay. */
+export function stripServiceCopy(value) {
+  const kept = []
+  for (const raw of String(value || "").replace(/\r/g, "").split("\n")) {
+    const line = cutService(raw).replace(/[ \t]{2,}/g, " ").replace(/\s+([,.;:])/g, "$1").trim()
+    if (line.length < 2 || COPY_STOP.test(line) || SERVICE_COPY.test(line)) continue
+    kept.push(line)
+  }
+  return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim()
+}
+
+function stripTags(value) {
+  return String(value || "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|li|div|h\d|tr|section)>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#(\d+);/g, (match, code) => {
+      const number = Number(code)
+      return number > 0 && number < 65536 ? String.fromCharCode(number) : match
+    })
+}
+
+function tidyCopyLine(value) {
+  return cutService(value)
+    .replace(/\b(?:web\s*id|item\s*(?:#|no\.?|number)|sku|upc|style\s*(?:#|no\.?|number)|product\s*(?:id|code)|online\s*id|mfg\s*(?:#|no\.?)|part\s*(?:#|no\.?))\s*[:#]?\s*[A-Za-z0-9-]{3,}/gi, "")
+    .replace(/\b(?:exclusively|only|available exclusively|available only|sold|ships|shipped|fulfilled|brought to you)\s+(?:at|by|from)\s+[^.\n]{1,60}/gi, "")
+    .replace(/\b(?:macy'?s|sephora|bj'?s wholesale club|bj'?s|costco wholesale|costco|christiana(?:\s+mall)?|newark|finish\s*line)\b/gi, "")
+    .replace(/\b(?:19702|19720|19805)\b/g, "")
+    .replace(/ფილიალ\S*/g, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\s+([,.;:])/g, "$1")
+    .trim()
+}
+
+/** Strip store codes and promo lines from any retailer page. */
+export function cleanProductCopy(value) {
+  const source = stripTags(value).replace(/\r/g, "")
+  const seen = new Set()
+  const lines = []
+  for (const raw of source.split("\n")) {
+    const line = tidyCopyLine(raw)
+    if (line.length < 2) continue
+    if (COPY_STOP.test(line)) continue
+    if (/^(?:add to (?:bag|cart|list)|sign in|write a review|see more|read more|show more|quantity|qty|free (?:shipping|delivery|pickup)|in[- ]store pickup|pick up today|ships? free|sponsored|customers also|you may also|limited[- ]time(?: special)?|skip to content)$/i.test(line)) continue
+    if (/^\$[\d,.]+$/.test(line)) continue
+    const key = line.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    lines.push(line)
+  }
+  let text = stripServiceCopy(lines.join("\n"))
+  if (text.length < 12) return ""
+  if (text.length <= PRODUCT_COPY_LIMIT) return text
+  const cut = text.lastIndexOf("\n", PRODUCT_COPY_LIMIT)
+  return (cut > 800 ? text.slice(0, cut) : text.slice(0, PRODUCT_COPY_LIMIT)).trim()
+}
+
+function extractProductCopy() {
+  const heading = /^(?:product details?|product description|description|about(?: this)?(?: item| product)?|specifications?|specs|ingredients?|notes?|fragrance notes?|what it is|what else you need to know|how to (?:use|apply)|suggested usage|directions|care(?: instructions)?|materials?(?: (?:&|and) care)?|fabric(?: (?:&|and) care)?|composition|concentration|size (?:&|and) fit|features|details|highlights|what'?s included|key (?:ingredients|notes|benefits)|benefits|formulation)$/i
+  const stop = /^(?:shipping(?: (?:&|and) returns)?|delivery|returns?|reviews?|ratings?|questions|q\s*&\s*a|customers also(?: viewed| bought)?|you may also(?: like)?|recommended|recently viewed|similar products|complete the look|frequently bought|related products|from the brand|write a review|customer reviews)$/i
+  const blockText = (root) => {
+    if (!root) return ""
+    const clone = root.cloneNode(true)
+    for (const el of clone.querySelectorAll("script, style, noscript, svg, button, form")) el.remove()
+    for (const br of clone.querySelectorAll("br")) br.replaceWith("\n")
+    for (const el of clone.querySelectorAll("li, p, tr, h2, h3, h4, dt, dd")) el.prepend("\n")
+    return (clone.textContent || "").replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim()
+  }
+  const pieces = []
+  const push = (text) => {
+    const clean = String(text || "").replace(/\s+\n/g, "\n").trim()
+    if (clean.length < 12) return
+    const folded = clean.toLowerCase()
+    if (pieces.some((item) => item.toLowerCase().includes(folded) || folded.includes(item.toLowerCase()))) {
+      const longer = pieces.findIndex((item) => folded.includes(item.toLowerCase()) && folded.length > item.length)
+      if (longer >= 0) pieces[longer] = clean.slice(0, 1800)
+      return
+    }
+    pieces.push(clean.slice(0, 1800))
+  }
+  for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
+    try {
+      const parsed = JSON.parse(script.textContent || "")
+      const walk = (node) => {
+        if (!node || typeof node !== "object") return
+        if (Array.isArray(node)) {
+          node.forEach(walk)
+          return
+        }
+        const type = node["@type"]
+        const types = Array.isArray(type) ? type : [type]
+        if (types.some((item) => /product/i.test(String(item || "")))) {
+          if (typeof node.description === "string") push(node.description)
+          if (typeof node.material === "string") push(`Material: ${node.material}`)
+          if (typeof node.color === "string") push(`Color: ${node.color}`)
+          for (const prop of node.additionalProperty || []) {
+            if (prop?.name && prop?.value) push(`${prop.name}: ${prop.value}`)
+          }
+        }
+        if (node["@graph"]) walk(node["@graph"])
+      }
+      walk(parsed)
+    } catch {
+      /* product json is optional */
+    }
+  }
+  const described = document.querySelector("[itemprop='description']")
+  if (described) push(blockText(described))
+  for (const el of document.querySelectorAll("[id*='product-detail' i], [id*='productDetail'], [data-auto*='product-detail' i], [data-testid*='product-detail' i], [data-testid*='description' i]")) {
+    push(blockText(el))
+  }
+  const headings = [...document.querySelectorAll("h2, h3, h4, summary, button, [role='heading'], [role='tab']")]
+  for (const el of headings) {
+    const label = (el.textContent || "").replace(/\s+/g, " ").trim()
+    if (!label || label.length > 70 || stop.test(label) || !heading.test(label)) continue
+    const controlled = el.getAttribute("aria-controls")
+    const panel = controlled ? document.getElementById(controlled) : null
+    let chunk = panel ? blockText(panel) : ""
+    if (!chunk) {
+      const bits = []
+      let node = el.nextElementSibling
+      let guard = 0
+      while (node && guard < 8) {
+        guard += 1
+        const first = (node.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80)
+        if (heading.test(first) || stop.test(first) || /^H[1-4]$/.test(node.tagName)) break
+        const text = blockText(node)
+        if (text) bits.push(text)
+        if (bits.join("\n").length > 1800) break
+        node = node.nextElementSibling
+      }
+      chunk = bits.join("\n")
+    }
+    if (!chunk) {
+      const box = el.closest("section, li, details")
+      const text = blockText(box)
+      if (text.length > 20 && text.length < 2000) chunk = text
+    }
+    if (chunk) push(`${label}\n${chunk}`)
+  }
+  if (pieces.length === 0) {
+    const meta = document.querySelector('meta[property="og:description"], meta[name="description"]')?.getAttribute("content") || ""
+    push(meta)
+  }
+  return pieces.join("\n\n").slice(0, 12000)
 }
 
 function cleanLabel(value, max) {
@@ -390,6 +595,67 @@ function rgbFromJpeg(bytes) {
   })
 }
 
+const LIMITED_COUPON = /clip\s+coupon|digital\s+coupon|member\s+coupon|with\s+coupon|one-?time\s+use|\blimit\s+[12]\b/i
+const AUTO_DEAL = /instant\s+savings|\bsale\b|clearance/i
+
+function moneyTokens(text) {
+  const body = String(text || "")
+  const lines = body.split(/\n/)
+  const tokens = []
+  for (const match of body.matchAll(/\$\s*([0-9]{1,4}(?:,[0-9]{3})*(?:\.[0-9]{2})?)/g)) {
+    const value = Math.round(Number(match[1].replace(/,/g, "")) * 100) / 100
+    if (!Number.isFinite(value) || value <= 0 || value >= 5000) continue
+    let cursor = 0
+    let lineIndex = 0
+    for (let i = 0; i < lines.length; i += 1) {
+      const end = cursor + lines[i].length
+      if (match.index <= end) {
+        lineIndex = i
+        break
+      }
+      cursor = end + 1
+    }
+    const line = lines[lineIndex] || ""
+    const at = match.index - cursor
+    const prevDollar = line.lastIndexOf("$", Math.max(0, at - 1))
+    const nextDollar = line.indexOf("$", at + match[0].length)
+    const before = line.slice(prevDollar >= 0 ? prevDollar + 1 : 0, at)
+    const after = nextDollar >= 0 ? "" : line.slice(at + match[0].length, at + match[0].length + 40)
+    const prev = lines[lineIndex - 1] || ""
+    const next = lines[lineIndex + 1] || ""
+    const window = `${/\$/.test(prev) ? "" : prev}\n${before}${match[0]}${after}\n${/\$/.test(next) ? "" : next}`
+    const limited = LIMITED_COUPON.test(window)
+    tokens.push({ value, limited, auto: AUTO_DEAL.test(window) && !limited })
+  }
+  return tokens
+}
+
+/** Keep the price a later customer can actually get. Limited coupons are ignored. */
+export function standardPrice(text, current, previous = null) {
+  const cost = Number(current)
+  const compare = Number(previous)
+  const base = {
+    current: Number.isFinite(cost) && cost > 0 ? Math.round(cost * 100) / 100 : null,
+    previous: Number.isFinite(compare) && compare > cost ? Math.round(compare * 100) / 100 : null,
+  }
+  const body = String(text || "")
+  if (!base.current || !LIMITED_COUPON.test(body)) return base
+  const tokens = moneyTokens(body)
+  const open = tokens.filter((token) => !token.limited)
+  const limitedValues = new Set(tokens.filter((token) => token.limited).map((token) => token.value))
+  const couponOnly = limitedValues.has(base.current) && !open.some((token) => token.value === base.current)
+  if (!couponOnly) return base
+  const autos = open.filter((token) => token.auto)
+  const regulars = open.filter((token) => !token.auto)
+  const next = autos[0]?.value || regulars[0]?.value || open[0]?.value || null
+  if (!next) {
+    const high = tokens.reduce((max, token) => Math.max(max, token.value), 0)
+    return { current: high || base.current, previous: null }
+  }
+  const higher = [...regulars, ...open].find((token) => token.value > next)?.value || null
+  return { current: next, previous: higher }
+}
+
 export function priceOf(cost, compareCost) {
   const storePrice = Math.round(cost * 100) / 100
   const compare =
@@ -470,6 +736,7 @@ export class BaseScannerEngine {
     this.halted = false
     this.retainPhotos = false
     this.refreshMode = false
+    this.linkUrl = ""
     this.priorityCache = null
     this.checkpointPath = path.join(dataDirectory, "scanner-checkpoints", `${store}.json`)
   }
@@ -485,6 +752,30 @@ export class BaseScannerEngine {
     } catch {
       return ""
     }
+  }
+
+  productCopy(value) {
+    return cleanProductCopy(value)
+  }
+
+  async readProductCopy(page) {
+    if (!page) return ""
+    await page.evaluate(() => {
+      const wanted = /^(?:product details?|product description|description|specifications?|specs|ingredients?|materials?(?: (?:&|and) care)?|size (?:&|and) fit|how to (?:use|apply)|fragrance notes?|what it is|suggested usage|features|highlights)$/i
+      for (const el of document.querySelectorAll("button, summary")) {
+        const label = (el.textContent || "").replace(/\s+/g, " ").trim()
+        if (!wanted.test(label) || label.length > 70) continue
+        if (el.tagName === "SUMMARY") {
+          const details = el.parentElement
+          if (details && details.tagName === "DETAILS" && !details.open) details.open = true
+          continue
+        }
+        if (el.getAttribute("aria-expanded") === "false") el.click()
+      }
+    }).catch(() => {})
+    await page.waitForTimeout(400).catch(() => {})
+    const raw = await page.evaluate(extractProductCopy).catch(() => "")
+    return cleanProductCopy(raw)
   }
 
   async pageBlocked() {
@@ -575,11 +866,50 @@ export class BaseScannerEngine {
     this.refreshMode = true
   }
 
+  /** A pasted product link is one item. Catalog walks stay closed for that run. */
+  bindLink(url) {
+    const value = typeof url === "string" ? url.trim() : ""
+    this.linkUrl = value.startsWith("https://") ? value : ""
+    return this.linkUrl
+  }
+
+  singleStep() {
+    return Boolean(this.linkUrl)
+  }
+
+  /** Empty when the link is new. The message when that link or product id is already saved. */
+  async alreadyOnSite(url = this.linkUrl) {
+    const link = typeof url === "string" && url.startsWith("https://") ? url : ""
+    const wanted = identityKeys(link)
+    if (wanted.size === 0) return ""
+    let products = []
+    try {
+      const parsed = JSON.parse(await readFile(path.join(dataDirectory, "products.json"), "utf8"))
+      products = Array.isArray(parsed) ? parsed : []
+    } catch {
+      return ""
+    }
+    const found = products.some((product) => {
+      const have = catalogKeys(product)
+      for (const key of wanted) if (have.has(key)) return true
+      return false
+    })
+    return found ? ALREADY_ON_SITE : ""
+  }
+
+  linkedTargets(products, prefix, same) {
+    const rows = (Array.isArray(products) ? products : []).filter((product) => String(product?.source || "").startsWith(prefix))
+    if (!this.linkUrl) return rows
+    if (typeof same !== "function") return []
+    const hit = rows.find((product) => same(product) === true)
+    return hit ? [hit] : []
+  }
+
   async installTrafficFilter(page) {
     const gate = (route) => {
       const request = route.request()
       const type = request.resourceType()
-      if (videoRequest(request.url(), type) || (this.refreshMode && (type === "image" || type === "media" || type === "font"))) {
+      if (videoRequest(request.url(), type, request.headers()) || (this.refreshMode && (type === "image" || type === "media" || type === "font"))) {
         route.abort().catch(() => {})
         return
       }
@@ -617,6 +947,8 @@ export class BaseScannerEngine {
 
   async open({ home = true } = {}) {
     this.ensureRunning()
+    const taken = await this.alreadyOnSite()
+    if (taken) throw new Error(taken)
     if (this.page) return this.page
     const endpoint = await browserEndpoint()
     if (!endpoint.startsWith("wss://")) throw new Error("bright-data")
@@ -729,7 +1061,27 @@ export class BaseScannerEngine {
     } catch (error) {
       if (error instanceof Error && (this.halted || error.message === BLOCK_MESSAGE)) throw error
     }
-    return null
+    return this.pullFromChrome(url, encode)
+  }
+
+  async pullFromChrome(url, encode) {
+    this.ensureRunning()
+    const path = String(url || "").split("?")[0]
+    if (!path.startsWith("https://")) return null
+    const responsePromise = this.page.waitForResponse((response) => {
+      return response.status() === 200 && response.url().split("?")[0] === path
+    }, { timeout: 15_000 }).catch(() => null)
+    await this.page.evaluate((imageUrl) => {
+      const img = new Image()
+      img.decoding = "async"
+      img.src = imageUrl
+    }, url).catch(() => {})
+    const response = await responsePromise
+    if (!response) return null
+    const raw = Buffer.from(await response.body().catch(() => Buffer.alloc(0)))
+    if (raw.length < 1000) return null
+    if (!encode || isWebp(raw)) return raw
+    return this.encodeWebp(raw)
   }
 
   async rasterRgb(bytes) {

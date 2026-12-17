@@ -6,3 +6,5 @@
 - ორიგინალი ლინკით შენახვა მხოლოდ მაშინ დარჩეს, როცა Chrome-მა ფაილი ვერ მოიტანა.
 - `storePrice` არის მაღაზიის ფასი. `sellingPrice` და `priceUsd` არის ფასნამატიანი ფასი. მაღაზიის ვიტრინაზე რჩება `priceUsd`.
 - პიკაპი მხოლოდ არჩეული დელავერის ფილიალებია: Sephora Christiana Mall 0644, Macy's Christiana Mall 74, BJ's New Castle 0015 და Wilmington 0354, Costco Newark საწყობი 246.
+- პროდუქტის აღწერა, მახასიათებლები, შემადგენლობა და მოვლის წესი მოდის `engine.readProductCopy(page)`-დან. თუ გახსნილმა გვერდმა ეს ტექსტი უკვე დააბრუნა, გაატარე `engine.productCopy(text)`-ში. შედეგი ინახება `descriptions.ka` და `descriptions.en` ველებში.
+- ფასი გადის `standardPrice(text, current, previous)`-ში. Clip Coupon, Digital Coupon, Limit 1, Limit 2, One-time use, With Coupon და Member Coupon არ აიღოს — დარჩეს კუპონის გარეშე სტანდარტული ფასი. Instant Savings, Sale და Clearance დარჩეს.

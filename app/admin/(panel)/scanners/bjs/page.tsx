@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { AdminBack } from "@/components/admin/admin-back"
-import { ClubScanPanel } from "@/components/admin/club-scan-panel"
+import { LinkScanPanel } from "@/components/admin/link-scan-panel"
+import { readBjsScan, startBjsScan } from "@/lib/scanners/local-scan"
 import { requireAdmin } from "@/lib/admin/guard"
 
 export const metadata: Metadata = {
@@ -21,9 +22,9 @@ export default async function BjsScannerPage() {
       <div className="rounded-3xl border border-neutral-200 bg-white p-6">
         <p className="text-sm font-medium">მარაგი და ახალი მოდელები</p>
         <p className="mt-2 text-sm leading-6 text-neutral-500">
-          კატეგორია ბარათზე ირჩევა. კონკრეტული ლინკი მხოლოდ იმ ერთ პროდუქტს წამოიღებს. პიკაპი New Castle-ში ან Newport / Wilmington-ში მოწმდება.
+          ჩასვი 1-დან 5-მდე ლინკი. ცარიელი ველი გამოტოვდება. კატეგორია გვერდიდან ირჩევა. პიკაპი New Castle-ში ან Newport / Wilmington-ში მოწმდება.
         </p>
-        <ClubScanPanel store="bjs" />
+        <LinkScanPanel read={readBjsScan} start={startBjsScan} />
       </div>
     </div>
   )

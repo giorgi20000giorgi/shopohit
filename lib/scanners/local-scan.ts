@@ -13,12 +13,7 @@ export type ScanProgress = {
 }
 
 const idle: ScanProgress = { running: false, message: null, result: null, error: null }
-const refreshClosed: ScanProgress = {
-  running: false,
-  message: null,
-  result: null,
-  error: "განახლება მხოლოდ გადახდისას მოწმდება.",
-}
+const LINK_LIMIT = 5
 const macysProgress = path.join(process.cwd(), "data", "macys-progress.json")
 const sephoraProgress = path.join(process.cwd(), "data", "sephora-progress.json")
 const bjsProgress = path.join(process.cwd(), "data", "bjs-progress.json")
@@ -105,15 +100,6 @@ export async function readMacysScan() {
   return readProgress(macysProgress)
 }
 
-const macysGroups = ["perfume", "shoes", "bags", "watches", "sale"] as const
-const sephoraGroups = ["perfume", "skincare", "makeup", "sets", "bestsellers"] as const
-const bjsGroups = ["vitamins", "electronics", "appliances", "skincare", "popular"] as const
-const costcoGroups = ["electronics", "vitamins", "sunglasses", "skincare", "deals"] as const
-
-function oneOf<T extends string>(groups: readonly T[], value: string, fallback: T) {
-  return groups.includes(value as T) ? (value as T) : fallback
-}
-
 function storeLink(store: "sephora" | "macys" | "bjs" | "costco", raw: string) {
   const text = raw.trim()
   if (!text) return ""
@@ -144,25 +130,67 @@ function storeLink(store: "sephora" | "macys" | "bjs" | "costco", raw: string) {
   return `https://www.costco.com${url.pathname}`.replace(/\/$/, "")
 }
 
-export async function startMacysScan(
-  mode: "update" | "add" | "sync",
-  count = 50,
-  category: (typeof macysGroups)[number] = "perfume",
-  productUrl = "",
+function productLinks(store: "sephora" | "macys" | "bjs" | "costco", raws: string[]) {
+  const links: string[] = []
+  for (const raw of (Array.isArray(raws) ? raws : []).slice(0, LINK_LIMIT)) {
+    const text = typeof raw === "string" ? raw : ""
+    if (!text.trim()) continue
+    const link = storeLink(store, text)
+    if (link === null) return null
+    links.push(link)
+  }
+  return links
+}
+
+async function startLinkScan(
+  name: "macys" | "sephora" | "bjs" | "costco",
+  file: string,
+  script: string,
+  group: string,
+  productUrls: string[],
 ) {
   await requireAdmin("scanners")
-  if (mode === "update") return refreshClosed
-  const link = storeLink("macys", productUrl)
-  if (link === null) return publish(macysProgress, { ...idle, error: "პროდუქტის ლინკი ამ მაღაზიის არ არის." })
-  const current = await readProgress(macysProgress)
+  const links = productLinks(name, productUrls)
+  if (links === null) return publish(file, { ...idle, error: "პროდუქტის ლინკი ამ მაღაზიის არ არის." })
+  if (links.length === 0) return publish(file, { ...idle, error: "ჩასვი მინიმუმ ერთი ლინკი." })
+  const current = await readProgress(file)
   if (current.running) return current
-  if (await anotherScanRunning("macys")) return { ...idle, error: "სკანერი უკვე მუშაობს." }
-  const group = oneOf(macysGroups, category, "perfume")
-  const amount = link ? 1 : Math.min(50, Math.max(1, Math.floor(Number(count)) || 50))
-  const progress = { running: true, message: "მუშავდება 0 / …", result: null, error: null }
-  const args = [path.join(process.cwd(), "scripts", "macys-job.mjs"), mode]
-  if (mode === "add") args.push(String(amount), group, ...(link ? [link] : []))
-  return launchScan(macysProgress, args, progress)
+  if (await anotherScanRunning(name)) return { ...idle, error: "სკანერი უკვე მუშაობს." }
+  const progress = { running: true, message: `მუშავდება 0 / ${links.length}`, result: null, error: null }
+  return launchScan(file, [path.join(process.cwd(), "scripts", script), "add", "1", group, ...links], progress)
+}
+
+async function startSyncScan(
+  name: "macys" | "sephora",
+  file: string,
+  script: string,
+  group: string,
+  productUrls: string[],
+) {
+  await requireAdmin("scanners")
+  const links = productLinks(name, productUrls)
+  if (links === null) return publish(file, { ...idle, error: "პროდუქტის ლინკი ამ მაღაზიის არ არის." })
+  const current = await readProgress(file)
+  if (current.running) return current
+  if (await anotherScanRunning(name)) return { ...idle, error: "სკანერი უკვე მუშაობს." }
+  const progress = {
+    running: true,
+    message: links.length ? `მუშავდება 0 / ${links.length}` : "მუშავდება 0 / …",
+    result: null,
+    error: null,
+  }
+  const args = [path.join(process.cwd(), "scripts", script), "sync"]
+  if (links.length === 1) args.push("one", group, links[0])
+  if (links.length > 1) args.push("many", group, ...links)
+  return launchScan(file, args, progress)
+}
+
+export async function startMacysScan(productUrls: string[] = []) {
+  return startLinkScan("macys", macysProgress, "macys-job.mjs", "perfume", productUrls)
+}
+
+export async function syncMacysScan(productUrls: string[] = []) {
+  return startSyncScan("macys", macysProgress, "macys-job.mjs", "perfume", productUrls)
 }
 
 export async function readSephoraScan() {
@@ -170,25 +198,12 @@ export async function readSephoraScan() {
   return readProgress(sephoraProgress)
 }
 
-export async function startSephoraScan(
-  mode: "update" | "add" | "sync",
-  count = 50,
-  category: (typeof sephoraGroups)[number] = "perfume",
-  productUrl = "",
-) {
-  await requireAdmin("scanners")
-  if (mode === "update") return refreshClosed
-  const link = storeLink("sephora", productUrl)
-  if (link === null) return publish(sephoraProgress, { ...idle, error: "პროდუქტის ლინკი ამ მაღაზიის არ არის." })
-  const current = await readProgress(sephoraProgress)
-  if (current.running) return current
-  if (await anotherScanRunning("sephora")) return { ...idle, error: "სკანერი უკვე მუშაობს." }
-  const group = oneOf(sephoraGroups, category, "perfume")
-  const amount = link ? 1 : Math.min(50, Math.max(1, Math.floor(Number(count)) || 50))
-  const progress = { running: true, message: "მუშავდება 0 / …", result: null, error: null }
-  const args = [path.join(process.cwd(), "scripts", "sephora-job.mjs"), mode]
-  if (mode === "add") args.push(String(amount), group, ...(link ? [link] : []))
-  return launchScan(sephoraProgress, args, progress)
+export async function startSephoraScan(productUrls: string[] = []) {
+  return startLinkScan("sephora", sephoraProgress, "sephora-job.mjs", "perfume", productUrls)
+}
+
+export async function syncSephoraScan(productUrls: string[] = []) {
+  return startSyncScan("sephora", sephoraProgress, "sephora-job.mjs", "perfume", productUrls)
 }
 
 export async function readBjsScan() {
@@ -196,25 +211,8 @@ export async function readBjsScan() {
   return readProgress(bjsProgress)
 }
 
-export async function startBjsScan(
-  mode: "update" | "add",
-  count = 5,
-  category: (typeof bjsGroups)[number] = "vitamins",
-  productUrl = "",
-) {
-  await requireAdmin("scanners")
-  if (mode === "update") return refreshClosed
-  const link = storeLink("bjs", productUrl)
-  if (link === null) return publish(bjsProgress, { ...idle, error: "პროდუქტის ლინკი ამ მაღაზიის არ არის." })
-  const current = await readProgress(bjsProgress)
-  if (current.running) return current
-  if (await anotherScanRunning("bjs")) return { ...idle, error: "სკანერი უკვე მუშაობს." }
-  const group = oneOf(bjsGroups, category, "vitamins")
-  const amount = link ? 1 : Math.min(20, Math.max(1, Math.floor(Number(count)) || 5))
-  const progress = { running: true, message: "მუშავდება 0 / …", result: null, error: null }
-  const args = [path.join(process.cwd(), "scripts", "bjs-job.mjs"), mode]
-  if (mode === "add") args.push(String(amount), group, ...(link ? [link] : []))
-  return launchScan(bjsProgress, args, progress)
+export async function startBjsScan(productUrls: string[] = []) {
+  return startLinkScan("bjs", bjsProgress, "bjs-job.mjs", "vitamins", productUrls)
 }
 
 export async function readCostcoScan() {
@@ -222,23 +220,6 @@ export async function readCostcoScan() {
   return readProgress(costcoProgress)
 }
 
-export async function startCostcoScan(
-  mode: "update" | "add",
-  count = 5,
-  category: (typeof costcoGroups)[number] = "electronics",
-  productUrl = "",
-) {
-  await requireAdmin("scanners")
-  if (mode === "update") return refreshClosed
-  const link = storeLink("costco", productUrl)
-  if (link === null) return publish(costcoProgress, { ...idle, error: "პროდუქტის ლინკი ამ მაღაზიის არ არის." })
-  const current = await readProgress(costcoProgress)
-  if (current.running) return current
-  if (await anotherScanRunning("costco")) return { ...idle, error: "სკანერი უკვე მუშაობს." }
-  const group = oneOf(costcoGroups, category, "electronics")
-  const amount = link ? 1 : Math.min(20, Math.max(1, Math.floor(Number(count)) || 5))
-  const progress = { running: true, message: "მუშავდება 0 / …", result: null, error: null }
-  const args = [path.join(process.cwd(), "scripts", "costco-job.mjs"), mode]
-  if (mode === "add") args.push(String(amount), group, ...(link ? [link] : []))
-  return launchScan(costcoProgress, args, progress)
+export async function startCostcoScan(productUrls: string[] = []) {
+  return startLinkScan("costco", costcoProgress, "costco-job.mjs", "electronics", productUrls)
 }

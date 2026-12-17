@@ -8,8 +8,8 @@
     "visible": true,
     "currencyCode": "GEL",
     "currencySymbol": "₾",
-    "usdRate": 2.627807,
-    "lastRateUpdated": "2026-12-16T16:31:25.468Z",
+    "usdRate": 2.624512,
+    "lastRateUpdated": "2026-12-17T05:31:18.688Z",
     "forwarders": [
       {
         "id": "51308820-0c28-4fb5-9c30-d6d6b9baa10e",
@@ -41,8 +41,8 @@
     "visible": true,
     "currencyCode": "UAH",
     "currencySymbol": "₴",
-    "usdRate": 46.04824,
-    "lastRateUpdated": "2026-12-16T16:31:25.468Z",
+    "usdRate": 46.037168,
+    "lastRateUpdated": "2026-12-17T05:31:18.688Z",
     "forwarders": []
   },
   {
@@ -66,8 +66,8 @@
     "visible": true,
     "currencyCode": "UZS",
     "currencySymbol": "so'm",
-    "usdRate": 12433.852203,
-    "lastRateUpdated": "2026-12-16T16:31:25.468Z",
+    "usdRate": 12426.812086,
+    "lastRateUpdated": "2026-12-17T05:31:18.688Z",
     "forwarders": []
   },
   {
@@ -79,8 +79,8 @@
     "visible": true,
     "currencyCode": "AMD",
     "currencySymbol": "֏",
-    "usdRate": 364.659624,
-    "lastRateUpdated": "2026-12-16T16:31:25.468Z",
+    "usdRate": 364.66361,
+    "lastRateUpdated": "2026-12-17T05:31:18.688Z",
     "forwarders": []
   },
   {
@@ -92,8 +92,8 @@
     "visible": true,
     "currencyCode": "AZN",
     "currencySymbol": "₼",
-    "usdRate": 1.726957,
-    "lastRateUpdated": "2026-12-16T16:31:25.468Z",
+    "usdRate": 1.726388,
+    "lastRateUpdated": "2026-12-17T05:31:18.688Z",
     "forwarders": []
   }
 ]

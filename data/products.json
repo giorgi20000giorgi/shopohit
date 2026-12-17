@@ -440,5 +440,156 @@
         "qty": 1
       }
     ]
+  },
+  {
+    "id": "p_macys74_26168414",
+    "createdAt": "2026-12-17T16:35:31.653Z",
+    "categorySlug": "shoes",
+    "categoryName": "ფეხსაცმელი",
+    "subcategorySlug": "unisex",
+    "subcategoryName": "ფეხსაცმელი",
+    "name": "Nike Men's Air Max 270 Casual Sneakers from Finish Line",
+    "brand": "Nike",
+    "source": "macys:74:26168414",
+    "sourceUrl": "https://www.macys.com/shop/product/nike-mens-air-max-270-casual-sneakers-from-finish-line?ID=26168414",
+    "inStock": true,
+    "store": "Macy's — Christiana Mall",
+    "storePrice": 140,
+    "sellingPrice": 140,
+    "costUsd": 140,
+    "priceUsd": 140,
+    "compareAtUsd": 170,
+    "weightKg": 0.9,
+    "delivery": "7d",
+    "descriptions": {
+      "ka": "",
+      "en": ""
+    },
+    "kind": "shoes",
+    "colors": [
+      {
+        "name": "White, Black",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_macys74_26168414/0-0.webp",
+          "/uploads/products/p_macys74_26168414/0-1.webp",
+          "/uploads/products/p_macys74_26168414/0-2.webp",
+          "/uploads/products/p_macys74_26168414/0-3.webp"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "8",
+            "qty": 1
+          },
+          {
+            "label": "8.5",
+            "qty": 1
+          },
+          {
+            "label": "9",
+            "qty": 0
+          },
+          {
+            "label": "9.5",
+            "qty": 1
+          },
+          {
+            "label": "10",
+            "qty": 1
+          },
+          {
+            "label": "10.5",
+            "qty": 1
+          },
+          {
+            "label": "11",
+            "qty": 0
+          },
+          {
+            "label": "11.5",
+            "qty": 0
+          },
+          {
+            "label": "12",
+            "qty": 0
+          },
+          {
+            "label": "13",
+            "qty": 0
+          },
+          {
+            "label": "14",
+            "qty": 0
+          }
+        ]
+      },
+      {
+        "name": "Black",
+        "hex": "#161616",
+        "images": [
+          "/uploads/products/p_macys74_26168414/1-0.webp",
+          "/uploads/products/p_macys74_26168414/1-1.webp",
+          "/uploads/products/p_macys74_26168414/1-2.webp"
+        ],
+        "mainImage": 0,
+        "sizes": [
+          {
+            "label": "7.5",
+            "qty": 0
+          },
+          {
+            "label": "8",
+            "qty": 1
+          },
+          {
+            "label": "8.5",
+            "qty": 1
+          },
+          {
+            "label": "9",
+            "qty": 1
+          },
+          {
+            "label": "9.5",
+            "qty": 1
+          },
+          {
+            "label": "10",
+            "qty": 1
+          },
+          {
+            "label": "10.5",
+            "qty": 1
+          },
+          {
+            "label": "11",
+            "qty": 1
+          },
+          {
+            "label": "11.5",
+            "qty": 1
+          },
+          {
+            "label": "12",
+            "qty": 1
+          },
+          {
+            "label": "13",
+            "qty": 1
+          },
+          {
+            "label": "14",
+            "qty": 0
+          },
+          {
+            "label": "7",
+            "qty": 0
+          }
+        ]
+      }
+    ],
+    "tech": null,
+    "options": []
   }
 ]

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { DollarSign, Flame, Globe, Map, MapPin, Package, Receipt, Route, ScanLine, Users } from "lucide-react"
+import { DollarSign, Flame, Globe, Images, Map, MapPin, Package, Receipt, Route, ScanLine, Users } from "lucide-react"
 import { adminCards, type AdminCardId } from "@/lib/admin/cards"
 import { hasAdminCard, requireAdmin } from "@/lib/admin/guard"
 
@@ -10,6 +10,7 @@ const icons: Record<Exclude<AdminCardId, "product-new">, typeof Package> = {
   orders: Route,
   "hot-sales": Flame,
   scanners: ScanLine,
+  banners: Images,
   users: Users,
   prices: DollarSign,
   map: Map,

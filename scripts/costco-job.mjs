@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, priceOf, rowsFromChoices, scanMessage, variantMatrix } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, priceOf, rowsFromChoices, scanMessage, standardPrice, variantMatrix } from "./scanners/engine.mjs"
 
 const engine = new BaseScannerEngine({
   store: "costco",
@@ -34,8 +34,19 @@ function stopped(error) {
   return engine.halted || (error instanceof Error && (error.message === BLOCK_MESSAGE || scanMessage(error.message)))
 }
 
+let batch = null
+const batchLines = []
+
 async function writeProgress(value) {
-  await writeFile(progressPath, `${JSON.stringify(value)}\n`)
+  if (batch && value?.running === false) {
+    const line = value.result || value.error
+    if (typeof line === "string" && line) batch.notes.push(line)
+    return
+  }
+  const next = batch && value?.running === true
+    ? { ...value, message: `მუშავდება ${batch.index} / ${batch.total}` }
+    : value
+  await writeFile(progressPath, `${JSON.stringify(next)}\n`)
 }
 
 async function readProducts() {
@@ -121,7 +132,8 @@ async function readOffer(page) {
   })
   const stock = warehouseStock(`${payload.text}\n${payload.html}`)
   const priceMatch = String(payload.text || "").match(/\$\s*(\d{1,4}(?:\.\d{2})?)/)
-  const price = priceMatch ? Number(priceMatch[1]) : 0
+  const raw = priceMatch ? Number(priceMatch[1]) : 0
+  const price = standardPrice(payload.text, raw, null).current || 0
   return {
     name: String(payload.name || "").replace(/\s+/g, " ").trim(),
     price: price > 0 && price < 5000 ? price : 0,
@@ -189,6 +201,7 @@ function parseCostcoLink(raw) {
 }
 
 async function updateExisting() {
+  if (engine.singleStep()) return
   engine.beginRefresh()
   const products = await readProducts()
   const targets = []
@@ -251,7 +264,7 @@ async function updateExisting() {
   await writeProgress({ running: false, message: null, result: `განახლდა ${checked.length} მოდელი.`, error: null })
 }
 
-async function saveCostco(products, existing, offer, id, sourceUrl, group) {
+async function saveCostco(products, existing, offer, id, sourceUrl, group, description) {
   const place = placeFor(offer.name) || GROUP_PLACES[group]
   if (!place) return false
   const productId = `p_costco246_${id}`
@@ -260,7 +273,7 @@ async function saveCostco(products, existing, offer, id, sourceUrl, group) {
   if (!saved) return false
   const brand = (offer.name.split(/\s+/)[0] || "Costco").slice(0, 40)
   const priced = priceOf(offer.price, null)
-  const description = offer.name.slice(0, 700)
+  const copy = engine.productCopy(description)
   products.push({
     id: productId,
     createdAt: new Date().toISOString(),
@@ -280,7 +293,7 @@ async function saveCostco(products, existing, offer, id, sourceUrl, group) {
     ...priced,
     weightKg: place.weightKg,
     delivery: "7d",
-    descriptions: { ka: description, en: description },
+    descriptions: { ka: copy, en: copy },
     kind: place.categorySlug === "tech" ? "tech" : "simple",
     colors: saved.colors,
     tech: null,
@@ -294,6 +307,13 @@ async function saveCostco(products, existing, offer, id, sourceUrl, group) {
 async function addNew(group, limit, productUrl) {
   const direct = productUrl ? parseCostcoLink(productUrl) : ""
   if (productUrl && !direct) throw new Error("link")
+  if (direct) {
+    const taken = await engine.alreadyOnSite()
+    if (taken) {
+      await writeProgress({ running: false, message: null, result: taken, error: null })
+      return
+    }
+  }
   const listing = LISTINGS[group]
   if (!direct && !listing) throw new Error("group")
   await engine.loadLists()
@@ -304,6 +324,7 @@ async function addNew(group, limit, productUrl) {
   const existing = new Set(
     products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length)),
   )
+  if (engine.singleStep() && !direct) throw new Error("link")
   const queue = direct ? [direct] : []
   if (!direct) {
     const response = await page.goto(listing, { waitUntil: "domcontentloaded", timeout: 45_000 })
@@ -321,13 +342,13 @@ async function addNew(group, limit, productUrl) {
   let added = 0
   let opened = 0
   const cap = direct ? 1 : Math.max(limit * 8, 12)
-  await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
+  await writeProgress({ running: true, message: engine.singleStep() ? "მუშავდება 1 / 1" : `მუშავდება 0 / ${limit}`, result: null, error: null })
   for (const sourceUrl of queue) {
     if (added >= limit || opened >= cap) break
     const id = productIdFrom(sourceUrl)
     if (!id || existing.has(id)) {
       if (direct && existing.has(id)) {
-        await writeProgress({ running: false, message: null, result: "ეს მოდელი უკვე არის.", error: null })
+        await writeProgress({ running: false, message: null, result: "ეს პროდუქტი უკვე არის საიტზე", error: null })
         return
       }
       continue
@@ -338,9 +359,10 @@ async function addNew(group, limit, productUrl) {
       await engine.readNavigation(openedPage)
       const offer = await readOffer(page)
       if (!offer.available || !offer.price || offer.name.length < 2) continue
-      if (await saveCostco(products, existing, offer, id, sourceUrl, group)) {
+      const description = await engine.readProductCopy(page)
+      if (await saveCostco(products, existing, offer, id, sourceUrl, group, description)) {
         added += 1
-        await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
+        await writeProgress({ running: true, message: engine.singleStep() ? "მუშავდება 1 / 1" : `მუშავდება ${added} / ${limit}`, result: null, error: null })
       }
     } catch (error) {
       if (stopped(error)) throw error
@@ -355,25 +377,47 @@ async function addNew(group, limit, productUrl) {
   })
 }
 
+async function addLinks(group, links) {
+  batchLines.length = 0
+  batch = { index: 1, total: links.length, notes: [] }
+  for (let i = 0; i < links.length; i += 1) {
+    batch.index = i + 1
+    batch.notes = []
+    engine.bindLink(links[i])
+    await writeProgress({ running: true, message: `მუშავდება ${i} / ${links.length}`, result: null, error: null })
+    await addNew(group, 1, links[i])
+    const note = batch.notes[batch.notes.length - 1]
+    if (note) batchLines.push(`ლინკი ${i + 1}: ${note}`)
+  }
+  batch = null
+  await writeProgress({ running: false, message: null, result: batchLines.join("\n"), error: null })
+}
+
 const mode = process.argv[2]
 const group = LISTINGS[process.argv[4]] ? process.argv[4] : "electronics"
-const productUrl = typeof process.argv[5] === "string" && process.argv[5].startsWith("https://") ? process.argv[5] : ""
+const links = process.argv.slice(5).filter((item) => typeof item === "string" && item.startsWith("https://")).slice(0, 5)
+const productUrl = links[0] || ""
 const limit = productUrl ? 1 : Math.min(20, Math.max(1, Number(process.argv[3]) || 5))
 
 try {
-  if (mode === "update") {
-    await writeProgress({ running: false, message: null, result: null, error: "განახლება მხოლოდ გადახდისას მოწმდება." })
+  if (mode === "add" && links.length > 1) await addLinks(group, links)
+  else {
+    engine.bindLink(productUrl)
+    if (mode === "update") {
+      await writeProgress({ running: false, message: null, result: null, error: "განახლება მხოლოდ გადახდისას მოწმდება." })
+    }
+    else if (mode === "add") await addNew(group, limit, productUrl)
+    else throw new Error("mode")
   }
-  else if (mode === "add") await addNew(group, limit, productUrl)
-  else throw new Error("mode")
 } catch (error) {
   const message = error instanceof Error ? error.message : ""
+  batch = null
   const shown = explainScanError(message, { store: "Costco-ს Newark საწყობი ვერ დადასტურდა." })
   console.error(shown)
   await writeProgress({
     running: false,
     message: null,
-    result: null,
+    result: batchLines.length ? batchLines.join("\n") : null,
     error: shown,
   })
   process.exitCode = 1

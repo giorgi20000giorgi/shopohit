@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { Minus, Plus } from "lucide-react"
+import { ChevronDown, Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/container"
 import { Price } from "@/components/price"
@@ -136,7 +136,13 @@ export function ProductDetail({ product }: { product: Product }) {
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-950">{localized.name}</h1>
           <Price price={localized.price} compareAt={localized.compareAt} className="mt-4 text-xl" />
           {localized.description.trim() ? (
-            <p className="mt-4 max-w-lg text-sm leading-6 text-neutral-600">{localized.description}</p>
+            <details className="group mt-6 max-w-lg border-t border-neutral-200">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3.5 text-sm font-medium text-neutral-950 [&::-webkit-details-marker]:hidden">
+                {t.product.details}
+                <ChevronDown className="size-4 shrink-0 text-neutral-500 transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <p className="whitespace-pre-line pb-4 text-sm leading-6 text-neutral-600">{localized.description}</p>
+            </details>
           ) : null}
 
           {showColors && (

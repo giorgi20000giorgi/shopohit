@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
-import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, paintMatrix, priceOf, scanMessage, variantMatrix } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, paintMatrix, priceOf, scanMessage, standardPrice, variantMatrix } from "./scanners/engine.mjs"
 
 const engine = new BaseScannerEngine({
   store: "macys",
@@ -191,12 +191,23 @@ function readyPickupPhrase(value) {
 function delayedPickup(value) {
   const text = String(value || "")
   if (readyPickupPhrase(text)) return false
-  return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days|pick\s*-?\s*up\s+(?:mon|tue|wed|thu|fri|sat|sun)\b|pick\s*-?\s*up\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(text)
+  return /business\s+days|ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days|pick\s*-?\s*up\s+(?:mon|tue|wed|thu|fri|sat|sun)\b|pick\s*-?\s*up\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(text)
 }
 
+let batch = null
+const batchLines = []
+
 async function writeProgress(progress) {
+  if (batch && progress?.running === false) {
+    const line = progress.result || progress.error
+    if (typeof line === "string" && line) batch.notes.push(line)
+    return
+  }
+  const next = batch && progress?.running === true
+    ? { ...progress, message: `მუშავდება ${batch.index} / ${batch.total}` }
+    : progress
   await mkdir(new URL("../data/", import.meta.url), { recursive: true })
-  await writeFile(progressPath, `${JSON.stringify(progress)}\n`)
+  await writeFile(progressPath, `${JSON.stringify(next)}\n`)
 }
 
 async function readProducts() {
@@ -215,20 +226,17 @@ function dollars(text, label) {
 }
 
 function readPrices(text) {
+  const head = String(text || "").slice(0, 1600)
+  const early = [...head.matchAll(/\$([0-9,]+\.[0-9]{2})/g)]
+    .map((item) => Number(item[1].replace(/,/g, "")))
+    .filter((value) => Number.isFinite(value) && value > 0)
+  if (early.length) return standardPrice(text, early[0], early[1] > early[0] ? early[1] : null)
   const current = dollars(text, "Current price") ?? dollars(text, "Now") ?? dollars(text, "Clearance")
   const previous = dollars(text, "Previous price")
-  if (current) return { current, previous }
-  const amounts = [...text.matchAll(/\$([0-9,]+\.[0-9]{2})/g)].map((item) => Number(item[1].replace(/,/g, "")))
+  if (current) return standardPrice(text, current, previous)
+  const amounts = [...String(text || "").matchAll(/\$([0-9,]+\.[0-9]{2})/g)].map((item) => Number(item[1].replace(/,/g, "")))
   if (!amounts.length || !Number.isFinite(amounts[0]) || amounts[0] <= 0) return null
-  return { current: amounts[0], previous: amounts[1] > amounts[0] ? amounts[1] : null }
-}
-
-function cleanText(value) {
-  return value
-    .replace(/macys|christiana|newark|19702|ფილიალ/gi, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 360)
+  return standardPrice(text, amounts[0], amounts[1] > amounts[0] ? amounts[1] : null)
 }
 
 function canonical(href) {
@@ -256,7 +264,7 @@ async function snapshot(page) {
     const videoPhoto = (src) => /\.mp4|\.webm|\.m3u8|\/video(?:s|player)?\/|video[-_](?:thumb|poster|tile|preview)|i\.ytimg\.com/i.test(src)
     const addImage = (src) => {
       if (!/macysassets\.com|scene7\.com/i.test(src) || /swatch|sprite|logo|icon/i.test(src) || videoPhoto(src)) return
-      const sized = `${src.split("?")[0]}?wid=800&fmt=jpeg&qlt=80`
+      const sized = `${src.split("?")[0]}?op_sharpen=1&wid=800&fit=fit,1&fmt=webp`
       if (!images.includes(sized) && images.length < 8) images.push(sized)
     }
     addImage(document.querySelector('meta[property="og:image"]')?.getAttribute("content") || "")
@@ -303,7 +311,7 @@ async function snapshot(page) {
     const delayedPickup = (value) => {
       const sample = String(value || "")
       if (readyPickupPhrase(sample)) return false
-      return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days|pick\s*-?\s*up\s+(?:mon|tue|wed|thu|fri|sat|sun)\b|pick\s*-?\s*up\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(sample)
+      return /business\s+days|ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days|pick\s*-?\s*up\s+(?:mon|tue|wed|thu|fri|sat|sun)\b|pick\s*-?\s*up\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(sample)
     }
     const pageSaysPickup = () => {
       let stored = ""
@@ -344,9 +352,10 @@ async function snapshot(page) {
     let variants = []
     try {
       const headers = { accept: "application/json" }
+      const sameDay = (value) => /^(today|tomorrow)$/i.test(String(value || "").trim())
       const [bopsResponse, productResponse] = await Promise.all([
-        fetch(`/xapi/digital/v1/product/${id}/store/bopsavailable?_storeLocation=88&currency=USD&bigTicketItem=false`, { credentials: "include", headers }),
-        fetch(`/xapi/digital/v1/product/${id}?size=large&currencyCode=USD&_regionCode=US`, { credentials: "include", headers }),
+        fetch(`/xapi/digital/v1/product/${id}/store/bopsavailable?_storeLocation=88&currency=USD&bigTicketItem=false`, { credentials: "include", headers, signal: AbortSignal.timeout(20_000) }),
+        fetch(`/xapi/digital/v1/product/${id}?size=large&currencyCode=USD&_regionCode=US`, { credentials: "include", headers, signal: AbortSignal.timeout(20_000) }),
       ])
       const bops = bopsResponse.ok ? await bopsResponse.json() : null
       const product = productResponse.ok ? await productResponse.json() : null
@@ -366,7 +375,7 @@ async function snapshot(page) {
       let productPickup = false
       if (christiana) {
         const rootMessage = String(root.availabilityMessage || root.message || "")
-        productPickup = !delayedPickup(rootMessage) && (root.bopsAvailability === true || root.storeAvailability === true || readyPickupPhrase(rootMessage))
+        productPickup = !delayedPickup(rootMessage) && (root.bopsAvailability === true || root.storeAvailability === true || sameDay(rootMessage) || readyPickupPhrase(rootMessage))
         for (const map of [root.upcNumberBopsMap, root.upcBopsMap, root.bopsMap]) {
           if (!map || typeof map !== "object") continue
           for (const [key, item] of Object.entries(map)) {
@@ -376,8 +385,8 @@ async function snapshot(page) {
             const bops = availability.bopsAvailability === true || item?.bopsAvailable === true
             const inStore = availability.storeAvailability === true
             const boss = availability.bossAvailability === true
-            if (boss && !bops && !inStore && !readyPickupPhrase(message)) continue
-            if (!(bops || inStore || readyPickupPhrase(message))) continue
+            if (boss && !bops && !inStore && !sameDay(message) && !readyPickupPhrase(message)) continue
+            if (!(bops || inStore || sameDay(message) || readyPickupPhrase(message))) continue
             productPickup = true
             const upc = String(item?.identifier?.upcNumber || item?.upcNumber || item?.upc || (/^\d{8,14}$/.test(String(key)) ? key : ""))
             if (upc) pickupUpcs.add(upc)
@@ -386,13 +395,14 @@ async function snapshot(page) {
       }
       const colorById = new Map()
       const sizeById = new Map()
+      const idToUpc = new Map()
       const imageUrl = (file) => {
         const raw = String(file?.filePath || file?.url || file || "")
         const kind = String(file?.type || file?.mediaType || file?.imageType || "")
         if (!raw || /swatch|sprite/i.test(raw) || file?.showVideo === true || file?.isVideo === true || /video/i.test(kind)) return ""
         if (/\.mp4|\.webm|\.m3u8|\/video(?:s|player)?\/|video[-_](?:thumb|poster|tile|preview)/i.test(raw)) return ""
-        if (/^https?:/i.test(raw)) return `${raw.split("?")[0]}?wid=800&fmt=jpeg&qlt=80`
-        return `https://slimages.macysassets.com/is/image/MCY/products/${raw}?wid=800&fmt=jpeg&qlt=80`
+        if (/^https?:/i.test(raw)) return `${raw.split("?")[0]}?op_sharpen=1&wid=800&fit=fit,1&fmt=webp`
+        return `https://slimages.macysassets.com/is/image/MCY/products/${raw}?op_sharpen=1&wid=800&fit=fit,1&fmt=webp`
       }
       const colorImages = (color) => {
         const files = [...(color?.imagery?.images || []), ...(color?.images || [])]
@@ -405,6 +415,7 @@ async function snapshot(page) {
       }
       const remember = (node) => {
         if (!node || typeof node !== "object") return
+        if (node.id != null && node.identifier?.upcNumber) idToUpc.set(String(node.id), String(node.identifier.upcNumber))
         if (node.colorMap && typeof node.colorMap === "object") {
           for (const [key, color] of Object.entries(node.colorMap)) {
             if (!color?.name) continue
@@ -420,19 +431,35 @@ async function snapshot(page) {
         for (const value of Object.values(node)) remember(value)
       }
       if (product) remember(product)
+      const barcodeOf = (value) => {
+        const raw = String(typeof value === "object" && value ? value.upcNumber || value.upc || value.id || "" : value || "")
+        return idToUpc.get(raw) || raw
+      }
       const seen = new Set()
       const push = (upc, colorId, sizeId, colorName, sizeName, images) => {
+        const barcode = barcodeOf(upc)
         const color = colorById.get(String(colorId)) || null
         const name = String(colorName || color?.name || "").trim()
         const size = String(sizeName || sizeById.get(String(sizeId)) || "").trim()
-        const key = `${String(upc || "")}|${name.toLowerCase()}|${size.toLowerCase()}`
+        const cleanSize = /^one size$/i.test(size) ? "" : size
+        const photos = [...(images || []), ...(color?.images || [])].filter(Boolean)
+        const pickup = Boolean(barcode) && pickupUpcs.has(String(barcode))
+        const existing = barcode ? variants.find((row) => row.barcode === String(barcode)) : null
+        if (existing) {
+          if (!existing.color && name) existing.color = name
+          if (!existing.size && cleanSize) existing.size = cleanSize
+          existing.pickup = existing.pickup || pickup
+          for (const url of photos) if (url && !existing.images.includes(url)) existing.images.push(url)
+          return
+        }
+        const key = `${String(barcode || "")}|${name.toLowerCase()}|${cleanSize.toLowerCase()}`
         if (seen.has(key)) return
         seen.add(key)
-        const photos = [...(images || []), ...(color?.images || [])].filter(Boolean)
         variants.push({
+          barcode: String(barcode || ""),
           color: name,
-          size: /^one size$/i.test(size) ? "" : size,
-          pickup: upc ? pickupUpcs.has(String(upc)) : false,
+          size: cleanSize,
+          pickup,
           images: photos.length ? photos : images,
         })
       }
@@ -441,8 +468,7 @@ async function snapshot(page) {
         if (node.upcMap && typeof node.upcMap === "object") {
           for (const [key, upc] of Object.entries(node.upcMap)) {
             const [colorId, sizeId] = String(key).split("_")
-            const value = typeof upc === "object" && upc ? upc.id || upc.upcNumber || upc.upc || "" : upc
-            push(value, colorId, sizeId, "", "", [])
+            push(upc, colorId, sizeId, "", "", [])
           }
         }
         const upc = String(node.identifier?.upcNumber || node.upcNumber || "")
@@ -480,6 +506,7 @@ async function snapshot(page) {
       }
       variants = markOpen(variants)
       for (const variant of variants) {
+        delete variant.barcode
         if (!variant.images?.length) variant.images = images
       }
     } catch {
@@ -547,7 +574,6 @@ async function readSizePickup(page) {
 }
 
 async function buildProduct(page, link, group) {
-  await engine.ensureDelawareStore(page)
   const shot = await snapshot(page)
   if (!shot?.name || shot.id !== link.id) return null
   if (/this item is (?:currently )?unavailable/i.test(shot.text) && !shot.pagePickup) return null
@@ -557,8 +583,11 @@ async function buildProduct(page, link, group) {
   const prices = readPrices(shot.text)
   if (!prices) return null
   const volume = sizeLabel(shot.text)
-  const sized = await readSizePickup(page)
-  const sourceRows = sized.length ? sized : shot.variants || []
+  let sourceRows = shot.variants || []
+  if (!sourceRows.some((row) => row.pickup)) {
+    const sized = await readSizePickup(page)
+    if (sized.some((row) => row.pickup) || sourceRows.length === 0) sourceRows = sized
+  }
   const rows = sourceRows.map((row) => ({
     color: row.color,
     size: row.size || volume,
@@ -570,7 +599,7 @@ async function buildProduct(page, link, group) {
   const saved = await engine.saveVariantPhotos(`p_macys74_${link.id}`, matrix)
   if (!saved) return null
   const priced = priceOf(prices.current, prices.previous)
-  const description = cleanText(shot.text.slice(shot.text.search(/product details/i) >= 0 ? shot.text.search(/product details/i) : 0, 700))
+  const description = await engine.readProductCopy(page)
   return {
     id: `p_macys74_${link.id}`,
     createdAt: new Date().toISOString(),
@@ -644,13 +673,14 @@ async function refreshOffer(page, id) {
     const delayedPickup = (value) => {
       const sample = String(value || "")
       if (readyPickupPhrase(sample)) return false
-      return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days|pick\s*-?\s*up\s+(?:mon|tue|wed|thu|fri|sat|sun)\b|pick\s*-?\s*up\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(sample)
+      return /business\s+days|ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days|pick\s*-?\s*up\s+(?:mon|tue|wed|thu|fri|sat|sun)\b|pick\s*-?\s*up\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(sample)
     }
+    const sameDay = (value) => /^(today|tomorrow)$/i.test(String(value || "").trim())
     const openUpcs = []
     let productPickup = false
     if (christiana) {
       const rootMessage = String(root.availabilityMessage || root.message || "")
-      productPickup = !delayedPickup(rootMessage) && (root.bopsAvailability === true || root.storeAvailability === true || readyPickupPhrase(rootMessage))
+      productPickup = !delayedPickup(rootMessage) && (root.bopsAvailability === true || root.storeAvailability === true || sameDay(rootMessage) || readyPickupPhrase(rootMessage))
       for (const map of [root.upcNumberBopsMap, root.upcBopsMap, root.bopsMap]) {
         if (!map || typeof map !== "object") continue
         for (const [key, item] of Object.entries(map)) {
@@ -660,8 +690,8 @@ async function refreshOffer(page, id) {
           const bops = availability.bopsAvailability === true || item?.bopsAvailable === true
           const inStore = availability.storeAvailability === true
           const boss = availability.bossAvailability === true
-          if (boss && !bops && !inStore && !readyPickupPhrase(message)) continue
-          if (!(bops || inStore || readyPickupPhrase(message))) continue
+          if (boss && !bops && !inStore && !sameDay(message) && !readyPickupPhrase(message)) continue
+          if (!(bops || inStore || sameDay(message) || readyPickupPhrase(message))) continue
           productPickup = true
           const upc = String(item?.identifier?.upcNumber || item?.upcNumber || item?.upc || (/^\d{8,14}$/.test(String(key)) ? key : ""))
           if (upc) openUpcs.push(upc)
@@ -682,8 +712,10 @@ async function refreshOffer(page, id) {
       const wanted = new Set(openUpcs)
       const colorById = new Map()
       const sizeById = new Map()
+      const idToUpc = new Map()
       const remember = (node) => {
         if (!node || typeof node !== "object") return
+        if (node.id != null && node.identifier?.upcNumber) idToUpc.set(String(node.id), String(node.identifier.upcNumber))
         if (node.colorMap && typeof node.colorMap === "object") {
           for (const [key, color] of Object.entries(node.colorMap)) {
             if (color?.name) colorById.set(String(color.id ?? key), String(color.name))
@@ -698,22 +730,35 @@ async function refreshOffer(page, id) {
         for (const value of Object.values(node)) remember(value)
       }
       remember(product)
+      const barcodeOf = (value) => {
+        const raw = String(typeof value === "object" && value ? value.upcNumber || value.upc || value.id || "" : value || "")
+        return idToUpc.get(raw) || raw
+      }
       const seen = new Set()
       const push = (upc, colorId, sizeId, colorName, sizeName) => {
+        const barcode = barcodeOf(upc)
         const color = String(colorName || colorById.get(String(colorId)) || "").trim()
         const size = String(sizeName || sizeById.get(String(sizeId)) || "").trim()
-        const key = `${color.toLowerCase()}\u0000${size.toLowerCase()}`
+        const cleanSize = /^one size$/i.test(size) ? "" : size
+        const pickup = Boolean(barcode) && wanted.has(String(barcode))
+        const existing = barcode ? variants.find((row) => row.barcode === String(barcode)) : null
+        if (existing) {
+          if (!existing.color && color) existing.color = color
+          if (!existing.size && cleanSize) existing.size = cleanSize
+          existing.pickup = existing.pickup || pickup
+          return
+        }
+        const key = `${String(barcode || "")}\u0000${color.toLowerCase()}\u0000${cleanSize.toLowerCase()}`
         if (seen.has(key)) return
         seen.add(key)
-        variants.push({ color, size: /^one size$/i.test(size) ? "" : size, pickup: Boolean(upc) && wanted.has(String(upc)), images: [] })
+        variants.push({ barcode: String(barcode || ""), color, size: cleanSize, pickup, images: [] })
       }
       const walk = (node) => {
         if (!node || typeof node !== "object") return
         if (node.upcMap && typeof node.upcMap === "object") {
           for (const [key, upc] of Object.entries(node.upcMap)) {
             const [colorId, sizeId] = String(key).split("_")
-            const value = typeof upc === "object" && upc ? upc.id || upc.upcNumber || upc.upc || "" : upc
-            push(value, colorId, sizeId, "", "")
+            push(upc, colorId, sizeId, "", "")
           }
         }
         const upc = String(node.identifier?.upcNumber || node.upcNumber || "")
@@ -750,6 +795,7 @@ async function refreshOffer(page, id) {
       if (amounts[0]) priceText = `Current price ${amounts[0]}`
       if (amounts[1] && amounts[1] !== amounts[0]) priceText += ` Previous price ${amounts[1]}`
     }
+    for (const variant of variants) delete variant.barcode
     return { status: 200, variants, priceText }
   }, id)
   await engine.noteAccess(result.status)
@@ -757,6 +803,7 @@ async function refreshOffer(page, id) {
 }
 
 async function updateExisting() {
+  if (engine.singleStep()) return
   engine.beginRefresh()
   const products = await readProducts()
   const targets = []
@@ -815,12 +862,16 @@ async function addDirect(page, link, group) {
     products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length)),
   )
   if (existing.has(link.id)) {
-    await writeProgress({ running: false, message: null, result: "ეს მოდელი უკვე არის.", error: null })
+    await writeProgress({ running: false, message: null, result: "ეს პროდუქტი უკვე არის საიტზე", error: null })
     return
   }
-  await writeProgress({ running: true, message: "მუშავდება 0 / 1", result: null, error: null })
-  const response = await page.goto(link.url, { waitUntil: "domcontentloaded", timeout: 45_000 })
-  await engine.readNavigation(response)
+  await writeProgress({ running: true, message: "მუშავდება 1 / 1", result: null, error: null })
+  let response = null
+  for (let attempt = 0; attempt < 3 && !page.url().includes(`ID=${link.id}`); attempt += 1) {
+    response = await page.goto(link.url, { waitUntil: "domcontentloaded", timeout: 45_000 }).catch(() => null)
+    if (response) await engine.readNavigation(response)
+    await page.waitForTimeout(1000)
+  }
   await page.waitForSelector("h1", { timeout: 15_000 }).catch(() => {})
   const product = page.url().includes(`ID=${link.id}`) ? await buildProduct(page, link, group) : null
   if (!product) {
@@ -835,11 +886,17 @@ async function addDirect(page, link, group) {
 async function addNew(group, limit, productUrl) {
   const direct = productUrl ? parseMacysLink(productUrl) : null
   if (productUrl && !direct) throw new Error("link")
-  const page = await connectChrome()
-  if (direct) {
+  if (engine.singleStep()) {
+    const taken = await engine.alreadyOnSite()
+    if (taken) {
+      await writeProgress({ running: false, message: null, result: taken, error: null })
+      return
+    }
+    const page = await connectChrome()
     await addDirect(page, direct, group)
     return
   }
+  const page = await connectChrome()
   await openSection(page, group)
   await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
   const products = await readProducts()
@@ -906,8 +963,13 @@ async function sync(site, token, fresh) {
       already = new Set()
     }
   }
-  const targets = products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX) && !already.has(product.id))
-  await writeProgress({ running: true, message: `მუშავდება 0 / ${targets.length || 0}`, result: null, error: null })
+  const owned = engine.linkedTargets(products, SOURCE_PREFIX, (product) => {
+    const id = canonical(engine.linkUrl || "")?.id || ""
+    return Boolean(id) && String(product.source || "") === `${SOURCE_PREFIX}${id}`
+  })
+  const targets = engine.singleStep() ? owned : owned.filter((product) => !already.has(product.id))
+  const total = engine.singleStep() ? 1 : targets.length
+  await writeProgress({ running: true, message: `მუშავდება ${targets.length ? 1 : 0} / ${total}`, result: null, error: null })
   if (targets.length === 0) {
     await writeProgress({ running: false, message: null, result: "Macy's-ის ნივთი ჯერ არ არის.", error: null })
     return
@@ -915,7 +977,7 @@ async function sync(site, token, fresh) {
   let done = 0
   for (const product of targets) {
     done += 1
-    await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
+    await writeProgress({ running: true, message: `მუშავდება ${done} / ${total}`, result: null, error: null })
     await pause(800)
     const names = new Set()
     for (const color of product.colors || []) {
@@ -980,31 +1042,69 @@ async function probe() {
   )
 }
 
+async function addLinks(group, links) {
+  batchLines.length = 0
+  batch = { index: 1, total: links.length, notes: [] }
+  for (let i = 0; i < links.length; i += 1) {
+    batch.index = i + 1
+    batch.notes = []
+    engine.bindLink(links[i])
+    await writeProgress({ running: true, message: `მუშავდება ${i} / ${links.length}`, result: null, error: null })
+    await addNew(group, 1, links[i])
+    const note = batch.notes[batch.notes.length - 1]
+    if (note) batchLines.push(`ლინკი ${i + 1}: ${note}`)
+  }
+  batch = null
+  await writeProgress({ running: false, message: null, result: batchLines.join("\n"), error: null })
+}
+
+async function syncLinks(site, token, links) {
+  batchLines.length = 0
+  batch = { index: 1, total: links.length, notes: [] }
+  for (let i = 0; i < links.length; i += 1) {
+    batch.index = i + 1
+    batch.notes = []
+    engine.bindLink(links[i])
+    await sync(site, token, false)
+    const note = batch.notes[batch.notes.length - 1]
+    if (note) batchLines.push(`ლინკი ${i + 1}: ${note}`)
+  }
+  batch = null
+  await writeProgress({ running: false, message: null, result: batchLines.join("\n"), error: null })
+}
+
 const mode = process.argv[2]
 const group = LISTINGS[process.argv[4]] ? process.argv[4] : "bags"
-const productUrl = typeof process.argv[5] === "string" && process.argv[5].startsWith("https://") ? process.argv[5] : ""
+const links = process.argv.slice(5).filter((item) => typeof item === "string" && item.startsWith("https://")).slice(0, 5)
+const productUrl = links[0] || ""
 const limit = productUrl ? 1 : Math.min(50, Math.max(1, Number(process.argv[3]) || 50))
 const site = process.env.SHOPOHIT_URL?.trim() || "https://shopohit.com"
 
 try {
-  if (mode === "update") {
-    await writeProgress({ running: false, message: null, result: null, error: "განახლება მხოლოდ გადახდისას მოწმდება." })
+  if (mode === "add" && links.length > 1) await addLinks(group, links)
+  else if (mode === "sync" && links.length > 1) await syncLinks(site, readEnv("SCANNER_UPLOAD_TOKEN"), links)
+  else {
+    engine.bindLink(productUrl)
+    if (mode === "update") {
+      await writeProgress({ running: false, message: null, result: null, error: "განახლება მხოლოდ გადახდისას მოწმდება." })
+    }
+    else if (mode === "add") await addNew(group, limit, productUrl)
+    else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"), process.argv[3] === "fresh")
+    else if (mode === "probe") await probe()
+    else if (mode === "storecheck") await storeCheck()
+    else throw new Error("mode")
   }
-  else if (mode === "add") await addNew(group, limit, productUrl)
-  else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"), process.argv[3] === "fresh")
-  else if (mode === "probe") await probe()
-  else if (mode === "storecheck") await storeCheck()
-  else throw new Error("mode")
 } catch (error) {
   const message = error instanceof Error ? error.message : ""
   if (mode === "storecheck") console.error(message)
   if (mode !== "probe" && mode !== "storecheck") {
+    batch = null
     const shown = explainScanError(message)
     console.error(shown)
     await writeProgress({
       running: false,
       message: null,
-      result: null,
+      result: batchLines.length ? batchLines.join("\n") : null,
       error: shown,
     })
   }

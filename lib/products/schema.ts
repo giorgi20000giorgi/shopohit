@@ -141,7 +141,7 @@ function readDescriptions(value: unknown) {
     if (!LANG.test(key) || typeof entry !== "string") return null
     const clean = entry.trim()
     if (!clean) continue
-    if (clean.length > 800) return null
+    if (clean.length > 4000) return null
     descriptions[key] = clean
   }
   return descriptions
