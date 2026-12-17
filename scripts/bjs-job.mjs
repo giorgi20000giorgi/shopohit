@@ -313,6 +313,7 @@ async function addNew(group, limit, productUrl) {
   await engine.loadLists()
   const page = await engine.open()
   for (const club of CLUBS) await confirmBranch(page, club)
+  await engine.ensureDelawareStore(page)
   const products = await readProducts()
   const existing = new Set(
     products

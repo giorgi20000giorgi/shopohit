@@ -181,17 +181,17 @@ function readyPickupPhrase(value) {
   const text = String(value || "")
   if (
     /not\s+available|unavailable|sold\s+out/i.test(text) &&
-    !/pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b/i.test(text)
+    !/pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|order\s+by\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b/i.test(text)
   ) {
     return false
   }
-  return /pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b|available\s+for\s+pick\s*-?\s*up|ready\s+(?:for|to)\s+pick\s*-?\s*up/i.test(text)
+  return /pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|order\s+by\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b|available\s+for\s+pick\s*-?\s*up|ready\s+(?:for|to)\s+pick\s*-?\s*up/i.test(text)
 }
 
 function delayedPickup(value) {
   const text = String(value || "")
   if (readyPickupPhrase(text)) return false
-  return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days/i.test(text)
+  return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days|pick\s*-?\s*up\s+(?:mon|tue|wed|thu|fri|sat|sun)\b|pick\s*-?\s*up\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(text)
 }
 
 async function writeProgress(progress) {
@@ -288,18 +288,23 @@ async function snapshot(page) {
       const sample = String(value || "")
       if (
         /not\s+available|unavailable|sold\s+out/i.test(sample) &&
-        !/pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b/i.test(sample)
+        !/pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|order\s+by\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b/i.test(sample)
       ) {
         return false
       }
-      return /pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b|available\s+for\s+pick\s*-?\s*up|ready\s+(?:for|to)\s+pick\s*-?\s*up/i.test(sample)
+      return /pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|order\s+by\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b|available\s+for\s+pick\s*-?\s*up|ready\s+(?:for|to)\s+pick\s*-?\s*up/i.test(sample)
     }
     const delayedPickup = (value) => {
       const sample = String(value || "")
       if (readyPickupPhrase(sample)) return false
-      return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days/i.test(sample)
+      return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days|pick\s*-?\s*up\s+(?:mon|tue|wed|thu|fri|sat|sun)\b|pick\s*-?\s*up\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(sample)
     }
     const pageSaysPickup = () => {
+      let stored = ""
+      try { stored = localStorage.getItem("commonstorelocation") || "" } catch { /* body text is the fallback */ }
+      const radio = [...document.querySelectorAll("[role='radio']")].find((el) => /pick/i.test(el.innerText || el.getAttribute("aria-label") || ""))
+      const widget = `${stored}\n${radio?.innerText || ""}\n${radio?.getAttribute("aria-label") || ""}`
+      if (/christiana/i.test(stored) && /19702/.test(stored) && readyPickupPhrase(widget) && !delayedPickup(widget)) return true
       const body = document.body?.innerText || text
       const marks = [...body.matchAll(/christiana|19702/gi)]
       for (const mark of marks) {
@@ -323,6 +328,13 @@ async function snapshot(page) {
       const size = label.replace(/^size\s*[:\-]?\s*/i, "").trim()
       if (size && !/^one size$/i.test(size) && !pageSizes.includes(size)) pageSizes.push(size)
     }
+    for (const el of document.querySelectorAll("button, [role='radio'], [role='option'], label")) {
+      const label = (el.getAttribute("aria-label") || el.innerText || "").replace(/\s+/g, " ").trim()
+      const volume = label.match(/(\d+(?:\.\d+)?)\s*(fl\.?\s*oz|oz|ml)\b/i)
+      if (!volume) continue
+      const size = `${volume[1]} ${/ml/i.test(volume[2]) ? "ml" : "oz"}`
+      if (!pageSizes.includes(size)) pageSizes.push(size)
+    }
     let variants = []
     try {
       const headers = { accept: "application/json" }
@@ -338,7 +350,7 @@ async function snapshot(page) {
         const storeName = String(store.name || store.storeName || "")
         const address = store.address || {}
         const line = `${address.line1 || ""} ${address.line2 || ""} ${storeName}`
-        if (storeId === "88") return true
+        if (storeId === "74" || storeId === "88") return true
         if (/christiana/i.test(line)) return true
         return String(address.zipCode || "").slice(0, 5) === "19702" && /newark/i.test(String(address.city || ""))
       }
@@ -483,7 +495,51 @@ function sizeLabel(text) {
   return `${match[1]} ${/ml/i.test(match[2]) ? "ml" : "oz"}`.slice(0, 24)
 }
 
+function christianaReady(text) {
+  const body = String(text || "")
+  const marks = [...body.matchAll(/christiana/gi)]
+  for (const mark of marks) {
+    const slice = body.slice(Math.max(0, mark.index - 240), mark.index + 240)
+    if (readyPickupPhrase(slice)) return true
+  }
+  return readyPickupPhrase(body) && /christiana/i.test(body) && !delayedPickup(body)
+}
+
+async function readSizePickup(page) {
+  const sizes = await page.evaluate(() => {
+    const found = []
+    const add = (value) => {
+      const match = String(value || "").replace(/\s+/g, " ").trim().match(/(\d+(?:\.\d+)?)\s*(fl\.?\s*oz|oz|ml)\b/i)
+      if (!match) return
+      const size = `${match[1]} ${/ml/i.test(match[2]) ? "ml" : "oz"}`
+      if (!found.includes(size)) found.push(size)
+    }
+    for (const el of document.querySelectorAll("button, [role='radio'], [role='option'], label")) {
+      add(el.getAttribute("aria-label"))
+      add(el.innerText)
+    }
+    return found.slice(0, 12)
+  }).catch(() => [])
+  const rows = []
+  for (const size of sizes) {
+    const escaped = size.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    const button = page.locator("button, [role='radio'], label").filter({ hasText: new RegExp(escaped, "i") }).first()
+    if (await button.count().catch(() => 0)) await button.click({ timeout: 4000 }).catch(() => {})
+    await page.waitForTimeout(800).catch(() => {})
+    const text = await page.evaluate(() => {
+      let stored = ""
+      try { stored = localStorage.getItem("commonstorelocation") || "" } catch { /* the radio text still counts */ }
+      const radio = [...document.querySelectorAll("[role='radio']")].find((el) => /pick/i.test(el.innerText || el.getAttribute("aria-label") || ""))
+      return `${stored}\n${radio?.innerText || ""}\n${radio?.getAttribute("aria-label") || ""}`
+    }).catch(() => "")
+    const atChristiana = /christiana/i.test(text) && /19702/.test(text)
+    rows.push({ color: "", size, pickup: atChristiana && readyPickupPhrase(text) && !delayedPickup(text), images: [] })
+  }
+  return rows
+}
+
 async function buildProduct(page, link, group) {
+  await engine.ensureDelawareStore(page)
   const shot = await snapshot(page)
   if (!shot?.name || shot.id !== link.id) return null
   if (/this item is (?:currently )?unavailable/i.test(shot.text) && !shot.pagePickup) return null
@@ -493,7 +549,9 @@ async function buildProduct(page, link, group) {
   const prices = readPrices(shot.text)
   if (!prices) return null
   const volume = sizeLabel(shot.text)
-  const rows = (shot.variants || []).map((row) => ({
+  const sized = await readSizePickup(page)
+  const sourceRows = sized.length ? sized : shot.variants || []
+  const rows = sourceRows.map((row) => ({
     color: row.color,
     size: row.size || volume,
     pickup: row.pickup === true,
@@ -564,21 +622,21 @@ async function refreshOffer(page, id) {
     const storeId = String(store.id || store.storeId || store.storeNumber || store.locationNumber || "")
     const storeName = String(store.name || "")
     const line = `${address.line1 || ""} ${address.line2 || ""} ${storeName}`
-    const christiana = storeId === "88" || /christiana/i.test(line) || (String(address.zipCode || "").slice(0, 5) === "19702" && /newark/i.test(String(address.city || "")))
+    const christiana = storeId === "74" || storeId === "88" || /christiana/i.test(line) || (String(address.zipCode || "").slice(0, 5) === "19702" && /newark/i.test(String(address.city || "")))
     const readyPickupPhrase = (value) => {
       const sample = String(value || "")
       if (
         /not\s+available|unavailable|sold\s+out/i.test(sample) &&
-        !/pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b/i.test(sample)
+        !/pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|order\s+by\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b/i.test(sample)
       ) {
         return false
       }
-      return /pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b|available\s+for\s+pick\s*-?\s*up|ready\s+(?:for|to)\s+pick\s*-?\s*up/i.test(sample)
+      return /pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|order\s+by\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b|available\s+for\s+pick\s*-?\s*up|ready\s+(?:for|to)\s+pick\s*-?\s*up/i.test(sample)
     }
     const delayedPickup = (value) => {
       const sample = String(value || "")
       if (readyPickupPhrase(sample)) return false
-      return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days/i.test(sample)
+      return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days|pick\s*-?\s*up\s+(?:mon|tue|wed|thu|fri|sat|sun)\b|pick\s*-?\s*up\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(sample)
     }
     const openUpcs = []
     let productPickup = false
@@ -873,6 +931,25 @@ async function sync(site, token, fresh) {
   await writeProgress({ running: false, message: null, result: `სერვერზე გადავიდა ${targets.length} მოდელი.`, error: null })
 }
 
+async function storeCheck() {
+  const page = await engine.open({ home: false })
+  const response = await page.goto("https://www.macys.com/shop/product/item?ID=13463692", { waitUntil: "domcontentloaded", timeout: 45_000 })
+  await engine.readNavigation(response)
+  await page.waitForSelector("h1", { timeout: 15_000 }).catch(() => {})
+  const storeSet = await engine.ensureDelawareStore(page)
+  const body = await page.evaluate(() => (document.body?.innerText || "").slice(0, 8000)).catch(() => "")
+  const sizes = await readSizePickup(page)
+  const widget = await page.evaluate(() => {
+    let name = ""
+    try {
+      name = JSON.parse(localStorage.getItem("commonstorelocation") || "{}").name || ""
+    } catch { /* the radio text is enough */ }
+    const radio = [...document.querySelectorAll("[role='radio']")].find((el) => /pick/i.test(el.innerText || el.getAttribute("aria-label") || ""))
+    return { name, radio: (radio?.innerText || "").replace(/\s+/g, " ").slice(0, 160) }
+  }).catch(() => null)
+  console.log(JSON.stringify({ url: page.url(), storeSet, widget, sizes }))
+}
+
 async function probe() {
   const page = await connectChrome()
   await openSection(page, "bags")
@@ -908,10 +985,12 @@ try {
   else if (mode === "add") await addNew(group, limit, productUrl)
   else if (mode === "sync") await sync(site, readEnv("SCANNER_UPLOAD_TOKEN"), process.argv[3] === "fresh")
   else if (mode === "probe") await probe()
+  else if (mode === "storecheck") await storeCheck()
   else throw new Error("mode")
 } catch (error) {
   const message = error instanceof Error ? error.message : ""
-  if (mode !== "probe") {
+  if (mode === "storecheck") console.error(message)
+  if (mode !== "probe" && mode !== "storecheck") {
     const shown = explainScanError(message)
     console.error(shown)
     await writeProgress({

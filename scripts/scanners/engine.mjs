@@ -273,6 +273,38 @@ export function rowsFromChoices(colors, sizes, images, pickup) {
   return [{ color: "", size: "", pickup: pickup === true, images: photos }]
 }
 
+const DELAWARE_PICKUP = {
+  macys: {
+    choice: /christiana/i,
+    ready: /christiana/i,
+    cookies: [
+      { name: "shippingCountry", value: "US", domain: ".macys.com", path: "/" },
+      { name: "currency", value: "USD", domain: ".macys.com", path: "/" },
+    ],
+    storage: {
+      bopsStore: JSON.stringify({ locationNumber: "74", zipCode: "19702", name: "Macy's Christiana", city: "Newark", state: "DE" }),
+    },
+  },
+  sephora: {
+    choice: /christiana/i,
+    ready: /christiana/i,
+    cookies: [],
+    storage: {},
+  },
+  bjs: {
+    choice: /new castle|wilmington|newport/i,
+    ready: /new castle|wilmington|newport|19720|19805/i,
+    cookies: [],
+    storage: {},
+  },
+  costco: {
+    choice: /newark/i,
+    ready: /newark|19702|warehouse\s*246/i,
+    cookies: [],
+    storage: {},
+  },
+}
+
 export function paintMatrix(product, matrix) {
   if (!matrix) {
     for (const color of product.colors || []) {
@@ -801,6 +833,65 @@ export class BaseScannerEngine {
 
   price(cost, compareCost) {
     return priceOf(cost, compareCost)
+  }
+
+  async ensureDelawareStore(page) {
+    const target = page || this.page
+    const spec = DELAWARE_PICKUP[this.store]
+    if (!target || !spec) return false
+    const origin = new URL(this.homeUrl).origin
+    if (spec.cookies?.length && this.context) {
+      await this.context.addCookies(spec.cookies.map((cookie) => ({ ...cookie, url: origin }))).catch(() => {})
+    }
+    await target.evaluate((storage) => {
+      try {
+        for (const [key, value] of Object.entries(storage || {})) localStorage.setItem(key, value)
+      } catch {
+        /* the store can still be chosen from the page */
+      }
+    }, spec.storage || {}).catch(() => {})
+    const branch = `(?:${spec.choice.source})`
+    const saveName = new RegExp(`set .{0,60}${branch}.{0,40}as my store`, "i")
+    const selectedStore = async () => {
+      const blob = await target.evaluate(() => {
+        let stored = ""
+        try { stored = localStorage.getItem("commonstorelocation") || "" } catch { /* the page can still show the branch */ }
+        const radio = [...document.querySelectorAll("[role='radio']")].find((el) => /pick/i.test(el.innerText || ""))
+        const button = [...document.querySelectorAll("button")].find((el) => /your store|select a store|change store/i.test(el.innerText || ""))
+        return `${stored}\n${radio?.innerText || ""}\n${button?.innerText || ""}\n${button?.parentElement?.innerText || ""}`
+      }).catch(() => "")
+      return spec.ready.test(blob)
+    }
+    if (await selectedStore()) return true
+    const pickerOpen = async () => (await target.getByRole("button", { name: /as my store/i }).count().catch(() => 0)) > 0
+      || (await target.locator('input[placeholder*="zip" i], input[placeholder*="address" i]').count().catch(() => 0)) > 0
+    if (!(await pickerOpen())) {
+      for (const pattern of [/your store/i, /select a store/i, /change store/i, /choose a store/i, /find a store/i, /select store/i]) {
+        const button = target.getByRole("button", { name: pattern }).first()
+        if (!(await button.count().catch(() => 0))) continue
+        await button.click({ timeout: 4000 }).catch(() => {})
+        await target.waitForTimeout(700).catch(() => {})
+        if (await pickerOpen()) break
+      }
+    }
+    const fields = target.locator("input")
+    const fieldCount = await fields.count().catch(() => 0)
+    for (let index = 0; index < fieldCount; index += 1) {
+      const field = fields.nth(index)
+      const meta = await field.evaluate((el) => `${el.getAttribute("placeholder") || ""} ${el.getAttribute("aria-label") || ""} ${el.getAttribute("name") || ""}`).catch(() => "")
+      if (/shipping/i.test(meta) || !/zip|postal|city|store|address/i.test(meta)) continue
+      await field.fill("19702").catch(() => {})
+      await field.press("Enter").catch(() => {})
+      await target.waitForTimeout(1500).catch(() => {})
+      break
+    }
+    const save = target.getByRole("button", { name: saveName }).first()
+    if (await save.count().catch(() => 0)) await save.click({ timeout: 5000 }).catch(() => {})
+    await target.waitForTimeout(1500).catch(() => {})
+    if (await selectedStore()) return true
+    await target.reload({ waitUntil: "domcontentloaded", timeout: 45_000 }).catch(() => {})
+    await target.waitForTimeout(1200).catch(() => {})
+    return selectedStore()
   }
 
   async saveVariantPhotos(productId, matrix) {

@@ -295,6 +295,7 @@ async function addNew(group, limit, productUrl) {
   await engine.loadLists()
   const page = await engine.open()
   await confirmWarehouse(page)
+  await engine.ensureDelawareStore(page)
   const products = await readProducts()
   const existing = new Set(
     products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length)),

@@ -581,6 +581,7 @@ async function addNew(group, limit, productUrl) {
   await keepScannerPage(page)
   await acceptSitePrompts(page)
   await confirmStore(page)
+  await engine.ensureDelawareStore(page)
   if (direct) {
     await importPicked(page, [direct], group, 1, true)
     return
