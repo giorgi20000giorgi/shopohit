@@ -177,6 +177,23 @@ function placeKeyFor(name, crumbs, group) {
   return placeFromPage(name, crumbs) || (group === "watches" ? "classic" : PLACES[group] ? group : null)
 }
 
+function readyPickupPhrase(value) {
+  const text = String(value || "")
+  if (
+    /not\s+available|unavailable|sold\s+out/i.test(text) &&
+    !/pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b/i.test(text)
+  ) {
+    return false
+  }
+  return /pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b|available\s+for\s+pick\s*-?\s*up|ready\s+(?:for|to)\s+pick\s*-?\s*up/i.test(text)
+}
+
+function delayedPickup(value) {
+  const text = String(value || "")
+  if (readyPickupPhrase(text)) return false
+  return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days/i.test(text)
+}
+
 async function writeProgress(progress) {
   await mkdir(new URL("../data/", import.meta.url), { recursive: true })
   await writeFile(progressPath, `${JSON.stringify(progress)}\n`)
@@ -267,14 +284,29 @@ async function snapshot(page) {
     if (crumbRoot) {
       for (const el of crumbRoot.querySelectorAll("a, span")) addCrumb(el.textContent)
     }
+    const readyPickupPhrase = (value) => {
+      const sample = String(value || "")
+      if (
+        /not\s+available|unavailable|sold\s+out/i.test(sample) &&
+        !/pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b/i.test(sample)
+      ) {
+        return false
+      }
+      return /pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b|available\s+for\s+pick\s*-?\s*up|ready\s+(?:for|to)\s+pick\s*-?\s*up/i.test(sample)
+    }
+    const delayedPickup = (value) => {
+      const sample = String(value || "")
+      if (readyPickupPhrase(sample)) return false
+      return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days/i.test(sample)
+    }
     const pageSaysPickup = () => {
       const body = document.body?.innerText || text
       const marks = [...body.matchAll(/christiana|19702/gi)]
       for (const mark of marks) {
-        const slice = body.slice(Math.max(0, mark.index - 220), mark.index + 220)
-        if (/pick\s*up\s+today|in stock|available for pick\s*up|ready (?:for|to) pick\s*up/i.test(slice)) return true
+        const slice = body.slice(Math.max(0, mark.index - 240), mark.index + 240)
+        if (readyPickupPhrase(slice)) return true
       }
-      return /pick\s*up\s+today/i.test(body) && /christiana mall/i.test(body)
+      return readyPickupPhrase(body) && /christiana mall/i.test(body) && !delayedPickup(body)
     }
     const pageColors = []
     for (const el of document.querySelectorAll("[aria-label]")) {
@@ -315,15 +347,19 @@ async function snapshot(page) {
       const pickupUpcs = new Set()
       let productPickup = false
       if (christiana) {
-        productPickup = root.bopsAvailability === true || root.storeAvailability === true || root.available === true
+        const rootMessage = String(root.availabilityMessage || root.message || "")
+        productPickup = !delayedPickup(rootMessage) && (root.bopsAvailability === true || root.storeAvailability === true || readyPickupPhrase(rootMessage))
         for (const map of [root.upcNumberBopsMap, root.upcBopsMap, root.bopsMap]) {
           if (!map || typeof map !== "object") continue
           for (const [key, item] of Object.entries(map)) {
             const availability = item?.availability || {}
             const message = String(availability.availabilityMessage || item?.availabilityMessage || item?.message || "")
-            const flagged = availability.bopsAvailability === true || availability.storeAvailability === true || availability.available === true || item?.bopsAvailable === true
-            const saysPickup = /pick\s*up|in stock/i.test(message) && !/not available|unavailable|sold out/i.test(message)
-            if (!flagged && !saysPickup) continue
+            if (delayedPickup(message)) continue
+            const bops = availability.bopsAvailability === true || item?.bopsAvailable === true
+            const inStore = availability.storeAvailability === true
+            const boss = availability.bossAvailability === true
+            if (boss && !bops && !inStore && !readyPickupPhrase(message)) continue
+            if (!(bops || inStore || readyPickupPhrase(message))) continue
             productPickup = true
             const upc = String(item?.identifier?.upcNumber || item?.upcNumber || item?.upc || (/^\d{8,14}$/.test(String(key)) ? key : ""))
             if (upc) pickupUpcs.add(upc)
@@ -529,18 +565,37 @@ async function refreshOffer(page, id) {
     const storeName = String(store.name || "")
     const line = `${address.line1 || ""} ${address.line2 || ""} ${storeName}`
     const christiana = storeId === "88" || /christiana/i.test(line) || (String(address.zipCode || "").slice(0, 5) === "19702" && /newark/i.test(String(address.city || "")))
+    const readyPickupPhrase = (value) => {
+      const sample = String(value || "")
+      if (
+        /not\s+available|unavailable|sold\s+out/i.test(sample) &&
+        !/pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b/i.test(sample)
+      ) {
+        return false
+      }
+      return /pick\s*-?\s*up\s+today|pick\s*-?\s*up\s+tomorrow|ready\s+(?:within|in)\s+2\s*hours|(?<!not\s)\bin\s+stock\b|available\s+for\s+pick\s*-?\s*up|ready\s+(?:for|to)\s+pick\s*-?\s*up/i.test(sample)
+    }
+    const delayedPickup = (value) => {
+      const sample = String(value || "")
+      if (readyPickupPhrase(sample)) return false
+      return /ship\s+to\s+store|pick\s*-?\s*up\s+in\s+[2-9](?:\s*[-–to]{1,3}\s*\d+)?\s*days|available\s+in\s+[2-9]\s*days/i.test(sample)
+    }
     const openUpcs = []
     let productPickup = false
     if (christiana) {
-      productPickup = root.bopsAvailability === true || root.storeAvailability === true || root.available === true
+      const rootMessage = String(root.availabilityMessage || root.message || "")
+      productPickup = !delayedPickup(rootMessage) && (root.bopsAvailability === true || root.storeAvailability === true || readyPickupPhrase(rootMessage))
       for (const map of [root.upcNumberBopsMap, root.upcBopsMap, root.bopsMap]) {
         if (!map || typeof map !== "object") continue
         for (const [key, item] of Object.entries(map)) {
           const availability = item?.availability || {}
           const message = String(availability.availabilityMessage || item?.availabilityMessage || "")
-          const flagged = availability.bopsAvailability === true || availability.storeAvailability === true || availability.available === true || item?.bopsAvailable === true
-          const saysPickup = /pick\s*up|in stock/i.test(message) && !/not available|unavailable|sold out/i.test(message)
-          if (!flagged && !saysPickup) continue
+          if (delayedPickup(message)) continue
+          const bops = availability.bopsAvailability === true || item?.bopsAvailable === true
+          const inStore = availability.storeAvailability === true
+          const boss = availability.bossAvailability === true
+          if (boss && !bops && !inStore && !readyPickupPhrase(message)) continue
+          if (!(bops || inStore || readyPickupPhrase(message))) continue
           productPickup = true
           const upc = String(item?.identifier?.upcNumber || item?.upcNumber || item?.upc || (/^\d{8,14}$/.test(String(key)) ? key : ""))
           if (upc) openUpcs.push(upc)
@@ -548,7 +603,7 @@ async function refreshOffer(page, id) {
       }
     }
     const pageText = document.body?.innerText || ""
-    const domPickup = [...pageText.matchAll(/christiana|19702/gi)].some((mark) => /pick\s*up\s+today|in stock|available for pick\s*up/i.test(pageText.slice(Math.max(0, mark.index - 220), mark.index + 220))) || (/pick\s*up\s+today/i.test(pageText) && /christiana mall/i.test(pageText))
+    const domPickup = [...pageText.matchAll(/christiana|19702/gi)].some((mark) => readyPickupPhrase(pageText.slice(Math.max(0, mark.index - 240), mark.index + 240))) || (readyPickupPhrase(pageText) && /christiana mall/i.test(pageText) && !delayedPickup(pageText))
     const variants = []
     let priceText = ""
     const productResponse = await fetch(`/xapi/digital/v1/product/${id}?size=large&currencyCode=USD&_regionCode=US`, {
