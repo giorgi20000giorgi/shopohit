@@ -96,6 +96,8 @@ export const categories: Category[] = [
     image: img("1541643600914-78b084683601"),
     subcategories: [
       { slug: "perfume", name: "სუნამოები" },
+      { slug: "skincare", name: "კოსმეტიკა" },
+      { slug: "makeup", name: "მაკიაჟი" },
       { slug: "haircare", name: "თავის მოვლა" },
     ],
     brands: [

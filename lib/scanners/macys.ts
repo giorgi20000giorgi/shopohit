@@ -21,7 +21,14 @@ const PLACES = {
   classic: { categorySlug: "watches", categoryName: "საათები", subcategorySlug: "classic", subcategoryName: "კლასიკური", weightKg: 0.2 },
   smart: { categorySlug: "watches", categoryName: "საათები", subcategorySlug: "smart", subcategoryName: "სმარტ საათები", weightKg: 0.15 },
   perfume: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "perfume", subcategoryName: "სუნამოები", weightKg: 0.4 },
+  skincare: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "skincare", subcategoryName: "კოსმეტიკა", weightKg: 0.4 },
+  makeup: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "makeup", subcategoryName: "მაკიაჟი", weightKg: 0.3 },
+  haircare: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "haircare", subcategoryName: "თავის მოვლა", weightKg: 0.5 },
   shoes: { categorySlug: "shoes", categoryName: "ფეხსაცმელი", subcategorySlug: "unisex", subcategoryName: "ფეხსაცმელი", weightKg: 0.9 },
+  tshirts: { categorySlug: "clothing", categoryName: "ტანსაცმელი", subcategorySlug: "tshirts", subcategoryName: "მაისურები", weightKg: 0.4 },
+  pants: { categorySlug: "clothing", categoryName: "ტანსაცმელი", subcategorySlug: "pants", subcategoryName: "შარვლები", weightKg: 0.6 },
+  hoodies: { categorySlug: "clothing", categoryName: "ტანსაცმელი", subcategorySlug: "hoodies", subcategoryName: "ჰუდები", weightKg: 0.6 },
+  jackets: { categorySlug: "clothing", categoryName: "ტანსაცმელი", subcategorySlug: "jackets", subcategoryName: "ქურთუკები", weightKg: 0.8 },
   sale: { categorySlug: "sale", categoryName: "ფასდაკლება", subcategorySlug: "clearance", subcategoryName: "Sale / Clearance", weightKg: 0.5 },
 } as const
 

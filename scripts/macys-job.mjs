@@ -19,7 +19,14 @@ const PLACES = {
   classic: { categorySlug: "watches", categoryName: "საათები", subcategorySlug: "classic", subcategoryName: "კლასიკური", weightKg: 0.2 },
   smart: { categorySlug: "watches", categoryName: "საათები", subcategorySlug: "smart", subcategoryName: "სმარტ საათები", weightKg: 0.15 },
   perfume: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "perfume", subcategoryName: "სუნამოები", weightKg: 0.4 },
+  skincare: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "skincare", subcategoryName: "კოსმეტიკა", weightKg: 0.4 },
+  makeup: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "makeup", subcategoryName: "მაკიაჟი", weightKg: 0.3 },
+  haircare: { categorySlug: "beauty", categoryName: "პარფიუმერია და თავის მოვლა", subcategorySlug: "haircare", subcategoryName: "თავის მოვლა", weightKg: 0.5 },
   shoes: { categorySlug: "shoes", categoryName: "ფეხსაცმელი", subcategorySlug: "unisex", subcategoryName: "ფეხსაცმელი", weightKg: 0.9 },
+  tshirts: { categorySlug: "clothing", categoryName: "ტანსაცმელი", subcategorySlug: "tshirts", subcategoryName: "მაისურები", weightKg: 0.4 },
+  pants: { categorySlug: "clothing", categoryName: "ტანსაცმელი", subcategorySlug: "pants", subcategoryName: "შარვლები", weightKg: 0.6 },
+  hoodies: { categorySlug: "clothing", categoryName: "ტანსაცმელი", subcategorySlug: "hoodies", subcategoryName: "ჰუდები", weightKg: 0.6 },
+  jackets: { categorySlug: "clothing", categoryName: "ტანსაცმელი", subcategorySlug: "jackets", subcategoryName: "ქურთუკები", weightKg: 0.8 },
   sale: { categorySlug: "sale", categoryName: "ფასდაკლება", subcategorySlug: "clearance", subcategoryName: "Sale / Clearance", weightKg: 0.5 },
 }
 
@@ -148,26 +155,26 @@ function phrase(text, words) {
   })
 }
 
-function macysPlace(name) {
-  const text = name.toLowerCase()
-  if (phrase(text, ["card case", "wristlet", "wallet", "wallets"])) return "wallets"
-  if (phrase(text, ["handbag", "handbags", "tote", "totes", "crossbody", "shoulder bag", "backpack", "backpacks", "satchel", "satchels"])) return "bags"
+function placeFromPage(name, crumbs) {
+  const text = `${(crumbs || []).join(" ")} ${name || ""}`.toLowerCase()
   if (phrase(text, ["smart watch", "smartwatch", "smart-watch"])) return "smart"
-  if (/\bwatch\s+(band|strap|box|winder)\b/i.test(text)) return null
-  if (phrase(text, ["watch", "watches"])) return "classic"
-  if (phrase(text, ["eau de parfum", "eau de toilette", "perfume", "perfumes", "parfum", "cologne", "colognes"])) return "perfume"
+  if (!/\bwatch\s+(band|strap|box|winder)\b/i.test(text) && phrase(text, ["watch", "watches"])) return "classic"
+  if (phrase(text, ["card case", "wristlet", "wallet", "wallets"])) return "wallets"
+  if (phrase(text, ["handbag", "handbags", "tote", "totes", "crossbody", "shoulder bag", "backpack", "backpacks", "satchel", "satchels", "purse", "purses"])) return "bags"
   if (phrase(text, ["sneaker", "sneakers", "shoe", "shoes", "boot", "boots", "bootie", "booties", "sandal", "sandals", "heel", "heels", "loafer", "loafers", "slipper", "slippers", "pump", "pumps"])) return "shoes"
+  if (phrase(text, ["eau de parfum", "eau de toilette", "perfume", "perfumes", "parfum", "cologne", "colognes", "fragrance", "fragrances"])) return "perfume"
+  if (phrase(text, ["lipstick", "mascara", "foundation", "concealer", "blush", "eyeshadow", "makeup"])) return "makeup"
+  if (phrase(text, ["shampoo", "conditioner", "hair care", "haircare"])) return "haircare"
+  if (phrase(text, ["moisturizer", "moisturiser", "moisturizing", "lotion", "cream", "serum", "cleanser", "sunscreen", "skin care", "skincare", "cosmetic", "cosmetics"])) return "skincare"
+  if (phrase(text, ["hoodie", "hoodies", "sweatshirt"])) return "hoodies"
+  if (phrase(text, ["jacket", "jackets", "coat", "coats", "blazer"])) return "jackets"
+  if (phrase(text, ["jeans", "jean", "pants", "pant", "trousers", "trouser", "shorts"])) return "pants"
+  if (phrase(text, ["t-shirt", "tshirt", "tee", "shirt", "dress", "sweater", "blouse"])) return "tshirts"
   return null
 }
 
-function placeKeyFor(name, group) {
-  const found = macysPlace(name)
-  if (group === "sale") return found || "sale"
-  if (group === "bags") return found === "wallets" ? "wallets" : "bags"
-  if (group === "watches") return found === "smart" ? "smart" : "classic"
-  if (group === "shoes") return "shoes"
-  if (group === "perfume") return "perfume"
-  return found
+function placeKeyFor(name, crumbs, group) {
+  return placeFromPage(name, crumbs) || (group === "watches" ? "classic" : PLACES[group] ? group : null)
 }
 
 async function writeProgress(progress) {
@@ -229,11 +236,45 @@ async function snapshot(page) {
         .find((text) => text.length > 1 && text.length < 40 && name.toLowerCase().startsWith(text.toLowerCase())) || ""
     const text = (document.body?.innerText || "").slice(0, 9000)
     const images = []
-    for (const img of document.querySelectorAll("img")) {
-      const src = img.currentSrc || img.src || ""
-      if (!/macysassets\.com\/is\/image\//i.test(src) || /swatch|sprite|logo|icon|video/i.test(src)) continue
+    const addImage = (src) => {
+      if (!/macysassets\.com|scene7\.com/i.test(src) || /swatch|sprite|logo|icon|video/i.test(src)) return
       const sized = `${src.split("?")[0]}?wid=800&fmt=jpeg&qlt=80`
-      if (!images.includes(sized) && images.length < 6) images.push(sized)
+      if (!images.includes(sized) && images.length < 8) images.push(sized)
+    }
+    addImage(document.querySelector('meta[property="og:image"]')?.getAttribute("content") || "")
+    for (const img of document.querySelectorAll("img")) addImage(img.currentSrc || img.src || "")
+    const crumbs = []
+    const addCrumb = (value) => {
+      const label = String(value || "").replace(/\s+/g, " ").trim()
+      if (!label || label.length > 60 || /^home$/i.test(label) || crumbs.includes(label)) return
+      crumbs.push(label)
+    }
+    for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
+      try {
+        const parsed = JSON.parse(script.textContent || "")
+        const blocks = Array.isArray(parsed) ? parsed : [parsed]
+        for (const block of blocks) {
+          const type = block?.["@type"]
+          const types = Array.isArray(type) ? type : [type]
+          if (!types.includes("BreadcrumbList")) continue
+          for (const item of block.itemListElement || []) addCrumb(item?.name || item?.item?.name)
+        }
+      } catch {
+        /* breadcrumb json is optional */
+      }
+    }
+    const crumbRoot = document.querySelector('[aria-label*="breadcrumb" i], [class*="breadcrumb" i], [data-auto="breadcrumbs"]')
+    if (crumbRoot) {
+      for (const el of crumbRoot.querySelectorAll("a, span")) addCrumb(el.textContent)
+    }
+    const pageSaysPickup = () => {
+      const body = document.body?.innerText || text
+      const marks = [...body.matchAll(/christiana|19702/gi)]
+      for (const mark of marks) {
+        const slice = body.slice(Math.max(0, mark.index - 220), mark.index + 220)
+        if (/pick\s*up\s+today|in stock|available for pick\s*up|ready (?:for|to) pick\s*up/i.test(slice)) return true
+      }
+      return /pick\s*up\s+today/i.test(body) && /christiana mall/i.test(body)
     }
     const pageColors = []
     for (const el of document.querySelectorAll("[aria-label]")) {
@@ -259,16 +300,36 @@ async function snapshot(page) {
       ])
       const bops = bopsResponse.ok ? await bopsResponse.json() : null
       const product = productResponse.ok ? await productResponse.json() : null
-      const address = bops?.productStoreBopsAvailable?.store?.address || {}
-      const christiana = address.zipCode === "19702" && /501 Christiana/i.test(address.line1 || "") && /newark/i.test(address.city || "")
-      const pickupUpcs = new Set(
-        christiana
-          ? Object.values(bops?.productStoreBopsAvailable?.upcNumberBopsMap || {})
-              .filter((item) => item?.availability?.storeAvailability === true && item?.availability?.bopsAvailability === true)
-              .map((item) => String(item?.identifier?.upcNumber || ""))
-              .filter(Boolean)
-          : [],
-      )
+      const christianaStore = (store) => {
+        if (!store || typeof store !== "object") return false
+        const storeId = String(store.id || store.storeId || store.storeNumber || store.locationNumber || store.storeLocationNumber || "")
+        const storeName = String(store.name || store.storeName || "")
+        const address = store.address || {}
+        const line = `${address.line1 || ""} ${address.line2 || ""} ${storeName}`
+        if (storeId === "88") return true
+        if (/christiana/i.test(line)) return true
+        return String(address.zipCode || "").slice(0, 5) === "19702" && /newark/i.test(String(address.city || ""))
+      }
+      const root = bops?.productStoreBopsAvailable || {}
+      const christiana = [root.store, root.storeDetails, root].some((store) => christianaStore(store))
+      const pickupUpcs = new Set()
+      let productPickup = false
+      if (christiana) {
+        productPickup = root.bopsAvailability === true || root.storeAvailability === true || root.available === true
+        for (const map of [root.upcNumberBopsMap, root.upcBopsMap, root.bopsMap]) {
+          if (!map || typeof map !== "object") continue
+          for (const [key, item] of Object.entries(map)) {
+            const availability = item?.availability || {}
+            const message = String(availability.availabilityMessage || item?.availabilityMessage || item?.message || "")
+            const flagged = availability.bopsAvailability === true || availability.storeAvailability === true || availability.available === true || item?.bopsAvailable === true
+            const saysPickup = /pick\s*up|in stock/i.test(message) && !/not available|unavailable|sold out/i.test(message)
+            if (!flagged && !saysPickup) continue
+            productPickup = true
+            const upc = String(item?.identifier?.upcNumber || item?.upcNumber || item?.upc || (/^\d{8,14}$/.test(String(key)) ? key : ""))
+            if (upc) pickupUpcs.add(upc)
+          }
+        }
+      }
       const colorById = new Map()
       const sizeById = new Map()
       const imageUrl = (file) => {
@@ -337,25 +398,38 @@ async function snapshot(page) {
         for (const value of Object.values(node)) walk(value)
       }
       if (product) walk(product)
+      const domPickup = pageSaysPickup()
+      const selectedSize = (text.match(/\bSize:\s*([A-Za-z0-9./-][A-Za-z0-9./ -]{0,24})/) || [])[1]?.trim() || ""
+      const markOpen = (rows) => {
+        if (rows.some((row) => row.pickup)) return rows
+        if (!(productPickup || domPickup) || rows.length === 0) return rows
+        const sizes = [...new Set(rows.map((row) => row.size).filter(Boolean))]
+        if (sizes.length <= 1) return rows.map((row) => ({ ...row, pickup: true }))
+        if (selectedSize) {
+          const wanted = selectedSize.toLowerCase()
+          const marked = rows.map((row) => ({ ...row, pickup: row.size.toLowerCase() === wanted }))
+          if (marked.some((row) => row.pickup)) return marked
+        }
+        if (productPickup && pickupUpcs.size === 0) return rows.map((row) => ({ ...row, pickup: true }))
+        return rows
+      }
       if (variants.length === 0) {
-        const inStore = pickupUpcs.size > 0
-        const selected = (document.body?.innerText || "").match(/Color:\s*([A-Za-z][A-Za-z0-9 /-]{1,40})/)
+        const selected = text.match(/Color:\s*([A-Za-z][A-Za-z0-9 /-]{1,40})/)
         const colors = pageColors.length ? pageColors : selected?.[1] ? [selected[1].trim()] : []
         const photos = images
-        if (colors.length && pageSizes.length) {
-          variants = colors.flatMap((color) => pageSizes.map((size) => ({ color, size, pickup: inStore, images: photos })))
-        } else if (colors.length) variants = colors.map((color) => ({ color, size: "", pickup: inStore, images: photos }))
-        else if (pageSizes.length) variants = pageSizes.map((size) => ({ color: "", size, pickup: inStore, images: photos }))
-        else if (inStore) variants = [{ color: "", size: "", pickup: true, images: photos }]
-      } else {
-        for (const variant of variants) {
-          if (!variant.images?.length) variant.images = images
-        }
+        if (colors.length && pageSizes.length) variants = colors.flatMap((color) => pageSizes.map((size) => ({ color, size, pickup: false, images: photos })))
+        else if (colors.length) variants = colors.map((color) => ({ color, size: "", pickup: false, images: photos }))
+        else if (pageSizes.length) variants = pageSizes.map((size) => ({ color: "", size, pickup: false, images: photos }))
+        else if (productPickup || domPickup) variants = [{ color: "", size: "", pickup: true, images: photos }]
+      }
+      variants = markOpen(variants)
+      for (const variant of variants) {
+        if (!variant.images?.length) variant.images = images
       }
     } catch {
       variants = []
     }
-    return { id, name, brand, text, images, variants }
+    return { id, name, brand, text, images, variants, crumbs, pagePickup: variants.some((row) => row.pickup) || pageSaysPickup() }
   })
 }
 
@@ -376,13 +450,13 @@ function sizeLabel(text) {
 async function buildProduct(page, link, group) {
   const shot = await snapshot(page)
   if (!shot?.name || shot.id !== link.id) return null
-  if (/this item is unavailable|currently unavailable/i.test(shot.text)) return null
-  const placeKey = placeKeyFor(shot.name, group)
+  if (/this item is (?:currently )?unavailable/i.test(shot.text) && !shot.pagePickup) return null
+  const placeKey = placeKeyFor(shot.name, shot.crumbs || [], group)
   const place = PLACES[placeKey]
   if (!place) return null
   const prices = readPrices(shot.text)
   if (!prices) return null
-  const volume = placeKey === "perfume" ? sizeLabel(shot.text) : ""
+  const volume = sizeLabel(shot.text)
   const rows = (shot.variants || []).map((row) => ({
     color: row.color,
     size: row.size || volume,
@@ -448,16 +522,33 @@ async function refreshOffer(page, id) {
     )
     if (!bopsResponse.ok) return { status: bopsResponse.status, pickup: [], priceText: "" }
     const json = await bopsResponse.json()
-    const store = json?.productStoreBopsAvailable?.store
-    const address = store?.address || {}
-    const christiana =
-      address.zipCode === "19702" && /501 Christiana/i.test(address.line1 || "") && /newark/i.test(address.city || "")
-    const openUpcs = christiana
-      ? Object.values(json?.productStoreBopsAvailable?.upcNumberBopsMap || {})
-          .filter((item) => item?.availability?.storeAvailability === true && item?.availability?.bopsAvailability === true)
-          .map((item) => String(item?.identifier?.upcNumber || ""))
-          .filter(Boolean)
-      : []
+    const root = json?.productStoreBopsAvailable || {}
+    const store = root.store || {}
+    const address = store.address || {}
+    const storeId = String(store.id || store.storeId || store.storeNumber || store.locationNumber || "")
+    const storeName = String(store.name || "")
+    const line = `${address.line1 || ""} ${address.line2 || ""} ${storeName}`
+    const christiana = storeId === "88" || /christiana/i.test(line) || (String(address.zipCode || "").slice(0, 5) === "19702" && /newark/i.test(String(address.city || "")))
+    const openUpcs = []
+    let productPickup = false
+    if (christiana) {
+      productPickup = root.bopsAvailability === true || root.storeAvailability === true || root.available === true
+      for (const map of [root.upcNumberBopsMap, root.upcBopsMap, root.bopsMap]) {
+        if (!map || typeof map !== "object") continue
+        for (const [key, item] of Object.entries(map)) {
+          const availability = item?.availability || {}
+          const message = String(availability.availabilityMessage || item?.availabilityMessage || "")
+          const flagged = availability.bopsAvailability === true || availability.storeAvailability === true || availability.available === true || item?.bopsAvailable === true
+          const saysPickup = /pick\s*up|in stock/i.test(message) && !/not available|unavailable|sold out/i.test(message)
+          if (!flagged && !saysPickup) continue
+          productPickup = true
+          const upc = String(item?.identifier?.upcNumber || item?.upcNumber || item?.upc || (/^\d{8,14}$/.test(String(key)) ? key : ""))
+          if (upc) openUpcs.push(upc)
+        }
+      }
+    }
+    const pageText = document.body?.innerText || ""
+    const domPickup = [...pageText.matchAll(/christiana|19702/gi)].some((mark) => /pick\s*up\s+today|in stock|available for pick\s*up/i.test(pageText.slice(Math.max(0, mark.index - 220), mark.index + 220))) || (/pick\s*up\s+today/i.test(pageText) && /christiana mall/i.test(pageText))
     const variants = []
     let priceText = ""
     const productResponse = await fetch(`/xapi/digital/v1/product/${id}?size=large&currencyCode=USD&_regionCode=US`, {
@@ -517,6 +608,13 @@ async function refreshOffer(page, id) {
         for (const value of Object.values(node)) walk(value)
       }
       walk(product)
+      if (!variants.some((row) => row.pickup) && (productPickup || domPickup)) {
+        const sizes = [...new Set(variants.map((row) => row.size).filter(Boolean))]
+        if (variants.length === 0) variants.push({ color: "", size: "", pickup: true, images: [] })
+        else if (sizes.length <= 1 || (productPickup && openUpcs.length === 0)) {
+          for (const row of variants) row.pickup = true
+        }
+      }
     }
     if (product) {
       const amounts = []
@@ -736,7 +834,7 @@ async function probe() {
       name: shot?.name || "",
       brand: shot?.brand || "",
       price: shot ? readPrices(shot.text) : null,
-      place: shot ? macysPlace(shot.name) : null,
+      place: shot ? placeFromPage(shot.name, shot.crumbs || []) : null,
       variants: shot?.variants?.length || 0,
     }),
   )
