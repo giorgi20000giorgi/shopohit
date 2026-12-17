@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
-import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, photoTextBlocked, priceOf, scanMessage } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, paintMatrix, priceOf, scanMessage, variantMatrix } from "./scanners/engine.mjs"
 
 const engine = new BaseScannerEngine({
   store: "sephora",
@@ -90,19 +90,6 @@ function money(value) {
   if (!match) return null
   const amount = Number(match[1])
   return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : null
-}
-
-function colorHex(name) {
-  const text = name.toLowerCase()
-  const pairs = [
-    ["black", "#161616"],
-    ["white", "#f4f4f4"],
-    ["pink", "#e7a6b5"],
-    ["gold", "#c6a15b"],
-    ["green", "#2f6b4f"],
-    ["blue", "#2458a6"],
-  ]
-  return pairs.find(([word]) => text.includes(word))?.[1] || "#767676"
 }
 
 function canonical(targetUrl, skuId) {
@@ -319,13 +306,26 @@ async function pickupSkus(page, productId, skuId) {
       const rows = [json.currentSku, ...(json.regularChildSkus || [])].filter(Boolean)
       const skus = []
       for (const sku of rows) {
+        if (!/^[0-9]{5,12}$/.test(String(sku.skuId || ""))) continue
         const flags = sku.actionFlags || {}
         const status = String(flags.availabilityStatus || "")
-        const ready = flags.isBopisableStore === true && flags.isAddToPickupBasket === true && sku.isOutOfStock !== true && /^(in stock|limited stock)$/i.test(status)
-        if (!ready || !/^[0-9]{5,12}$/.test(String(sku.skuId || ""))) continue
+        const pickup = flags.isBopisableStore === true && flags.isAddToPickupBasket === true && sku.isOutOfStock !== true && /^(in stock|limited stock)$/i.test(status)
         const alt = (sku.alternateImages || []).map((image) => image.altText || "").find((text) => /mL|fl oz/i.test(text)) || ""
         const ml = alt.match(/(\d+(?:\.\d+)?)\s*mL/i)
         const oz = alt.match(/(\d+(?:\.\d+)?)\s*fl oz/i)
+        const volume = ml ? `${ml[1]} ml` : oz ? `${oz[1]} oz` : ""
+        const kind = String(sku.variationType || "")
+        const value = String(sku.variationValue || "").replace(/\s+/g, " ").trim()
+        const colored = /color|shade|scent/i.test(kind)
+        const sized = /size|volume|amount/i.test(kind) || (!colored && /\d|oz|ml/i.test(value))
+        let color = ""
+        let size = volume
+        if (colored) color = value
+        else if (sized) size = value || volume
+        else if (value && volume) {
+          color = value
+          size = volume
+        } else if (value) color = value
         const images = [`https://www.sephora.com/productimages/sku/s${sku.skuId}-main-zoom.jpg?imwidth=800`]
         for (const image of sku.alternateImages || []) {
           const raw = image.imageUrl || image.url || ""
@@ -337,8 +337,10 @@ async function pickupSkus(page, productId, skuId) {
           skuId: String(sku.skuId),
           listPrice: String(sku.listPrice || ""),
           salePrice: String(sku.salePrice || ""),
-          volume: ml ? `${ml[1]} ml` : oz ? `${oz[1]} oz` : "",
-          images: images.slice(0, 4),
+          color,
+          size,
+          pickup,
+          images,
         })
       }
       return { status: response.status, skus }
@@ -354,37 +356,24 @@ function stopped(error) {
   return engine.halted || (error instanceof Error && (error.message === BLOCK_MESSAGE || scanMessage(error.message) !== ""))
 }
 
-async function savePhotos(id, urls) {
-  const images = []
-  for (const url of urls) {
-    if (images.length >= 4) break
-    if (photoTextBlocked(url, url)) continue
-    const photo = await engine.downloadPhoto(url, { description: url })
-    if (photo?.blocked || !photo?.bytes) continue
-    const filename = `0-${images.length}.webp`
-    const folder = new URL(`../public/uploads/products/${id}/`, import.meta.url)
-    await mkdir(folder, { recursive: true })
-    await writeFile(new URL(filename, folder), photo.bytes)
-    images.push(`/uploads/products/${id}/${filename}`)
-  }
-  return images
-}
-
-async function buildSku(page, item, sku, group) {
+async function buildCatalogProduct(item, skus, group) {
   const place = PLACES[group]
-  if (!place) return null
-  const sourceUrl = canonical(item.targetUrl, sku.skuId)
+  if (!place || !/^P[0-9]{4,12}$/.test(item.productId)) return null
+  const pricedSku = skus.find((sku) => sku.pickup) || skus[0]
+  if (!pricedSku) return null
+  const sourceUrl = canonical(item.targetUrl, pricedSku.skuId)
   if (!sourceUrl) return null
-  const list = money(sku.listPrice)
-  const sale = money(sku.salePrice)
+  const list = money(pricedSku.listPrice)
+  const sale = money(pricedSku.salePrice)
   const current = sale && list && sale < list ? sale : list || sale
   if (!current) return null
-  const id = `p_sephora0644_${sku.skuId}`
-  const images = await savePhotos(id, sku.images)
-  if (!images.length) return null
+  const matrix = variantMatrix(skus.map((sku) => ({ color: sku.color, size: sku.size, pickup: sku.pickup === true, images: sku.images })))
+  if (!matrix) return null
+  const id = `p_sephora0644_${item.productId}`
+  const saved = await engine.saveVariantPhotos(id, matrix)
+  if (!saved) return null
   const priced = priceOf(current, list && list > current ? list : null)
   const description = cleanText(`${item.brand} ${item.name}`)
-  const label = sku.volume || "Size"
   return {
     id,
     createdAt: new Date().toISOString(),
@@ -394,27 +383,18 @@ async function buildSku(page, item, sku, group) {
     subcategoryName: place.subcategoryName,
     name: item.name.slice(0, 120),
     brand: (item.brand || item.name.split(/\s+/)[0] || "Sephora").slice(0, 40),
-    source: `${SOURCE_PREFIX}${sku.skuId}`,
+    source: `${SOURCE_PREFIX}${item.productId}`,
     sourceUrl,
-    inStock: true,
+    inStock: saved.inStock,
     store: "Sephora — Christiana Mall",
     ...priced,
     weightKg: place.weightKg,
     delivery: "7d",
     descriptions: { ka: description, en: description },
     kind: "simple",
-    colors: [],
+    colors: saved.colors,
     tech: null,
-    options: [
-      {
-        colorName: label.slice(0, 40),
-        colorHex: colorHex(label),
-        volume: sku.volume.slice(0, 24),
-        images,
-        mainImage: 0,
-        qty: 1,
-      },
-    ],
+    options: [],
   }
 }
 
@@ -472,9 +452,10 @@ async function updateExisting() {
     if (!String(product.source || "").startsWith(SOURCE_PREFIX)) continue
     if (!engine.refreshDue(product, await engine.isPriority(product))) continue
     const sourceUrl = typeof product.sourceUrl === "string" ? product.sourceUrl : ""
-    const skuId = String(product.source || "").slice(SOURCE_PREFIX.length)
-    const productId = sourceUrl.match(/-(P[0-9]{4,12})\?/)?.[1] || ""
-    if (!productId || !/^[0-9]{5,12}$/.test(skuId)) continue
+    const key = String(product.source || "").slice(SOURCE_PREFIX.length)
+    const productId = /^P[0-9]{4,12}$/.test(key) ? key : sourceUrl.match(/-(P[0-9]{4,12})\?/i)?.[1]?.toUpperCase() || ""
+    const skuId = sourceUrl.match(/skuId=([0-9]{5,12})/i)?.[1] || (/^[0-9]{5,12}$/.test(key) ? key : "")
+    if (!productId || !skuId) continue
     targets.push(product)
   }
   if (targets.length === 0) {
@@ -493,26 +474,32 @@ async function updateExisting() {
     done += 1
     const source = String(product.source || "")
     await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
-    const skuId = source.slice(SOURCE_PREFIX.length)
-    const productId = String(product.sourceUrl).match(/-(P[0-9]{4,12})\?/)?.[1] || ""
+    const key = source.slice(SOURCE_PREFIX.length)
+    const productId = /^P[0-9]{4,12}$/.test(key) ? key : String(product.sourceUrl).match(/-(P[0-9]{4,12})\?/i)?.[1]?.toUpperCase() || ""
+    const skuId = String(product.sourceUrl || "").match(/skuId=([0-9]{5,12})/i)?.[1] || (/^[0-9]{5,12}$/.test(key) ? key : "")
     if (await engine.pageBlocked()) await engine.registerBlock()
     let ready = false
     try {
       const skus = await pickupSkus(page, productId, skuId)
-      ready = skus.some((sku) => sku.skuId === skuId)
-      const hit = skus.find((sku) => sku.skuId === skuId)
+      const hit = skus.find((sku) => sku.skuId === skuId) || skus.find((sku) => sku.pickup) || skus[0]
       if (hit) {
         const list = money(hit.listPrice)
         const sale = money(hit.salePrice)
         const current = sale && list && sale < list ? sale : list || sale
         if (current) shelfPrice(product, current)
       }
+      if (/^P[0-9]{4,12}$/.test(key) && skus.length) {
+        paintMatrix(product, variantMatrix(skus.map((sku) => ({ color: sku.color, size: sku.size, pickup: sku.pickup === true, images: sku.images })), { requirePickup: false }))
+        ready = product.inStock === true
+      } else {
+        ready = skus.some((sku) => sku.skuId === skuId && sku.pickup === true)
+        product.options = (product.options || []).map((option) => ({ ...option, qty: ready ? 1 : 0 }))
+        product.inStock = ready
+      }
     } catch (error) {
       if (stopped(error)) throw error
       continue
     }
-    product.options = (product.options || []).map((option) => ({ ...option, qty: ready ? 1 : 0 }))
-    product.inStock = ready
     engine.stamp(product, await engine.isPriority(product))
     checked.push(source)
     if (ready) stocked.push(source)
@@ -526,11 +513,20 @@ async function updateExisting() {
   await writeProgress({ running: false, message: null, result: `განახლდა ${checked.length} მოდელი.`, error: null })
 }
 
+function knownKeys(products) {
+  const existing = new Set()
+  for (const product of products) {
+    const source = String(product.source || "")
+    if (source.startsWith(SOURCE_PREFIX)) existing.add(source.slice(SOURCE_PREFIX.length))
+    const productId = String(product.sourceUrl || "").match(/-(P[0-9]{4,12})\?/i)?.[1]?.toUpperCase()
+    if (productId) existing.add(productId)
+  }
+  return existing
+}
+
 async function importPicked(page, items, group, limit, direct) {
   const products = await readProducts()
-  const existing = new Set(
-    products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length)),
-  )
+  const existing = knownKeys(products)
   let added = 0
   await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
   for (const raw of items) {
@@ -543,7 +539,7 @@ async function importPicked(page, items, group, limit, direct) {
       continue
     }
     if (!/^[0-9]{5,12}$/.test(item.skuId)) continue
-    if (direct && existing.has(item.skuId)) {
+    if (direct && (existing.has(item.productId) || existing.has(item.skuId))) {
       await writeProgress({ running: false, message: null, result: "ეს მოდელი უკვე არის.", error: null })
       return
     }
@@ -554,23 +550,21 @@ async function importPicked(page, items, group, limit, direct) {
       if (stopped(error)) throw error
       skus = []
     }
-    const wanted = direct ? skus.filter((sku) => sku.skuId === item.skuId) : skus
-    for (const sku of wanted) {
-      if (added >= limit || existing.has(sku.skuId)) continue
-      let product = null
-      try {
-        product = await buildSku(page, item, sku, group)
-      } catch (error) {
-        if (stopped(error)) throw error
-        product = null
-      }
-      if (!product) continue
-      products.push(product)
-      existing.add(sku.skuId)
-      await writeProducts(products)
-      added += 1
-      await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
+    if (!direct && (existing.has(item.productId) || skus.some((sku) => existing.has(sku.skuId)))) continue
+    let product = null
+    try {
+      product = await buildCatalogProduct(item, skus, group)
+    } catch (error) {
+      if (stopped(error)) throw error
+      product = null
     }
+    if (!product) continue
+    products.push(product)
+    existing.add(item.productId)
+    for (const sku of skus) existing.add(sku.skuId)
+    await writeProducts(products)
+    added += 1
+    await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
   }
   await writeProgress({
     running: false,
@@ -598,9 +592,7 @@ async function addNew(group, limit, productUrl) {
   }
   await writeProgress({ running: true, message: `მუშავდება 0 / ${limit}`, result: null, error: null })
   const products = await readProducts()
-  const existing = new Set(
-    products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length)),
-  )
+  const existing = knownKeys(products)
   const saved = await engine.readCheckpoint()
   const resume = saved?.mode === "add" && saved.group === group && saved.done !== true ? saved : null
   const savedCategory = resume ? String(resume.categoryId || "") : ""
@@ -662,22 +654,21 @@ async function addNew(group, limit, productUrl) {
             if (await engine.pageBlocked()) await engine.registerBlock()
             skus = []
           }
-          for (const sku of skus) {
-            if (added >= limit || existing.has(sku.skuId)) continue
-            await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
-            let product = null
-            try {
-              product = await buildSku(page, item, sku, group)
-            } catch (error) {
-              if (stopped(error)) throw error
-              product = null
-            }
-            if (!product) continue
-            products.push(product)
-            existing.add(sku.skuId)
-            await writeProducts(products)
-            added += 1
+          if (existing.has(item.productId) || skus.some((sku) => existing.has(sku.skuId))) continue
+          await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
+          let product = null
+          try {
+            product = await buildCatalogProduct(item, skus, group)
+          } catch (error) {
+            if (stopped(error)) throw error
+            product = null
           }
+          if (!product) continue
+          products.push(product)
+          existing.add(item.productId)
+          for (const sku of skus) existing.add(sku.skuId)
+          await writeProducts(products)
+          added += 1
           await engine.writeCheckpoint({
             mode: "add",
             group,
@@ -722,6 +713,9 @@ async function sync(site, token, fresh) {
     done += 1
     await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
     const names = new Set()
+    for (const color of product.colors || []) {
+      for (const image of color.images || []) names.add(image.split("/").pop())
+    }
     for (const option of product.options || []) {
       for (const image of option.images || []) names.add(image.split("/").pop())
     }

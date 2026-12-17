@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
-import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, photoTextBlocked, priceOf, scanMessage } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, paintMatrix, priceOf, scanMessage, variantMatrix } from "./scanners/engine.mjs"
 
 const engine = new BaseScannerEngine({
   store: "macys",
@@ -207,26 +207,6 @@ function cleanText(value) {
     .slice(0, 360)
 }
 
-function colorHex(name) {
-  const text = name.toLowerCase()
-  const pairs = [
-    ["black", "#161616"],
-    ["white", "#f4f4f4"],
-    ["brown", "#6b4a32"],
-    ["gold", "#c6a15b"],
-    ["silver", "#c0c0c0"],
-    ["pink", "#e7a6b5"],
-    ["red", "#b42318"],
-    ["blue", "#2458a6"],
-    ["green", "#2f6b4f"],
-    ["navy", "#1d2a44"],
-    ["beige", "#d9c7a6"],
-    ["grey", "#8a8a8a"],
-    ["gray", "#8a8a8a"],
-  ]
-  return pairs.find(([word]) => text.includes(word))?.[1] || "#767676"
-}
-
 function canonical(href) {
   try {
     const url = new URL(href, "https://www.macys.com")
@@ -255,67 +235,127 @@ async function snapshot(page) {
       const sized = `${src.split("?")[0]}?wid=800&fmt=jpeg&qlt=80`
       if (!images.includes(sized) && images.length < 6) images.push(sized)
     }
-    const colors = []
+    const pageColors = []
     for (const el of document.querySelectorAll("[aria-label]")) {
       const label = (el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim()
-      if (!/^colou?r\b/i.test(label)) continue
-      const color = label.replace(/^colou?r\s*[:\-]?\s*/i, "").trim()
-      if (!color || colors.some((item) => item === color)) continue
-      colors.push(color)
+      if (/^colou?r\b/i.test(label)) {
+        const color = label.replace(/^colou?r\s*[:\-]?\s*/i, "").trim()
+        if (color && !pageColors.includes(color)) pageColors.push(color)
+      }
     }
-    let pickup = []
-    let inStore = 0
+    const pageSizes = []
+    for (const el of document.querySelectorAll("[aria-label]")) {
+      const label = (el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim()
+      if (!/^size\b/i.test(label)) continue
+      const size = label.replace(/^size\s*[:\-]?\s*/i, "").trim()
+      if (size && !/^one size$/i.test(size) && !pageSizes.includes(size)) pageSizes.push(size)
+    }
+    let variants = []
     try {
-      const response = await fetch(
-        `/xapi/digital/v1/product/${id}/store/bopsavailable?_storeLocation=88&currency=USD&bigTicketItem=false`,
-        { credentials: "include", headers: { accept: "application/json" } },
-      )
-      if (response.ok) {
-        const json = await response.json()
-        const store = json?.productStoreBopsAvailable?.store
-        const address = store?.address || {}
-        const christiana =
-          address.zipCode === "19702" && /501 Christiana/i.test(address.line1 || "") && /newark/i.test(address.city || "")
-        const openUpcs = christiana
-          ? Object.values(json?.productStoreBopsAvailable?.upcNumberBopsMap || {})
+      const headers = { accept: "application/json" }
+      const [bopsResponse, productResponse] = await Promise.all([
+        fetch(`/xapi/digital/v1/product/${id}/store/bopsavailable?_storeLocation=88&currency=USD&bigTicketItem=false`, { credentials: "include", headers }),
+        fetch(`/xapi/digital/v1/product/${id}?size=large&currencyCode=USD&_regionCode=US`, { credentials: "include", headers }),
+      ])
+      const bops = bopsResponse.ok ? await bopsResponse.json() : null
+      const product = productResponse.ok ? await productResponse.json() : null
+      const address = bops?.productStoreBopsAvailable?.store?.address || {}
+      const christiana = address.zipCode === "19702" && /501 Christiana/i.test(address.line1 || "") && /newark/i.test(address.city || "")
+      const pickupUpcs = new Set(
+        christiana
+          ? Object.values(bops?.productStoreBopsAvailable?.upcNumberBopsMap || {})
               .filter((item) => item?.availability?.storeAvailability === true && item?.availability?.bopsAvailability === true)
               .map((item) => String(item?.identifier?.upcNumber || ""))
               .filter(Boolean)
-          : []
-        const names = []
-        if (openUpcs.length) {
-          const productResponse = await fetch(`/xapi/digital/v1/product/${id}?size=large&currencyCode=USD&_regionCode=US`, {
-            credentials: "include",
-            headers: { accept: "application/json" },
-          })
-          const product = productResponse.ok ? await productResponse.json() : null
-          const wanted = new Set(openUpcs)
-          const walk = (node) => {
-            if (!node || typeof node !== "object") return
-            const upc = String(node.identifier?.upcNumber || node.upcNumber || "")
-            const colorName = node.traits?.colors?.selectedColor?.name || node.traits?.color?.name || node.colorMap?.[node.colorId]?.name || ""
-            const sizeName = node.traits?.sizes?.selectedSize?.name || ""
-            if (wanted.has(upc) && colorName) names.push(String(colorName))
-            else if (wanted.has(upc) && sizeName && !/one size/i.test(sizeName)) names.push(String(sizeName))
-            if (node.colorMap && typeof node.colorMap === "object") {
-              for (const color of Object.values(node.colorMap)) {
-                const ids = [color?.upcNumber, ...(color?.upcNumbers || []), ...(color?.upcs || [])].map((item) => String(item || ""))
-                if (color?.name && ids.some((item) => wanted.has(item))) names.push(String(color.name))
-              }
-            }
-            for (const value of Object.values(node)) walk(value)
-          }
-          walk(product)
+          : [],
+      )
+      const colorById = new Map()
+      const sizeById = new Map()
+      const imageUrl = (file) => {
+        const raw = String(file || "")
+        if (!raw || /swatch|sprite/i.test(raw)) return ""
+        if (/^https?:/i.test(raw)) return `${raw.split("?")[0]}?wid=800&fmt=jpeg&qlt=80`
+        return `https://slimages.macysassets.com/is/image/MCY/products/${raw}?wid=800&fmt=jpeg&qlt=80`
+      }
+      const colorImages = (color) => {
+        const files = [...(color?.imagery?.images || []), ...(color?.images || [])]
+        const urls = []
+        for (const image of files) {
+          const url = imageUrl(image?.filePath || image?.url || image)
+          if (url && !urls.includes(url)) urls.push(url)
         }
-        inStore = openUpcs.length
-        const unique = [...new Set(names)].slice(0, 8)
-        const visible = (document.body?.innerText || "").match(/Color:\s*([A-Za-z][A-Za-z0-9 /-]{1,32})/)
-        pickup = unique.length ? unique : openUpcs.length && colors.length <= 1 ? [visible?.[1]?.trim() || colors[0] || "One"] : unique
+        return urls
+      }
+      const remember = (node) => {
+        if (!node || typeof node !== "object") return
+        if (node.colorMap && typeof node.colorMap === "object") {
+          for (const [key, color] of Object.entries(node.colorMap)) {
+            if (!color?.name) continue
+            colorById.set(String(color.id ?? key), { name: String(color.name), images: colorImages(color) })
+          }
+        }
+        if (node.sizeMap && typeof node.sizeMap === "object") {
+          for (const [key, size] of Object.entries(node.sizeMap)) {
+            const name = String(size?.displayName || size?.name || "").trim()
+            if (name && !/^one size$/i.test(name)) sizeById.set(String(size.id ?? key), name)
+          }
+        }
+        for (const value of Object.values(node)) remember(value)
+      }
+      if (product) remember(product)
+      const seen = new Set()
+      const push = (upc, colorId, sizeId, colorName, sizeName, images) => {
+        const color = colorById.get(String(colorId)) || null
+        const name = String(colorName || color?.name || "").trim()
+        const size = String(sizeName || sizeById.get(String(sizeId)) || "").trim()
+        const key = `${String(upc || "")}|${name.toLowerCase()}|${size.toLowerCase()}`
+        if (seen.has(key)) return
+        seen.add(key)
+        const photos = [...(images || []), ...(color?.images || [])].filter(Boolean)
+        variants.push({
+          color: name,
+          size: /^one size$/i.test(size) ? "" : size,
+          pickup: upc ? pickupUpcs.has(String(upc)) : false,
+          images: photos.length ? photos : images,
+        })
+      }
+      const walk = (node) => {
+        if (!node || typeof node !== "object") return
+        if (node.upcMap && typeof node.upcMap === "object") {
+          for (const [key, upc] of Object.entries(node.upcMap)) {
+            const [colorId, sizeId] = String(key).split("_")
+            const value = typeof upc === "object" && upc ? upc.id || upc.upcNumber || upc.upc || "" : upc
+            push(value, colorId, sizeId, "", "", [])
+          }
+        }
+        const upc = String(node.identifier?.upcNumber || node.upcNumber || "")
+        if (/^\d{8,14}$/.test(upc)) {
+          const colorName = node.traits?.colors?.selectedColor?.name || node.colorName || ""
+          const sizeName = node.traits?.sizes?.selectedSize?.name || node.sizeName || ""
+          push(upc, node.colorId || node.traits?.colors?.selectedColor?.id || "", node.sizeId || node.traits?.sizes?.selectedSize?.id || "", colorName, sizeName, [])
+        }
+        for (const value of Object.values(node)) walk(value)
+      }
+      if (product) walk(product)
+      if (variants.length === 0) {
+        const inStore = pickupUpcs.size > 0
+        const selected = (document.body?.innerText || "").match(/Color:\s*([A-Za-z][A-Za-z0-9 /-]{1,40})/)
+        const colors = pageColors.length ? pageColors : selected?.[1] ? [selected[1].trim()] : []
+        const photos = images
+        if (colors.length && pageSizes.length) {
+          variants = colors.flatMap((color) => pageSizes.map((size) => ({ color, size, pickup: inStore, images: photos })))
+        } else if (colors.length) variants = colors.map((color) => ({ color, size: "", pickup: inStore, images: photos }))
+        else if (pageSizes.length) variants = pageSizes.map((size) => ({ color: "", size, pickup: inStore, images: photos }))
+        else if (inStore) variants = [{ color: "", size: "", pickup: true, images: photos }]
+      } else {
+        for (const variant of variants) {
+          if (!variant.images?.length) variant.images = images
+        }
       }
     } catch {
-      pickup = []
+      variants = []
     }
-    return { id, name, brand, text, images, colors, pickup, inStore }
+    return { id, name, brand, text, images, variants }
   })
 }
 
@@ -333,22 +373,6 @@ function sizeLabel(text) {
   return `${match[1]} ${/ml/i.test(match[2]) ? "ml" : "oz"}`.slice(0, 24)
 }
 
-async function savePhotos(id, optionIndex, urls) {
-  const images = []
-  for (const url of urls) {
-    if (images.length >= 4) break
-    if (photoTextBlocked(url, url)) continue
-    const photo = await engine.downloadPhoto(url, { description: url })
-    if (photo?.blocked || !photo?.bytes) continue
-    const filename = `${optionIndex}-${images.length}.webp`
-    const folder = new URL(`../public/uploads/products/${id}/`, import.meta.url)
-    await mkdir(folder, { recursive: true })
-    await writeFile(new URL(filename, folder), photo.bytes)
-    images.push(`/uploads/products/${id}/${filename}`)
-  }
-  return images
-}
-
 async function buildProduct(page, link, group) {
   const shot = await snapshot(page)
   if (!shot?.name || shot.id !== link.id) return null
@@ -358,11 +382,17 @@ async function buildProduct(page, link, group) {
   if (!place) return null
   const prices = readPrices(shot.text)
   if (!prices) return null
-  const labels = (shot.pickup || []).map((label) => String(label).trim()).filter(Boolean).slice(0, 8)
-  if (!labels.length) return null
   const volume = placeKey === "perfume" ? sizeLabel(shot.text) : ""
-  const images = await savePhotos(`p_macys74_${link.id}`, 0, shot.images)
-  if (!images.length) return null
+  const rows = (shot.variants || []).map((row) => ({
+    color: row.color,
+    size: row.size || volume,
+    pickup: row.pickup === true,
+    images: row.images?.length ? row.images : shot.images,
+  }))
+  const matrix = variantMatrix(rows)
+  if (!matrix) return null
+  const saved = await engine.saveVariantPhotos(`p_macys74_${link.id}`, matrix)
+  if (!saved) return null
   const priced = priceOf(prices.current, prices.previous)
   const description = cleanText(shot.text.slice(shot.text.search(/product details/i) >= 0 ? shot.text.search(/product details/i) : 0, 700))
   return {
@@ -376,23 +406,16 @@ async function buildProduct(page, link, group) {
     brand: (shot.brand || shot.name.split(/\s+/)[0] || "Macy's").slice(0, 40),
     source: `${SOURCE_PREFIX}${link.id}`,
     sourceUrl: link.url,
-    inStock: true,
+    inStock: saved.inStock,
     store: "Macy's — Christiana Mall",
     ...priced,
     weightKg: place.weightKg,
     delivery: "7d",
     descriptions: { ka: description, en: description },
-    kind: "simple",
-    colors: [],
+    kind: place.categorySlug === "shoes" ? "shoes" : "simple",
+    colors: saved.colors,
     tech: null,
-    options: labels.map((label) => ({
-      colorName: (label === "One" && volume ? volume : label).slice(0, 40),
-      colorHex: colorHex(label),
-      volume,
-      images,
-      mainImage: 0,
-      qty: 1,
-    })),
+    options: [],
   }
 }
 
@@ -435,7 +458,7 @@ async function refreshOffer(page, id) {
           .map((item) => String(item?.identifier?.upcNumber || ""))
           .filter(Boolean)
       : []
-    const names = []
+    const variants = []
     let priceText = ""
     const productResponse = await fetch(`/xapi/digital/v1/product/${id}?size=large&currencyCode=USD&_regionCode=US`, {
       credentials: "include",
@@ -443,20 +466,53 @@ async function refreshOffer(page, id) {
       signal: AbortSignal.timeout(20_000),
     })
     const product = productResponse.ok ? await productResponse.json() : null
-    if (product && openUpcs.length) {
+    if (product) {
       const wanted = new Set(openUpcs)
+      const colorById = new Map()
+      const sizeById = new Map()
+      const remember = (node) => {
+        if (!node || typeof node !== "object") return
+        if (node.colorMap && typeof node.colorMap === "object") {
+          for (const [key, color] of Object.entries(node.colorMap)) {
+            if (color?.name) colorById.set(String(color.id ?? key), String(color.name))
+          }
+        }
+        if (node.sizeMap && typeof node.sizeMap === "object") {
+          for (const [key, size] of Object.entries(node.sizeMap)) {
+            const name = String(size?.displayName || size?.name || "").trim()
+            if (name && !/^one size$/i.test(name)) sizeById.set(String(size.id ?? key), name)
+          }
+        }
+        for (const value of Object.values(node)) remember(value)
+      }
+      remember(product)
+      const seen = new Set()
+      const push = (upc, colorId, sizeId, colorName, sizeName) => {
+        const color = String(colorName || colorById.get(String(colorId)) || "").trim()
+        const size = String(sizeName || sizeById.get(String(sizeId)) || "").trim()
+        const key = `${color.toLowerCase()}\u0000${size.toLowerCase()}`
+        if (seen.has(key)) return
+        seen.add(key)
+        variants.push({ color, size: /^one size$/i.test(size) ? "" : size, pickup: Boolean(upc) && wanted.has(String(upc)), images: [] })
+      }
       const walk = (node) => {
         if (!node || typeof node !== "object") return
-        const upc = String(node.identifier?.upcNumber || node.upcNumber || "")
-        const colorName = node.traits?.colors?.selectedColor?.name || node.traits?.color?.name || node.colorMap?.[node.colorId]?.name || ""
-        const sizeName = node.traits?.sizes?.selectedSize?.name || ""
-        if (wanted.has(upc) && colorName) names.push(String(colorName))
-        else if (wanted.has(upc) && sizeName && !/one size/i.test(sizeName)) names.push(String(sizeName))
-        if (node.colorMap && typeof node.colorMap === "object") {
-          for (const color of Object.values(node.colorMap)) {
-            const ids = [color?.upcNumber, ...(color?.upcNumbers || []), ...(color?.upcs || [])].map((item) => String(item || ""))
-            if (color?.name && ids.some((item) => wanted.has(item))) names.push(String(color.name))
+        if (node.upcMap && typeof node.upcMap === "object") {
+          for (const [key, upc] of Object.entries(node.upcMap)) {
+            const [colorId, sizeId] = String(key).split("_")
+            const value = typeof upc === "object" && upc ? upc.id || upc.upcNumber || upc.upc || "" : upc
+            push(value, colorId, sizeId, "", "")
           }
+        }
+        const upc = String(node.identifier?.upcNumber || node.upcNumber || "")
+        if (/^\d{8,14}$/.test(upc)) {
+          push(
+            upc,
+            node.colorId || node.traits?.colors?.selectedColor?.id || "",
+            node.sizeId || node.traits?.sizes?.selectedSize?.id || "",
+            node.traits?.colors?.selectedColor?.name || node.colorName || "",
+            node.traits?.sizes?.selectedSize?.name || node.sizeName || "",
+          )
         }
         for (const value of Object.values(node)) walk(value)
       }
@@ -475,8 +531,7 @@ async function refreshOffer(page, id) {
       if (amounts[0]) priceText = `Current price ${amounts[0]}`
       if (amounts[1] && amounts[1] !== amounts[0]) priceText += ` Previous price ${amounts[1]}`
     }
-    const pickup = [...new Set(names)].slice(0, 8)
-    return { status: 200, pickup: pickup.length ? pickup : openUpcs.length ? ["One"] : [], priceText }
+    return { status: 200, variants, priceText }
   }, id)
   await engine.noteAccess(result.status)
   return result
@@ -519,15 +574,9 @@ async function updateExisting() {
     if (!offer || offer.status !== 200) continue
     const prices = readPrices(offer.priceText || "")
     if (prices?.current) shelfPrice(product, prices.current)
-    const labels = (offer.pickup || []).map((label) => String(label).trim().toLowerCase()).filter(Boolean)
-    const options = (product.options || []).map((option) => {
-      if (!labels.length) return { ...option, qty: 0 }
-      const name = `${option.colorName} ${option.volume}`.toLowerCase()
-      const hit = labels.some((label) => label === "one" || name.includes(label) || label.includes(option.colorName.toLowerCase()))
-      return { ...option, qty: hit ? 1 : 0 }
-    })
-    product.options = options
-    product.inStock = options.some((option) => option.qty > 0)
+    if (Array.isArray(offer.variants) && offer.variants.length) {
+      paintMatrix(product, variantMatrix(offer.variants, { requirePickup: false }))
+    }
     engine.stamp(product, await engine.isPriority(product))
     checked.push(source)
     if (product.inStock) stocked.push(source)
@@ -650,6 +699,9 @@ async function sync(site, token, fresh) {
     await writeProgress({ running: true, message: `მუშავდება ${done} / ${targets.length}`, result: null, error: null })
     await pause(800)
     const names = new Set()
+    for (const color of product.colors || []) {
+      for (const image of color.images || []) names.add(image.split("/").pop())
+    }
     for (const option of product.options || []) {
       for (const image of option.images || []) names.add(image.split("/").pop())
     }
@@ -685,7 +737,7 @@ async function probe() {
       brand: shot?.brand || "",
       price: shot ? readPrices(shot.text) : null,
       place: shot ? macysPlace(shot.name) : null,
-      pickup: shot?.pickup || [],
+      variants: shot?.variants?.length || 0,
     }),
   )
 }

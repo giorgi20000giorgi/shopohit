@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, priceOf, scanMessage } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, priceOf, rowsFromChoices, scanMessage, variantMatrix } from "./scanners/engine.mjs"
 
 const engine = new BaseScannerEngine({ store: "bjs", homeUrl: "https://www.bjs.com/" })
 const SOURCE_PREFIX = "bjs:"
@@ -111,6 +111,8 @@ function offerFrom(payload) {
     known: available || unavailable,
     club,
     images: Array.isArray(payload.images) ? payload.images : [],
+    colors: Array.isArray(payload.colors) ? payload.colors : [],
+    sizes: Array.isArray(payload.sizes) ? payload.sizes : [],
   }
 }
 
@@ -124,7 +126,20 @@ async function readOffer(page) {
       const src = image.currentSrc || image.src || ""
       if (/^https:\/\//.test(src) && !/sprite|logo|icon|\.svg|placeholder/i.test(src)) images.push(src.split("?")[0])
     }
-    return { text, html, name, images: [...new Set(images)].slice(0, 8) }
+    const colors = []
+    const sizes = []
+    for (const el of document.querySelectorAll("[aria-label]")) {
+      const label = (el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim()
+      if (/^colou?r\b/i.test(label)) {
+        const color = label.replace(/^colou?r\s*[:\-]?\s*/i, "").trim()
+        if (color && !colors.includes(color)) colors.push(color)
+      }
+      if (/^size\b/i.test(label)) {
+        const size = label.replace(/^size\s*[:\-]?\s*/i, "").trim()
+        if (size && !/^one size$/i.test(size) && !sizes.includes(size)) sizes.push(size)
+      }
+    }
+    return { text, html, name, images: [...new Set(images)].slice(0, 8), colors, sizes }
   })
   return offerFrom(payload)
 }
@@ -184,21 +199,6 @@ function parseBjsLink(raw) {
   }
 }
 
-async function savePhotos(id, urls) {
-  const images = []
-  for (const url of urls) {
-    if (images.length >= 4) break
-    const photo = await engine.downloadPhoto(url, { description: url })
-    if (photo?.blocked || !photo?.bytes) continue
-    const filename = `0-${images.length}.webp`
-    const folder = new URL(`../public/uploads/products/${id}/`, import.meta.url)
-    await mkdir(folder, { recursive: true })
-    await writeFile(new URL(filename, folder), photo.bytes)
-    images.push(`/uploads/products/${id}/${filename}`)
-  }
-  return images
-}
-
 async function updateExisting() {
   engine.beginRefresh()
   const products = await readProducts()
@@ -239,8 +239,20 @@ async function updateExisting() {
           product.priceUsd = offer.price
         }
       }
-      product.options = (product.options || []).map((option) => ({ ...option, qty: offer.available ? 1 : 0 }))
-      product.inStock = offer.available
+      const matrix = variantMatrix(rowsFromChoices(offer.colors, offer.sizes, [], offer.available), { requirePickup: false })
+      if (matrix && product.colors?.length) {
+        for (const color of product.colors) {
+          for (const size of color.sizes || []) {
+            const hit = matrix.colors.find((item) => item.name.toLowerCase() === String(color.name || "").toLowerCase())
+            const match = hit?.sizes?.find((item) => item.label.toLowerCase() === String(size.label || "").toLowerCase())
+            size.qty = match ? match.qty : offer.available ? 1 : 0
+          }
+        }
+        product.inStock = product.colors.some((color) => color.sizes.some((size) => size.qty > 0))
+      } else {
+        product.options = (product.options || []).map((option) => ({ ...option, qty: offer.available ? 1 : 0 }))
+        product.inStock = offer.available
+      }
       engine.stamp(product, await engine.isPriority(product))
       checked.push(source)
       if (offer.available) stocked.push(source)
@@ -257,8 +269,9 @@ async function saveBjs(products, existing, offer, id, sourceUrl, group) {
   const place = placeFor(offer.name) || GROUP_PLACES[group]
   if (!place) return false
   const productId = `p_bjs_${id}`
-  const images = await savePhotos(productId, offer.images)
-  if (!images.length) return false
+  const matrix = variantMatrix(rowsFromChoices(offer.colors, offer.sizes, offer.images, offer.available))
+  const saved = matrix ? await engine.saveVariantPhotos(productId, matrix) : null
+  if (!saved) return false
   const brand = (offer.name.split(/\s+/)[0] || "BJ's").slice(0, 40)
   const priced = priceOf(offer.price, null)
   const description = offer.name.slice(0, 700)
@@ -275,17 +288,17 @@ async function saveBjs(products, existing, offer, id, sourceUrl, group) {
     brand,
     source: `bjs:${offer.club}:${id}`,
     sourceUrl,
-    inStock: true,
+    inStock: saved.inStock,
     isPriority: engine.priorityCache.includes(brand.toLowerCase()) ? true : undefined,
     store: offer.club === "0354" ? "BJ's — Newport / Wilmington" : "BJ's — New Castle",
     ...priced,
     weightKg: place.weightKg,
     delivery: "7d",
     descriptions: { ka: description, en: description },
-    kind: "simple",
-    colors: [],
+    kind: place.categorySlug === "tech" ? "tech" : "simple",
+    colors: saved.colors,
     tech: null,
-    options: [{ colorName: "One", colorHex: "#1c1c1c", volume: "", images, mainImage: 0, qty: 1 }],
+    options: [],
   })
   existing.add(id)
   await writeProducts(products)

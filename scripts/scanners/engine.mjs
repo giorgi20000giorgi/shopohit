@@ -195,6 +195,111 @@ export function photoTextBlocked(url, description = "") {
   return PERSON_TEXT.test(`${url || ""}\n${description || ""}`)
 }
 
+const COLOR_HEX = [
+  ["black", "#161616"],
+  ["white", "#f4f4f4"],
+  ["brown", "#6b4a32"],
+  ["gold", "#c6a15b"],
+  ["silver", "#c0c0c0"],
+  ["pink", "#e7a6b5"],
+  ["red", "#b42318"],
+  ["blue", "#2458a6"],
+  ["green", "#2f6b4f"],
+  ["navy", "#1d2a44"],
+  ["beige", "#d9c7a6"],
+  ["grey", "#8a8a8a"],
+  ["gray", "#8a8a8a"],
+]
+
+export function colorHex(name) {
+  const text = String(name || "").toLowerCase()
+  return COLOR_HEX.find(([word]) => text.includes(word))?.[1] || "#767676"
+}
+
+function cleanLabel(value, max) {
+  return String(value || "").replace(/\s+/g, " ").trim().slice(0, max)
+}
+
+/** Every color × size (or volume) the store page listed. Pickup sets qty. */
+export function variantMatrix(rows, { requirePickup = true } = {}) {
+  const merged = new Map()
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const color = cleanLabel(row?.color, 80)
+    const size = cleanLabel(row?.size, 40)
+    const key = `${color.toLowerCase()}\u0000${size.toLowerCase()}`
+    const images = []
+    for (const url of Array.isArray(row?.images) ? row.images : []) {
+      if (typeof url === "string" && /^https?:\/\//i.test(url) && !images.includes(url)) images.push(url)
+    }
+    const pickup = row?.pickup === true
+    const current = merged.get(key)
+    if (!current) {
+      merged.set(key, { color, size, pickup, images })
+      continue
+    }
+    current.pickup = current.pickup || pickup
+    for (const url of images) if (!current.images.includes(url)) current.images.push(url)
+  }
+  if (merged.size === 0) return null
+  const inStock = [...merged.values()].some((row) => row.pickup)
+  if (requirePickup && !inStock) return null
+  const groups = new Map()
+  for (const row of merged.values()) {
+    const key = row.color.toLowerCase()
+    if (!groups.has(key)) {
+      const name = row.color || "One"
+      groups.set(key, { name, hex: colorHex(name), imageUrls: [], sizes: [] })
+    }
+    const group = groups.get(key)
+    for (const url of row.images) if (!group.imageUrls.includes(url)) group.imageUrls.push(url)
+    const label = row.size || "1"
+    const size = group.sizes.find((item) => item.label.toLowerCase() === label.toLowerCase())
+    if (!size) group.sizes.push({ label, qty: row.pickup ? 1 : 0 })
+    else if (row.pickup) size.qty = 1
+  }
+  return { inStock, colors: [...groups.values()] }
+}
+
+/** Colors and sizes listed on the page, crossed with one pickup answer when the store has no per-sku map. */
+export function rowsFromChoices(colors, sizes, images, pickup) {
+  const colorNames = [...new Set((colors || []).map((name) => cleanLabel(name, 80)).filter(Boolean))]
+  const sizeNames = [...new Set((sizes || []).map((name) => cleanLabel(name, 40)).filter((name) => name && !/^one size$/i.test(name)))]
+  const photos = Array.isArray(images) ? images : []
+  if (colorNames.length && sizeNames.length) {
+    return colorNames.flatMap((color) => sizeNames.map((size) => ({ color, size, pickup: pickup === true, images: photos })))
+  }
+  if (colorNames.length) return colorNames.map((color) => ({ color, size: "", pickup: pickup === true, images: photos }))
+  if (sizeNames.length) return sizeNames.map((size) => ({ color: "", size, pickup: pickup === true, images: photos }))
+  return [{ color: "", size: "", pickup: pickup === true, images: photos }]
+}
+
+export function paintMatrix(product, matrix) {
+  if (!matrix) {
+    for (const color of product.colors || []) {
+      for (const size of color.sizes || []) size.qty = 0
+    }
+    for (const option of product.options || []) option.qty = 0
+    product.inStock = false
+    return product
+  }
+  const previous = new Map((product.colors || []).map((color) => [String(color.name || "").toLowerCase(), color.images || []]))
+  const shared = [...previous.values()].flat().concat(...(product.options || []).map((option) => option.images || []))
+  product.colors = matrix.colors.map((color) => {
+    const own = Array.isArray(color.images) && color.images.length ? color.images : previous.get(color.name.toLowerCase()) || []
+    const images = own.length ? own : shared
+    return {
+      name: color.name,
+      hex: color.hex,
+      images: images.slice(),
+      mainImage: 0,
+      sizes: color.sizes.map((size) => ({ label: size.label, qty: size.qty > 0 ? 1 : 0 })),
+    }
+  })
+  product.options = []
+  product.inStock = matrix.inStock === true
+  return product
+}
+
 async function faceModelReady() {
   if (faceModel) return faceModel
   const tf = await import("@tensorflow/tfjs")
@@ -696,5 +801,39 @@ export class BaseScannerEngine {
 
   price(cost, compareCost) {
     return priceOf(cost, compareCost)
+  }
+
+  async saveVariantPhotos(productId, matrix) {
+    if (!matrix?.colors?.length) return null
+    const folder = path.join(path.dirname(dataDirectory), "public", "uploads", "products", productId)
+    await mkdir(folder, { recursive: true })
+    const colors = []
+    let shared = []
+    for (let index = 0; index < matrix.colors.length; index += 1) {
+      const color = matrix.colors[index]
+      const images = []
+      for (const url of color.imageUrls || []) {
+        if (images.length >= 8) break
+        if (photoTextBlocked(url, url)) continue
+        const photo = await this.downloadPhoto(url, { description: url })
+        if (photo?.blocked || !photo?.bytes) continue
+        const filename = `${index}-${images.length}.webp`
+        await writeFile(path.join(folder, filename), photo.bytes)
+        images.push(`/uploads/products/${productId}/${filename}`)
+      }
+      if (images.length && shared.length === 0) shared = images
+      colors.push({
+        name: color.name,
+        hex: color.hex,
+        images,
+        mainImage: 0,
+        sizes: color.sizes.map((size) => ({ label: size.label, qty: size.qty > 0 ? 1 : 0 })),
+      })
+    }
+    if (shared.length === 0) return null
+    for (const color of colors) {
+      if (color.images.length === 0) color.images = shared.slice()
+    }
+    return { inStock: matrix.inStock === true, colors }
   }
 }

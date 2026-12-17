@@ -5,13 +5,14 @@ import { authorizeUpload } from "@/lib/scanners/upload-auth"
 import { listedPrices } from "@/lib/products/markup"
 import { readSaleEndsAt } from "@/lib/products/sale-window"
 import { readStoredProducts, upsertProduct } from "@/lib/products/store"
-import { keepListedPrice, markMissingStock, openIfStocked, readScanComplete } from "@/lib/scanners/guards"
+import { keepListedPrice, markMissingStock, openIfStocked, readScanComplete, readUploadedColors } from "@/lib/scanners/guards"
+import { resolveKind } from "@/lib/products/catalog"
 import { internalStoreName } from "@/lib/products/stores"
 import type { StoredProduct } from "@/lib/products/types"
 
 const SOURCE_PREFIX = "sephora:0644:"
-const PRODUCT_ID = /^p_sephora0644_[0-9]{5,12}$/
-const IMAGE_NAME = /^0-[0-3]\.webp$/
+const PRODUCT_ID = /^p_sephora0644_(?:P[0-9]{4,12}|[0-9]{5,12})$/
+const IMAGE_NAME = /^\d{1,3}-\d{1,2}\.webp$/
 const SOURCE_URL = /^https:\/\/www\.sephora\.com\/product\/[a-z0-9]+(?:-[a-z0-9]+)*-P[0-9]{4,12}\?skuId=[0-9]{5,12}$/i
 
 const PLACES = {
@@ -73,8 +74,8 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
   const id = value.id
   const source = value.source
   if (typeof id !== "string" || !PRODUCT_ID.test(id)) return null
-  const skuId = id.slice("p_sephora0644_".length)
-  if (source !== `${SOURCE_PREFIX}${skuId}`) return null
+  const webId = id.slice("p_sephora0644_".length)
+  if (source !== `${SOURCE_PREFIX}${webId}`) return null
   if (typeof value.name !== "string" || value.name.length < 2 || value.name.length > 120) return null
   if (typeof value.brand !== "string" || value.brand.length < 1 || value.brand.length > 40) return null
   const submittedPlace = typeof value.subcategorySlug === "string" && value.subcategorySlug in PLACES ? value.subcategorySlug as PlaceKey : null
@@ -83,7 +84,11 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
   if (!place || value.categorySlug !== place.categorySlug || value.subcategorySlug !== place.subcategorySlug) return null
   if (value.delivery !== "7d") return null
   const sourceUrl = value.sourceUrl
-  if (typeof sourceUrl !== "string" || !SOURCE_URL.test(sourceUrl) || !sourceUrl.endsWith(`skuId=${skuId}`)) return null
+  const productLevel = /^P[0-9]{4,12}$/i.test(webId)
+  if (typeof sourceUrl !== "string" || !SOURCE_URL.test(sourceUrl)) return null
+  if (productLevel) {
+    if (!new RegExp(`-${webId}\\?`, "i").test(sourceUrl)) return null
+  } else if (!sourceUrl.endsWith(`skuId=${webId}`)) return null
   const listed = listedPrices(value, 2000)
   if (!listed) return null
   const { costUsd, storePrice, sellingPrice: sell, priceUsd } = listed
@@ -96,24 +101,43 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
   const ka = value.descriptions.ka
   const en = value.descriptions.en
   if (typeof ka !== "string" || typeof en !== "string" || ka.length > 400 || en.length > 400) return null
-  if (!Array.isArray(value.options) || value.options.length !== 1) return null
-  const option = value.options[0]
-  if (!isRecord(option)) return null
-  if (typeof option.colorName !== "string" || option.colorName.length < 1 || option.colorName.length > 40) return null
-  if (typeof option.colorHex !== "string" || !/^#[0-9a-fA-F]{6}$/.test(option.colorHex)) return null
-  if (typeof option.volume !== "string" || option.volume.length > 24) return null
-  if (option.mainImage !== 0) return null
-  if (option.qty !== 0 && option.qty !== 1) return null
-  if (!Array.isArray(option.images) || option.images.length === 0 || option.images.length > 4) return null
-  const images: string[] = []
-  for (const image of option.images) {
-    if (typeof image !== "string") return null
-    const prefix = `/uploads/products/${id}/`
-    if (!image.startsWith(prefix)) return null
-    const filename = image.slice(prefix.length)
-    if (!IMAGE_NAME.test(filename)) return null
-    images.push(image)
+  const submittedColors = Array.isArray(value.colors) ? value.colors : []
+  const colors = submittedColors.length ? readUploadedColors(submittedColors, id) : null
+  if (submittedColors.length > 0 && !colors) return null
+  if (!colors && (!Array.isArray(value.options) || value.options.length !== 1)) return null
+  const legacy = !colors && Array.isArray(value.options) ? value.options[0] : null
+  if (!colors && !isRecord(legacy)) return null
+  const options = []
+  if (isRecord(legacy)) {
+    const option = legacy
+    if (typeof option.colorName !== "string" || option.colorName.length < 1 || option.colorName.length > 80) return null
+    if (typeof option.colorHex !== "string" || !/^#[0-9a-fA-F]{6}$/.test(option.colorHex)) return null
+    if (typeof option.volume !== "string" || option.volume.length > 40) return null
+    if (typeof option.mainImage !== "number") return null
+    if (option.qty !== 0 && option.qty !== 1) return null
+    if (!Array.isArray(option.images) || option.images.length === 0 || option.images.length > 8) return null
+    const images: string[] = []
+    for (const image of option.images) {
+      if (typeof image !== "string") return null
+      const prefix = `/uploads/products/${id}/`
+      if (!image.startsWith(prefix)) return null
+      const filename = image.slice(prefix.length)
+      if (!IMAGE_NAME.test(filename)) return null
+      images.push(image)
+    }
+    if (option.mainImage < 0 || option.mainImage >= images.length) return null
+    options.push({
+      colorName: option.colorName,
+      colorHex: option.colorHex,
+      volume: option.volume,
+      images,
+      mainImage: option.mainImage,
+      qty: option.qty,
+    })
   }
+  const stocked = colors
+    ? colors.some((color) => color.sizes.some((size) => size.qty > 0))
+    : options.some((item) => item.qty > 0)
   return {
     id,
     createdAt: new Date().toISOString(),
@@ -125,7 +149,7 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
     brand: value.brand,
     source,
     sourceUrl,
-    inStock: option.qty > 0,
+    inStock: stocked,
     store: internalStoreName(source),
     costUsd,
     storePrice,
@@ -136,19 +160,10 @@ function readUploadedProduct(value: unknown): StoredProduct | null {
     weightKg: place.weightKg,
     delivery: "7d",
     descriptions: { ka: customerText(ka), en: customerText(en) },
-    kind: "simple",
-    colors: [],
+    kind: resolveKind(place.categorySlug, place.subcategorySlug),
+    colors: colors || [],
     tech: null,
-    options: [
-      {
-        colorName: option.colorName,
-        colorHex: option.colorHex,
-        volume: option.volume,
-        images,
-        mainImage: 0,
-        qty: option.qty,
-      },
-    ],
+    options,
   }
 }
 
@@ -166,10 +181,12 @@ export async function applyScanComplete(scan: { checked: string[]; stocked: stri
 }
 
 export async function saveUploadedProduct(product: StoredProduct) {
-  for (const option of product.options) {
-    for (const image of option.images) {
-      await access(path.join(process.cwd(), "public", image.replace(/^\//, "")))
-    }
+  const files = [
+    ...product.options.flatMap((option) => option.images),
+    ...product.colors.flatMap((color) => color.images),
+  ]
+  for (const image of files) {
+    await access(path.join(process.cwd(), "public", image.replace(/^\//, "")))
   }
   const existing = (await readStoredProducts()).find((item) => item.id === product.id)
   await upsertProduct(openIfStocked(keepListedPrice(product, existing)))

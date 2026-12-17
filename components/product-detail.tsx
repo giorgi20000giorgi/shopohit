@@ -44,7 +44,6 @@ export function ProductDetail({ product }: { product: Product }) {
 
   function selectColor(nextId: string) {
     const next = localized.variants.find((item) => item.id === nextId) ?? localized.variants[0]
-    if (next.available === false) return
     setColorId(next.id)
     setOptionId(firstOption(next).id)
     setImageIndex(0)
@@ -158,7 +157,6 @@ export function ProductDetail({ product }: { product: Product }) {
                       aria-label={soldOut ? `${item.color}, out of stock` : item.color}
                       aria-pressed={item.id === variant.id}
                       aria-disabled={soldOut}
-                      disabled={soldOut}
                       onClick={() => selectColor(item.id)}
                       className={cn(
                         "relative size-8 rounded-full border border-black/10 ring-offset-2",

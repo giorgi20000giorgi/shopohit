@@ -1,6 +1,45 @@
 import { revalidatePath } from "next/cache"
 import { readStoredProducts, replaceProduct } from "@/lib/products/store"
-import type { StoredProduct } from "@/lib/products/types"
+import type { StoredColor, StoredProduct } from "@/lib/products/types"
+
+const COLOR_IMAGE = /^\d{1,3}-\d{1,2}\.webp$/
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+export function readUploadedColors(value: unknown, id: string): StoredColor[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null
+  const colors: StoredColor[] = []
+  for (const color of value) {
+    if (!isRecord(color)) return null
+    if (typeof color.name !== "string" || color.name.length < 1 || color.name.length > 80) return null
+    if (typeof color.hex !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color.hex)) return null
+    if (typeof color.mainImage !== "number") return null
+    if (!Array.isArray(color.images) || color.images.length === 0 || color.images.length > 8) return null
+    if (!Array.isArray(color.sizes) || color.sizes.length === 0) return null
+    const images: string[] = []
+    for (const image of color.images) {
+      if (typeof image !== "string") return null
+      const prefix = `/uploads/products/${id}/`
+      if (!image.startsWith(prefix)) return null
+      const filename = image.slice(prefix.length)
+      if (!COLOR_IMAGE.test(filename)) return null
+      images.push(image)
+    }
+    if (color.mainImage < 0 || color.mainImage >= images.length) return null
+    const sizes: StoredColor["sizes"] = []
+    for (const size of color.sizes) {
+      if (!isRecord(size)) return null
+      if (typeof size.label !== "string" || size.label.length < 1 || size.label.length > 40) return null
+      if (size.qty !== 0 && size.qty !== 1) return null
+      sizes.push({ label: size.label, qty: size.qty })
+    }
+    colors.push({ name: color.name, hex: color.hex, images, mainImage: color.mainImage, sizes })
+  }
+  if (!colors.some((color) => color.sizes.some((size) => size.qty > 0))) return null
+  return colors
+}
 
 export function priceDroppedTooFar(previous: number, next: number) {
   const oldCents = Math.round(previous * 100)
