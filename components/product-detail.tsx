@@ -88,7 +88,7 @@ export function ProductDetail({ product }: { product: Product }) {
         <span className="text-neutral-900">{localized.name}</span>
       </nav>
       <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
-        <div>
+        <div className="max-lg:min-w-0">
           <div
             className={cn(
               "relative overflow-hidden rounded-3xl bg-[#f3f4f6]",
@@ -108,14 +108,14 @@ export function ProductDetail({ product }: { product: Product }) {
             )}
           </div>
           {variant.images.length > 1 && (
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex gap-2 max-lg:min-w-0 max-lg:overflow-x-auto">
               {variant.images.map((src, index) => (
                 <button
                   key={src}
                   type="button"
                   onClick={() => setImageIndex(index)}
                   className={cn(
-                    "relative size-16 overflow-hidden rounded-xl bg-[#f3f4f6] ring-offset-2",
+                    "relative size-16 max-lg:shrink-0 overflow-hidden rounded-xl bg-[#f3f4f6] ring-offset-2",
                     index === imageIndex && "ring-2 ring-neutral-950",
                   )}
                   aria-label={t.product.image(index + 1)}

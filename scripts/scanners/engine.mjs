@@ -48,6 +48,8 @@ const AD_HOSTS = [
   "sc-static.net",
 ]
 const BLOCK_RE = /just a moment|attention required|verify you are human|access denied|pardon our interruption|you have been blocked|cf-browser-verification/i
+const BLOCK_ROTATIONS = 3
+const STORE_HOSTS = ["macys.com", "macysassets.com", "sephora.com", "bjs.com", "costco.com", "costco-static.com", "scene7.com"]
 export const BLOCK_MESSAGE = "მაღაზიამ დროებით დაბლოკა წვდომა. სესია დაიხურა."
 
 export function failureMessage({ status = 0, url = "", why = "" } = {}) {
@@ -187,6 +189,60 @@ async function browserEndpoint() {
     return ""
   }
 }
+
+function freshBrowserEndpoint(endpoint) {
+  try {
+    const parsed = new URL(endpoint)
+    const bits = decodeURIComponent(parsed.username).split("-")
+    const kept = []
+    for (let index = 0; index < bits.length; index += 1) {
+      if (bits[index].toLowerCase() === "session") {
+        index += 1
+        continue
+      }
+      kept.push(bits[index])
+    }
+    const user = kept.join("-")
+    if (!user) return endpoint
+    const session = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`.replace(/[^a-z0-9]/g, "")
+    parsed.username = `${user}-session-${session}`
+    let next = parsed.toString()
+    if (!endpoint.endsWith("/") && next.endsWith("/")) next = next.slice(0, -1)
+    return next
+  } catch {
+    return endpoint
+  }
+}
+
+function requestHost(input) {
+  const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input && typeof input.url === "string" ? input.url : ""
+  if (!raw) return ""
+  try {
+    return new URL(raw).hostname.toLowerCase()
+  } catch {
+    return ""
+  }
+}
+
+function storeHost(host) {
+  return STORE_HOSTS.some((domain) => host === domain || host.endsWith(`.${domain}`))
+}
+
+function installStoreFetchGuard() {
+  if (globalThis.__shopohitStoreFetch) return
+  const native = globalThis.fetch
+  if (typeof native !== "function") return
+  globalThis.__shopohitStoreFetch = true
+  globalThis.fetch = function (input, init) {
+    const host = requestHost(input)
+    if (host && storeHost(host)) {
+      return Promise.reject(new Error("მაღაზიის მოთხოვნა მხოლოდ Bright Data-ს ბრაუზერიდან გადის."))
+    }
+    return Reflect.apply(native, this, [input, init])
+  }
+}
+
+installStoreFetchGuard()
 
 function brandNames(value) {
   if (!Array.isArray(value)) return []
@@ -679,7 +735,7 @@ export async function withRetry(work, attempts = 4) {
         work().then(resolve, reject)
       })
     } catch (error) {
-      if (error instanceof Error && error.message === BLOCK_MESSAGE) throw error
+      if (error instanceof Error && (error.message === BLOCK_MESSAGE || scanMessage(error.message))) throw error
       last = error
       if (attempt === attempts - 1) break
       await wait(1500 + Math.floor(Math.random() * 1500))
@@ -738,6 +794,8 @@ export class BaseScannerEngine {
     this.refreshMode = false
     this.linkUrl = ""
     this.priorityCache = null
+    this.pageAlias = null
+    this.contextListeners = []
     this.checkpointPath = path.join(dataDirectory, "scanner-checkpoints", `${store}.json`)
   }
 
@@ -820,15 +878,34 @@ export class BaseScannerEngine {
   }
 
   async readNavigation(response) {
-    await this.notePage()
-    if (!this.refreshMode) await this.humanize()
-    const status = typeof response?.status === "function" ? response.status() : 0
-    const url = await this.pageUrl()
-    if (status === 404 || /\/error\/404(?:$|[/?#])/i.test(url)) {
-      throw new Error(failureMessage({ status: 404, url, why: "404" }))
+    let current = response
+    let url = await this.pageUrl()
+    let forceStatus = 0
+    for (let attempt = 0; attempt <= BLOCK_ROTATIONS; attempt += 1) {
+      await this.notePage()
+      const seen = await this.pageUrl()
+      if (seen.startsWith("https://")) url = seen
+      const status = forceStatus || (typeof current?.status === "function" ? current.status() : 0)
+      forceStatus = 0
+      if (status === 404 || /\/error\/404(?:$|[/?#])/i.test(url)) {
+        throw new Error(failureMessage({ status: 404, url, why: "404" }))
+      }
+      if (status === 403 || status === 429) {
+        if (attempt === BLOCK_ROTATIONS) await this.registerBlock({ status, url, why: "http" })
+        console.error(`HTTP ${status} — ახალი Bright Data სესია ${attempt + 1}/${BLOCK_ROTATIONS}`)
+        try {
+          current = await this.replaceSession(url.startsWith("https://") ? url : this.homeUrl)
+        } catch (error) {
+          if (attempt >= BLOCK_ROTATIONS - 1) throw error
+          forceStatus = status
+          current = null
+        }
+        continue
+      }
+      if (!this.refreshMode) await this.humanize()
+      if (await this.pageBlocked()) await this.registerBlock({ status, url, why: "captcha" })
+      return
     }
-    if (status === 403 || status === 429) await this.registerBlock({ status, url, why: "http" })
-    if (await this.pageBlocked()) await this.registerBlock({ status, url, why: "captcha" })
   }
 
   async loadLists() {
@@ -949,11 +1026,20 @@ export class BaseScannerEngine {
     this.ensureRunning()
     const taken = await this.alreadyOnSite()
     if (taken) throw new Error(taken)
-    if (this.page) return this.page
+    if (this.page) return this.pageAlias || this.page
+    await this.connectBrowser()
+    if (!home) return this.pageAlias || this.page
+    const response = await this.page.goto(this.homeUrl, { waitUntil: "domcontentloaded", timeout: 45_000 })
+    await this.readNavigation(response)
+    return this.pageAlias || this.page
+  }
+
+  async connectBrowser() {
+    this.ensureRunning()
     const endpoint = await browserEndpoint()
     if (!endpoint.startsWith("wss://")) throw new Error("bright-data")
     const { chromium } = await import("playwright")
-    const connecting = chromium.connectOverCDP(endpoint)
+    const connecting = chromium.connectOverCDP(freshBrowserEndpoint(endpoint))
     try {
       this.browser = await withTimeout(connecting, 20_000, "bright-data")
     } catch {
@@ -976,25 +1062,185 @@ export class BaseScannerEngine {
     for (const permission of this.permissions || []) {
       await withTimeout(this.context.grantPermissions([permission], { origin }), 4_000, "permission").catch(() => {})
     }
-    this.page = await this.context.newPage()
-    await this.installTrafficFilter(this.page)
-    await this.page.setViewportSize({ width: 1366, height: 900 }).catch(() => {})
-    this.page.setDefaultTimeout(30_000)
-    this.page.setDefaultNavigationTimeout(45_000)
+    const page = await this.context.newPage()
+    await this.installTrafficFilter(page)
+    await page.setViewportSize({ width: 1366, height: 900 }).catch(() => {})
+    page.setDefaultTimeout(30_000)
+    page.setDefaultNavigationTimeout(45_000)
+    this.holdPage(page)
     await this.noteSession()
-    if (!home) return this.page
-    const response = await this.page.goto(this.homeUrl, { waitUntil: "domcontentloaded", timeout: 45_000 })
-    await this.readNavigation(response)
-    return this.page
   }
 
-  async close() {
+  async replaceSession(url) {
+    this.ensureRunning()
+    const target = typeof url === "string" && url.startsWith("https://") ? url : this.homeUrl
+    await this.closeBrowser()
+    await wait(400 + Math.floor(Math.random() * 500))
+    await this.connectBrowser()
+    return this.page.goto(target, { waitUntil: "domcontentloaded", timeout: 45_000 })
+  }
+
+  holdPage(page) {
+    this.page = page
+    const first = !this.pageAlias
+    if (first) this.pageAlias = page
+    this.armEvaluate(this.pageAlias)
+    if (this.context) {
+      this.aliasPages(this.context)
+      this.trackContext(this.context)
+      if (!first) this.replayContext(this.context)
+    }
+    if (!first) {
+      this.relay(this.pageAlias, page)
+      this.copyControls(this.pageAlias, page)
+      this.bridgeEmit(page, this.pageAlias)
+    }
+  }
+
+  armEvaluate(alias) {
+    if (!alias || alias.__scanEval) return
+    alias.__scanEval = true
+    const proto = Object.getPrototypeOf(alias).evaluate
+    const engine = this
+    alias.evaluate = async function (fn, arg) {
+      let last
+      let url = ""
+      for (let attempt = 0; attempt <= BLOCK_ROTATIONS; attempt += 1) {
+        last = await proto.call(engine.page, fn, arg)
+        const status = last && typeof last === "object" && !Array.isArray(last) ? Number(last.status) || 0 : 0
+        if (status !== 403 && status !== 429) return last
+        const seen = await engine.pageUrl()
+        if (seen.startsWith("https://")) url = seen
+        if (attempt === BLOCK_ROTATIONS) await engine.registerBlock({ status, url, why: "http" })
+        console.error(`HTTP ${status} — ახალი Bright Data სესია ${attempt + 1}/${BLOCK_ROTATIONS}`)
+        try {
+          await engine.replaceSession(url.startsWith("https://") ? url : engine.homeUrl)
+        } catch (error) {
+          if (attempt >= BLOCK_ROTATIONS - 1) throw error
+        }
+      }
+      return last
+    }
+  }
+
+  relay(alias, live) {
+    const skip = new Set([
+      "constructor",
+      "evaluate",
+      "on",
+      "once",
+      "off",
+      "addListener",
+      "removeListener",
+      "prependListener",
+      "prependOnceListener",
+      "emit",
+      "listeners",
+      "listenerCount",
+      "rawListeners",
+      "eventNames",
+      "setMaxListeners",
+      "getMaxListeners",
+      "removeAllListeners",
+    ])
+    const seen = new Set()
+    const engine = this
+    let proto = Object.getPrototypeOf(live)
+    while (proto && proto !== Object.prototype) {
+      for (const key of Object.getOwnPropertyNames(proto)) {
+        if (seen.has(key) || skip.has(key) || key.startsWith("_")) continue
+        seen.add(key)
+        const desc = Object.getOwnPropertyDescriptor(proto, key)
+        if (!desc || typeof desc.value !== "function") continue
+        const method = desc.value
+        Object.defineProperty(alias, key, {
+          configurable: true,
+          writable: true,
+          value: (...args) => method.apply(engine.page, args),
+        })
+      }
+      proto = Object.getPrototypeOf(proto)
+    }
+  }
+
+  copyControls(alias, live) {
+    alias.mouse = live.mouse
+    alias.keyboard = live.keyboard
+    alias.touchscreen = live.touchscreen
+    alias.clock = live.clock
+    alias.localStorage = live.localStorage
+    alias.sessionStorage = live.sessionStorage
+    alias.coverage = live.coverage
+    alias.screencast = live.screencast
+    if (live.webmcp) alias.webmcp = live.webmcp
+  }
+
+  aliasPages(context) {
+    if (!context || context.__pagesAliased) return
+    const original = context.pages.bind(context)
+    const engine = this
+    context.pages = () => original().map((item) => (item === engine.page ? engine.pageAlias : item))
+    context.__pagesAliased = true
+  }
+
+  trackContext(context) {
+    if (!context || context.__tracked) return
+    context.__tracked = true
+    const on = context.on.bind(context)
+    const once = context.once.bind(context)
+    context.__nativeOn = on
+    context.__nativeOnce = once
+    const engine = this
+    context.on = (event, handler) => {
+      engine.contextListeners.push({ event, handler, once: false })
+      return on(event, handler)
+    }
+    context.once = (event, handler) => {
+      engine.contextListeners.push({ event, handler, once: true })
+      return once(event, handler)
+    }
+  }
+
+  replayContext(context) {
+    if (!context) return
+    const on = context.__nativeOn
+    const once = context.__nativeOnce
+    if (typeof on !== "function" || typeof once !== "function") return
+    for (const item of this.contextListeners) {
+      if (item.once) once(item.event, item.handler)
+      else on(item.event, item.handler)
+    }
+  }
+
+  bridgeEmit(live, alias) {
+    if (!live || live === alias || live.__bridged) return
+    live.__bridged = true
+    const emit = live.emit.bind(live)
+    live.emit = (event, ...args) => {
+      const result = emit(event, ...args)
+      if (event === "close" || event === "crash") return result
+      try {
+        alias.emit(event, ...args)
+      } catch {
+        /* the live page still owns the event */
+      }
+      return result
+    }
+  }
+
+  async closeBrowser() {
     const browser = this.browser
     this.browser = null
     this.context = null
     this.page = null
     if (!browser) return
     await withTimeout(browser.close().catch(() => {}), 8_000, "close").catch(() => {})
+  }
+
+  async close() {
+    await this.closeBrowser()
+    this.pageAlias = null
+    this.contextListeners = []
   }
 
   async pauseFor(min, max) {
@@ -1055,7 +1301,7 @@ export class BaseScannerEngine {
     this.ensureRunning()
     await this.open()
     try {
-      const payload = await withRetry(() => readPageBytes(this.page, url, encode), 1)
+      const payload = await withRetry(() => readPageBytes(this.pageAlias || this.page, url, encode), 1)
       if (payload?.b64) return Buffer.from(payload.b64, "base64")
       if (payload?.status === 403 || payload?.status === 429) await this.registerBlock()
     } catch (error) {
