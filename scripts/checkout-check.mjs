@@ -270,6 +270,11 @@ async function checkOne(page, product) {
 
 const ids = [...new Set(JSON.parse(process.env.CHECKOUT_IDS || "[]").filter((id) => typeof id === "string"))].slice(0, 30)
 
+if (process.env.CHECKOUT_LIVE_CHECK !== "1") {
+  console.log(JSON.stringify({ ok: true, items: [] }))
+  process.exit(0)
+}
+
 try {
   const products = await readProducts()
   const targets = products.filter((product) => ids.includes(product.id) && liveSource(product.source) && typeof product.sourceUrl === "string")

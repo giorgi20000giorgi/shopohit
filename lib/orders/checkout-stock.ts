@@ -7,6 +7,7 @@ import type { StoredProduct } from "@/lib/products/types"
 
 const FRESH_MS = 2 * 60 * 60 * 1000
 const LIVE_SOURCE = /^(?:sephora:0644:|macys:74:|bjs:(?:0015|0354|de):|costco:246:)/
+const CHECKOUT_LIVE_CHECK = false
 
 type CheckedItem = {
   id: string
@@ -69,7 +70,7 @@ function runCheck(ids: string[]) {
   const run = new Promise<CheckPayload>((resolve) => {
     const child = spawn(process.execPath, [path.join(process.cwd(), "scripts", "checkout-check.mjs")], {
       cwd: process.cwd(),
-      env: { ...process.env, CHECKOUT_IDS: JSON.stringify(ids) },
+      env: { ...process.env, CHECKOUT_IDS: JSON.stringify(ids), CHECKOUT_LIVE_CHECK: CHECKOUT_LIVE_CHECK ? "1" : "0" },
       windowsHide: true,
     })
     let out = ""
@@ -146,7 +147,7 @@ export function verifyCheckoutStock(
           .map((product) => product.id),
       ),
     ]
-    if (stale.length > 0) {
+    if (CHECKOUT_LIVE_CHECK && stale.length > 0) {
       const checked = await runCheck(stale)
       if (!checked.ok || stale.some((id) => !checked.items.some((item) => item.id === id))) {
         return { ok: false as const, error: "verify" as const }
@@ -168,7 +169,7 @@ export function verifyCheckoutStock(
     for (const line of storeLines) {
       const product = latest.get(line.productId)
       if (!liveProduct(product)) continue
-      if (!fresh(product)) return { ok: false as const, error: "verify" as const }
+      if (CHECKOUT_LIVE_CHECK && !fresh(product)) return { ok: false as const, error: "verify" as const }
       if (!stockedFor(product, line)) {
         removedIds.push(product.id)
         continue
