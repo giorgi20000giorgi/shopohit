@@ -99,6 +99,7 @@ export const categories: Category[] = [
       { slug: "skincare", name: "კოსმეტიკა" },
       { slug: "makeup", name: "მაკიაჟი" },
       { slug: "haircare", name: "თავის მოვლა" },
+      { slug: "vitamins", name: "ვიტამინები მინერალები პროტეინები" },
     ],
     brands: [
       { slug: "dior", name: "Dior" },

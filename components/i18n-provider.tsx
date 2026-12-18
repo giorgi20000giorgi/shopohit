@@ -94,6 +94,7 @@ export function useI18n() {
 
 export function usePageTitle(title?: string) {
   useEffect(() => {
-    document.title = title ? `${title} · SHOPOHIT.COM` : "SHOPOHIT.COM"
+    if (!title) return
+    document.title = `${title} · SHOPOHIT.COM`
   }, [title])
 }

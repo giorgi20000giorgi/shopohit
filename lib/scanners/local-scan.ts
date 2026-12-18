@@ -161,7 +161,7 @@ async function startLinkScan(
 }
 
 async function startSyncScan(
-  name: "macys" | "sephora",
+  name: "macys" | "sephora" | "bjs" | "costco",
   file: string,
   script: string,
   group: string,
@@ -215,6 +215,10 @@ export async function startBjsScan(productUrls: string[] = []) {
   return startLinkScan("bjs", bjsProgress, "bjs-job.mjs", "vitamins", productUrls)
 }
 
+export async function syncBjsScan(productUrls: string[] = []) {
+  return startSyncScan("bjs", bjsProgress, "bjs-job.mjs", "vitamins", productUrls)
+}
+
 export async function readCostcoScan() {
   await requireAdmin("scanners")
   return readProgress(costcoProgress)
@@ -222,4 +226,8 @@ export async function readCostcoScan() {
 
 export async function startCostcoScan(productUrls: string[] = []) {
   return startLinkScan("costco", costcoProgress, "costco-job.mjs", "electronics", productUrls)
+}
+
+export async function syncCostcoScan(productUrls: string[] = []) {
+  return startSyncScan("costco", costcoProgress, "costco-job.mjs", "electronics", productUrls)
 }

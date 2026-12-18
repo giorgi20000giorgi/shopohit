@@ -13,6 +13,9 @@ alwaysApply: true
 - Pickup stays the Delaware branches in use: Sephora Christiana Mall 0644, Macy's Christiana Mall 74, BJ's New Castle 0015 and Wilmington 0354, Costco Newark warehouse 246.
 - Product details, description, specifications, ingredients, and care notes come from `engine.readProductCopy(page)`. If the open page already returned that text in its own response, pass it through `engine.productCopy(text)`. Save the result in `descriptions.ka` and `descriptions.en`.
 - Prices go through `standardPrice(text, current, previous)`. Ignore Clip Coupon, Digital Coupon, Limit 1, Limit 2, One-time use, With Coupon, and Member Coupon, and keep the standard price without that coupon. Keep Instant Savings, Sale, and Clearance.
+- The admin screen is the shared `LinkScanPanel`. A pasted link is downloaded first and goes on the site only after „სერვერზე გაშვება / სინქრონი“. Progress text stays `მუშავდება current / total`. The filling bar is drawn only in that panel from this text. Do not add a separate progress bar for a new store.
+- Every store, including a new one, opens only through the Bright Data `wss://` browser saved in the admin panel. Read the store from that open page. Do not scrape a store with `fetch` or axios.
+- Pickup comes only from `storePickup(text, markers)` in `scripts/scanners/engine.mjs`. The shared ready words are in-warehouse, in-store, store pickup, free pickup, pick up today, in stock, and available.
 
 ```javascript
 // ❌ a new store with its own browser and fetch()

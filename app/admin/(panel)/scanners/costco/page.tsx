@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { AdminBack } from "@/components/admin/admin-back"
 import { LinkScanPanel } from "@/components/admin/link-scan-panel"
-import { readCostcoScan, startCostcoScan } from "@/lib/scanners/local-scan"
+import { readCostcoScan, startCostcoScan, syncCostcoScan } from "@/lib/scanners/local-scan"
 import { requireAdmin } from "@/lib/admin/guard"
 
 export const metadata: Metadata = {
@@ -24,7 +24,7 @@ export default async function CostcoScannerPage() {
         <p className="mt-2 text-sm leading-6 text-neutral-500">
           ჩასვი 1-დან 5-მდე ლინკი. ცარიელი ველი გამოტოვდება. კატეგორია გვერდიდან ირჩევა. პიკაპი Newark საწყობში მოწმდება.
         </p>
-        <LinkScanPanel read={readCostcoScan} start={startCostcoScan} />
+        <LinkScanPanel read={readCostcoScan} start={startCostcoScan} sync={syncCostcoScan} />
       </div>
     </div>
   )

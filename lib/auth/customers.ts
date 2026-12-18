@@ -16,6 +16,8 @@ export type Customer = {
   name: string
   image: string
   phone: string
+  forwarderId: string
+  roomId: string
   passwordHash: string
   blocked: boolean
   createdAt: string
@@ -62,6 +64,18 @@ function cleanImage(value: string) {
   return /^https:\/\/[^\s]{1,2000}$/.test(image) ? image : ""
 }
 
+function cleanForwarderId(value: unknown) {
+  if (typeof value !== "string") return ""
+  const id = value.trim()
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : ""
+}
+
+function cleanRoomId(value: unknown) {
+  if (typeof value !== "string") return ""
+  const room = value.trim()
+  return /^[A-Za-z0-9-]{2,40}$/.test(room) ? room : ""
+}
+
 function knownId(value: string) {
   return /^(google|facebook|apple|email):[A-Za-z0-9._%+@-]{1,200}$/.test(value)
 }
@@ -92,6 +106,8 @@ function parseCustomer(value: unknown): Customer | null {
     name: typeof record.name === "string" ? clean(record.name, 120) : "",
     image: typeof record.image === "string" ? cleanImage(record.image) : "",
     phone: typeof record.phone === "string" ? cleanPhone(record.phone) : "",
+    forwarderId: cleanForwarderId(record.forwarderId),
+    roomId: cleanRoomId(record.roomId),
     passwordHash: cleanHash(record.passwordHash),
     blocked: record.blocked === true,
     createdAt: typeof record.createdAt === "string" ? record.createdAt : new Date(0).toISOString(),
@@ -218,6 +234,8 @@ export function saveCustomer(input: {
           name: name || existing.name,
           image: image || existing.image,
           phone: existing.phone,
+          forwarderId: existing.forwarderId,
+          roomId: existing.roomId,
           lastSeenAt: now,
         }
       : {
@@ -228,6 +246,8 @@ export function saveCustomer(input: {
           name,
           image,
           phone: "",
+          forwarderId: "",
+          roomId: "",
           passwordHash: "",
           blocked: false,
           createdAt: now,
@@ -264,6 +284,8 @@ export function registerEmailCustomer(input: { name: string; email: string; pass
       name,
       image: "",
       phone: "",
+      forwarderId: "",
+      roomId: "",
       passwordHash: await hashPassword(input.password),
       blocked: false,
       createdAt: now,
@@ -283,6 +305,15 @@ export function getCustomerContact(id: string) {
   })
 }
 
+export function getAccountProfile(id: string) {
+  if (!knownId(id)) return Promise.resolve(null)
+  return enqueue(async () => {
+    const customer = (await readCustomers()).find((item) => item.id === id)
+    if (!customer) return null
+    return { phone: customer.phone, forwarderId: customer.forwarderId, roomId: customer.roomId }
+  })
+}
+
 export function setCustomerPhone(id: string, phone: string) {
   if (!knownId(id)) return Promise.resolve(false)
   const next = cleanPhone(phone)
@@ -291,6 +322,23 @@ export function setCustomerPhone(id: string, phone: string) {
     const customers = await readCustomers()
     if (!customers.some((customer) => customer.id === id)) return false
     await writeCustomers(customers.map((customer) => (customer.id === id ? { ...customer, phone: next } : customer)))
+    return true
+  })
+}
+
+export function setAccountForwarder(id: string, forwarderId: string, roomId: string) {
+  if (!knownId(id)) return Promise.resolve(false)
+  const nextForwarder = cleanForwarderId(forwarderId)
+  const nextRoom = cleanRoomId(roomId)
+  if (!nextForwarder || !nextRoom) return Promise.resolve(false)
+  return enqueue(async () => {
+    const customers = await readCustomers()
+    if (!customers.some((customer) => customer.id === id)) return false
+    await writeCustomers(
+      customers.map((customer) =>
+        customer.id === id ? { ...customer, forwarderId: nextForwarder, roomId: nextRoom } : customer,
+      ),
+    )
     return true
   })
 }

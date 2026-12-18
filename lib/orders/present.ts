@@ -33,7 +33,10 @@ export type AccountOrder = {
   createdAt: string
   progress: OrderProgress
   roomId: string
+  dropoffId: string
   dropoffName: string
+  dropoffAddress: string
+  total: number
   lines: MapLine[]
   deliveryPhoto: string | null
 }
@@ -80,7 +83,10 @@ export function toAccountOrder(order: Order): AccountOrder {
     createdAt: order.createdAt,
     progress: orderProgress(order),
     roomId: order.roomId,
+    dropoffId: order.dropoff.id,
     dropoffName: order.dropoff.name,
+    dropoffAddress: formatPostalAddress(order.dropoff.address),
+    total: order.total,
     lines: linesOf(order),
     deliveryPhoto: order.deliveryPhoto ?? null,
   }

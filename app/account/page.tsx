@@ -2,8 +2,11 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { AccountView } from "@/components/account-view"
-import type { AccountProvider } from "@/lib/auth/customers"
+import { isAccountView, type AccountForwarder, type AccountProfile } from "@/lib/account/views"
+import { getAccountProfile, type AccountProvider } from "@/lib/auth/customers"
 import { enabledSocialProviders } from "@/lib/auth/providers"
+import { getPublicContext } from "@/lib/countries/context"
+import { formatPostalAddress } from "@/lib/logistics/place"
 import { toAccountOrder } from "@/lib/orders/present"
 import { listOrders } from "@/lib/orders/store"
 
@@ -45,8 +48,28 @@ async function AccountGate({
         }
       : null
   const orders = customerId
-    ? (await listOrders()).filter((order) => order.customerId === customerId).map(toAccountOrder)
+    ? (await listOrders())
+        .filter((order) => order.customerId === customerId)
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+        .map(toAccountOrder)
     : []
+  const rawView = params.view
+  const viewValue = Array.isArray(rawView) ? rawView[0] : rawView
+  const view = user && isAccountView(viewValue) ? viewValue : ""
+  let profile: AccountProfile = { phone: "", forwarderId: "", roomId: "" }
+  let forwarders: AccountForwarder[] = []
+  if (customerId) {
+    const [saved, context] = await Promise.all([getAccountProfile(customerId), getPublicContext()])
+    if (saved) profile = saved
+    const countries = context.country.forwarders.length > 0 ? [context.country] : context.visible
+    forwarders = countries.flatMap((country) =>
+      country.forwarders.map((forwarder) => ({
+        id: forwarder.id,
+        name: forwarder.name,
+        address: formatPostalAddress(forwarder.address),
+      })),
+    )
+  }
 
   return (
     <AccountView
@@ -54,14 +77,22 @@ async function AccountGate({
       enabled={enabled}
       error={blocked ? "Blocked" : typeof error === "string" ? error : null}
       orders={orders}
+      profile={profile}
+      forwarders={forwarders}
+      view={view}
     />
   )
 }
 
 function AccountFallback() {
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-16">
-      <div className="h-80 animate-pulse rounded-3xl border border-neutral-200 bg-neutral-50" />
+    <div className="mx-auto w-full max-w-6xl px-4 py-12">
+      <div className="h-24 animate-pulse rounded-xl border border-gray-200 bg-neutral-50" />
+      <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="h-44 animate-pulse rounded-xl border border-gray-200 bg-neutral-50" />
+        <div className="h-44 animate-pulse rounded-xl border border-gray-200 bg-neutral-50" />
+        <div className="h-44 animate-pulse rounded-xl border border-gray-200 bg-neutral-50" />
+      </div>
     </div>
   )
 }

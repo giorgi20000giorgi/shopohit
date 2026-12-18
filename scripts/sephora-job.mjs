@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { readFileSync } from "node:fs"
-import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, paintMatrix, priceOf, scanMessage, standardPrice, variantMatrix } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, paintMatrix, priceOf, scanMessage, standardPrice, storePickup, variantMatrix } from "./scanners/engine.mjs"
 
 const engine = new BaseScannerEngine({
   store: "sephora",
@@ -17,7 +17,6 @@ const engine = new BaseScannerEngine({
 })
 
 const SOURCE_PREFIX = "sephora:0644:"
-const STORE_ID = "0644"
 const productsPath = new URL("../data/products.json", import.meta.url)
 const progressPath = new URL("../data/sephora-progress.json", import.meta.url)
 
@@ -137,52 +136,100 @@ async function keepScannerPage(page) {
   })
 }
 
-async function confirmStore(page) {
-  const response = await page.goto("https://www.sephora.com/happening/stores/newark", { waitUntil: "domcontentloaded", timeout: 30_000 })
-  await engine.readNavigation(response)
-  await acceptSitePrompts(page)
-  await engine.humanPause()
-  const confirmed = await page.evaluate(async (storeId) => {
-    const response = await fetch("/api/v3/util/stores?latitude=39.67951&longitude=-75.65265&radius=10", {
-      credentials: "include",
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(15_000),
-    })
-    if (!response.ok) return { status: response.status, ok: false }
-    const json = await response.json()
-    const store = (json.stores || []).find((item) => String(item.storeId) === storeId)
-    const address = store?.address || {}
-    const phone = String(address.phone || "").replace(/\D/g, "")
-    const ok = Boolean(
-      store &&
-        store.isBopisable === true &&
-        /christiana/i.test(address.address1 || "") &&
-        /newark/i.test(address.city || "") &&
-        String(address.postalCode || "").startsWith("19702") &&
-        phone === "3027389000",
-    )
-    return { status: response.status, ok, header: /CHRISTIANA/i.test(document.body?.innerText || "") && /19702/.test(document.body?.innerText || "") }
-  }, STORE_ID)
-  await engine.noteAccess(confirmed.status)
-  if (!confirmed.ok || !confirmed.header) throw new Error("store")
+const SEPHORA_MARKERS = ["christiana", "0644"]
+
+async function headerStore(page) {
+  return page.evaluate(() => (document.querySelector('[data-at="stores_and_services_header"]')?.innerText || "").replace(/\s+/g, " ").trim()).catch(() => "")
 }
 
-async function evaluateLimited(page, fn, arg, timeoutMs = 25_000) {
-  await page.setDefaultTimeout(timeoutMs)
-  try {
-    return await page.evaluate(fn, arg)
-  } catch (error) {
-      if (error instanceof Error && /timeout/i.test(error.message)) {
-      if (await engine.pageBlocked()) await engine.registerBlock()
-      await acceptSitePrompts(page)
-      await page.reload({ waitUntil: "domcontentloaded", timeout: 15_000 }).catch(() => {})
-      const where = page.url()
-      throw new Error(where ? `timeout ${where}` : "timeout")
+async function selectChristiana(page) {
+  if (/christiana/i.test(await headerStore(page))) return true
+  if (!/\/product\//i.test(page.url())) return false
+  await page.evaluate(() => {
+    const label = [...document.querySelectorAll("label, [role='button']")].find((el) => /buy online & pick up/i.test(el.innerText || ""))
+    label?.click()
+  }).catch(() => {})
+  await page.waitForFunction(() => {
+    const line = [...document.querySelectorAll("label, [role='button']")].map((el) => el.innerText || "").find((text) => /buy online & pick up/i.test(text)) || ""
+    const level = document.querySelector('[data-at="pickup_stock_level_label"]')?.innerText || ""
+    return /in stock|out of stock|limited stock|not available/i.test(`${line} ${level}`)
+  }, null, { timeout: 20_000 }).catch(() => {})
+  if (/christiana/i.test(await headerStore(page))) return true
+  await page.evaluate(() => {
+    const level = document.querySelector('[data-at="pickup_stock_level_label"]')
+    const storeButton = level?.parentElement?.querySelector("button")
+    storeButton?.click()
+  }).catch(() => {})
+  await page.waitForFunction(() => /check other stores|nearby stores|choose a store/i.test(document.body?.innerText || ""), null, { timeout: 8_000 }).catch(() => {})
+  await page.evaluate(() => {
+    const nodes = [...document.querySelectorAll("button, [role='button'], a, span")]
+    const other = nodes.find((el) => /^(check other stores|nearby stores)$/i.test((el.innerText || "").replace(/\s+/g, " ").trim()))
+    if (other) {
+      other.click()
+      return
     }
-    throw error
-  } finally {
-    await page.setDefaultTimeout(30_000)
+    const header = (document.querySelector('[data-at="stores_and_services_header"]')?.innerText || "").replace(/\s+/g, " ").trim()
+    const name = header.split("•")[0].replace(/shop store & delivery/i, "").trim()
+    if (!name) return
+    const named = nodes.find((el) => (el.innerText || "").replace(/\s+/g, " ").trim() === name)
+    named?.click()
+  }).catch(() => {})
+  await page.waitForFunction(() => /choose a store/i.test(document.body?.innerText || ""), null, { timeout: 8_000 }).catch(() => {})
+  await page.evaluate(() => {
+    const dialog = [...document.querySelectorAll("[role='dialog'], [data-at='modal_dialog']")].find((el) => /choose a store/i.test(el.innerText || ""))
+    if (!dialog || /christiana/i.test(dialog.innerText || "")) return
+    const field = dialog.querySelector('input[name="currentLocation"], input[placeholder*="ZIP" i], input[placeholder*="City" i]')
+    if (!field) return
+    field.focus()
+    field.value = "19702"
+    field.dispatchEvent(new Event("input", { bubbles: true }))
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+  }).catch(() => {})
+  await page.waitForTimeout(1500)
+  const chose = await page.evaluate(() => {
+    const dialog = [...document.querySelectorAll("[role='dialog'], [data-at='modal_dialog']")].find((el) => /choose a store/i.test(el.innerText || ""))
+    if (!dialog || !/christiana/i.test(dialog.innerText || "")) return false
+    const rows = [...dialog.querySelectorAll("button, [role='button'], li, label, article, div")]
+      .filter((el) => /christiana mall/i.test(el.innerText || "") && (el.innerText || "").replace(/\s+/g, " ").trim().length < 280)
+      .sort((a, b) => (a.innerText || "").length - (b.innerText || "").length)
+    rows[0]?.click()
+    const choose = [...dialog.querySelectorAll("button, [role='button']")].find((el) => /choose this store/i.test(el.innerText || ""))
+    choose?.click()
+    return Boolean(choose)
+  }).catch(() => false)
+  if (chose) {
+    await page.waitForFunction(() => /christiana/i.test(document.querySelector('[data-at="stores_and_services_header"]')?.innerText || ""), null, { timeout: 15_000 }).catch(() => {})
+    if (/christiana/i.test(await headerStore(page))) return true
   }
+  await page.evaluate(() => {
+    document.cookie = "preferredStore=0644; path=/; domain=.sephora.com"
+  }).catch(() => {})
+  const back = page.url()
+  const reopened = await page.reload({ waitUntil: "domcontentloaded", timeout: 45_000 }).catch(() => null)
+  if (reopened) await engine.readNavigation(reopened)
+  await acceptSitePrompts(page)
+  if (!/\/product\//i.test(page.url()) && back.startsWith("https://www.sephora.com/")) {
+    const opened = await page.goto(back, { waitUntil: "domcontentloaded", timeout: 45_000 })
+    await engine.readNavigation(opened)
+  }
+  await page.evaluate(() => {
+    const label = [...document.querySelectorAll("label, [role='button']")].find((el) => /buy online & pick up/i.test(el.innerText || ""))
+    label?.click()
+  }).catch(() => {})
+  await page.waitForTimeout(1500)
+  return /christiana/i.test(await headerStore(page))
+}
+
+async function keepChristiana(page) {
+  const ok = await selectChristiana(page)
+  if (ok) await engine.rememberStore(page)
+  return ok
+}
+
+async function confirmStore(page) {
+  await acceptSitePrompts(page)
+  if (!/\/product\//i.test(page.url())) return
+  if (!(await keepChristiana(page))) throw new Error("store")
 }
 
 async function categoryIds(page, group) {
@@ -196,47 +243,41 @@ async function categoryIds(page, group) {
     return html.match(/"categoryId":"(cat[0-9]+)"/)?.[1] || ""
   }).catch(() => "")
   if (/^cat[0-9]+$/.test(shopId)) found.push(shopId)
-  for (const label of spec.labels) {
-    await engine.humanPause()
-    const id = await evaluateLimited(page, async (label) => {
-      const response = await fetch(`/api/v2/catalog/search?type=keyword&q=${encodeURIComponent(label)}&pageSize=1&currentPage=1&loc=en-US`, {
-        credentials: "include",
-        headers: { accept: "application/json" },
-        signal: AbortSignal.timeout(15_000),
-      })
-      if (!response.ok) return { status: response.status, id: "" }
-      const json = await response.json()
-      const names = json.categories || []
-      const wanted = label.toLowerCase()
-      const hit = names.find((item) => String(item.displayName || "").toLowerCase() === wanted) || names.find((item) => String(item.displayName || "").toLowerCase().startsWith(wanted))
-      return { status: response.status, id: String(hit?.nodeStr || hit?.categoryId || "") }
-    }, label)
-    await engine.noteAccess(id.status, `https://www.sephora.com/api/v2/catalog/search?q=${encodeURIComponent(label)}`)
-    if (/^cat[0-9]+$/.test(id.id)) found.push(id.id)
-  }
-  return [...new Set([...found, ...spec.fallback])]
+  return [...new Set([...found, ...spec.fallback])].slice(0, 1)
+}
+
+function productHref(item) {
+  if (typeof item?.pageUrl === "string" && item.pageUrl.startsWith("https://www.sephora.com/")) return item.pageUrl
+  const target = String(item?.targetUrl || "")
+  if (target.startsWith("https://www.sephora.com/")) return target
+  if (target.startsWith("/")) return `https://www.sephora.com${target}`
+  return ""
+}
+
+async function openProductPage(page, item) {
+  const href = productHref(item)
+  if (!href) return
+  if (page.url().includes(item.productId)) return
+  const opened = await page.goto(href, { waitUntil: "domcontentloaded", timeout: 45_000 })
+  await engine.readNavigation(opened)
+  await acceptSitePrompts(page)
 }
 
 async function fillSku(page, item) {
   if (/^[0-9]{5,12}$/.test(item.skuId) && item.brand && item.name) return item
-  const result = await evaluateLimited(page, async (productId) => {
-    const response = await fetch(`/api/v2/catalog/products/${productId}?loc=en-US`, {
-      credentials: "include",
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(15_000),
-    })
-    if (!response.ok) return { status: response.status, skuId: "", brand: "", name: "" }
-    const json = await response.json()
-    const current = json.currentSku || json.productDetails?.currentSku || {}
-    const details = json.productDetails || json
-    return {
-      status: response.status,
-      skuId: String(current.skuId || ""),
-      brand: String(details.brand?.displayName || json.brandName || ""),
-      name: String(details.displayName || json.displayName || ""),
-    }
-  }, item.productId)
-  await engine.noteAccess(result.status, `https://www.sephora.com/api/v2/catalog/products/${item.productId}`)
+  const result = await page.evaluate(() => {
+    const heading = document.querySelector("h1")
+    const name = (heading?.innerText || "").replace(/\s+/g, " ").trim()
+    const brandLink = [...document.querySelectorAll('a[href*="/brand/"]')].find((el) => {
+      const text = (el.textContent || "").replace(/\s+/g, " ").trim()
+      return text && name.toLowerCase().startsWith(text.toLowerCase())
+    }) || document.querySelector('[data-at="brand_name"]')
+    const brand = (brandLink?.textContent || "").replace(/\s+/g, " ").trim()
+    const skuId = new URL(location.href).searchParams.get("skuId") || ""
+    const html = document.documentElement?.innerHTML || ""
+    const htmlSku = html.match(/"skuId"\s*:\s*"([0-9]{5,12})"/)?.[1] || ""
+    return { name, brand, skuId: skuId || htmlSku }
+  }).catch(() => ({ name: "", brand: "", skuId: "" }))
   return {
     ...item,
     skuId: /^[0-9]{5,12}$/.test(item.skuId) ? item.skuId : /^[0-9]{5,12}$/.test(result.skuId) ? result.skuId : "",
@@ -272,132 +313,108 @@ async function anchorItems(page) {
   })
 }
 
-async function listingPage(page, categoryId, currentPage) {
+async function listingPage(page, group, currentPage) {
   await engine.humanPause()
-  const result = await evaluateLimited(page, async ({ categoryId, currentPage }) => {
-    const response = await fetch(`/api/v2/catalog/categories/${categoryId}/products?currentPage=${currentPage}&pageSize=60&loc=en-US`, {
-      credentials: "include",
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(20_000),
-    })
-    if (!response.ok) return { status: response.status, products: [] }
-    const json = await response.json()
-    const products = (json.products || []).map((item) => ({
-      productId: String(item.productId || ""),
-      brand: String(item.brandName || ""),
-      name: String(item.displayName || ""),
-      targetUrl: String(item.targetUrl || ""),
-      skuId: String(item.currentSku?.skuId || ""),
-    }))
-    return { status: response.status, products }
-  }, { categoryId, currentPage })
-  await engine.noteAccess(result.status, `https://www.sephora.com/api/v2/catalog/categories/${categoryId}/products?currentPage=${currentPage}`)
-  return result.products.filter((item) => /^P[0-9]{4,12}$/.test(item.productId) && /^[0-9]{5,12}$/.test(item.skuId))
+  const spec = SHOPS[group] || SHOPS.perfume
+  const url = currentPage > 1 ? `${spec.shop}${spec.shop.includes("?") ? "&" : "?"}currentPage=${currentPage}` : spec.shop
+  const opened = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 })
+  await engine.readNavigation(opened)
+  await acceptSitePrompts(page)
+  return (await anchorItems(page)).filter((item) => /^P[0-9]{4,12}$/.test(item.productId))
 }
 
-async function pickupSkus(page, productId, skuId) {
-  const result = await evaluateLimited(
-    page,
-    async ({ productId, skuId }) => {
-      const response = await fetch(`/api/v3/users/profiles/current/ropisproduct/${productId}?preferedSku=${skuId}&countryCode=US&loc=en-US`, {
-        credentials: "include",
-        headers: { accept: "application/json" },
-        signal: AbortSignal.timeout(12_000),
-      })
-      if (!response.ok) return { status: response.status, skus: [] }
-      const json = await response.json()
-      const rows = [json.currentSku, ...(json.regularChildSkus || [])].filter(Boolean)
-      const skus = []
-      for (const sku of rows) {
-        if (!/^[0-9]{5,12}$/.test(String(sku.skuId || ""))) continue
-        const flags = sku.actionFlags || {}
-        const status = String(flags.availabilityStatus || "")
-        const pickup = flags.isBopisableStore === true && flags.isAddToPickupBasket === true && sku.isOutOfStock !== true && /^(in stock|limited stock)$/i.test(status)
-        const alt = (sku.alternateImages || []).map((image) => image.altText || "").find((text) => /mL|fl oz/i.test(text)) || ""
-        const ml = alt.match(/(\d+(?:\.\d+)?)\s*mL/i)
-        const oz = alt.match(/(\d+(?:\.\d+)?)\s*fl oz/i)
-        const volume = ml ? `${ml[1]} ml` : oz ? `${oz[1]} oz` : ""
-        const kind = String(sku.variationType || "")
-        const value = String(sku.variationValue || "").replace(/\s+/g, " ").trim()
-        const colored = /color|shade|scent/i.test(kind)
-        const sized = /size|volume|amount/i.test(kind) || (!colored && /\d|oz|ml/i.test(value))
-        let color = ""
-        let size = volume
-        if (colored) color = value
-        else if (sized) size = value || volume
-        else if (value && volume) {
-          color = value
-          size = volume
-        } else if (value) color = value
-        const images = [`https://www.sephora.com/productimages/sku/s${sku.skuId}-main-zoom.jpg?imwidth=800`]
-        for (const image of sku.alternateImages || []) {
-          const raw = image.imageUrl || image.url || ""
-          if (!raw || /swatch|\.mp4|\.webm|\.m3u8|\/video(?:s|player)?\/|video[-_](?:thumb|poster|tile|preview)/i.test(raw)) continue
-          if (/\bvideo\b/i.test(image.altText || "")) continue
-          const absolute = new URL(raw, "https://www.sephora.com").toString().split("?")[0]
-          if (!images.includes(absolute)) images.push(absolute)
-        }
-        skus.push({
-          skuId: String(sku.skuId),
-          listPrice: String(sku.listPrice || ""),
-          salePrice: String(sku.salePrice || ""),
-          color,
-          size,
-          pickup,
-          images,
-        })
+async function readPickupPanel(page) {
+  await page.evaluate(() => {
+    const label = [...document.querySelectorAll("label, [role='button']")].find((el) => /buy online & pick up/i.test(el.innerText || ""))
+    label?.click()
+  }).catch(() => {})
+  await page.waitForFunction(() => {
+    const panel = document.querySelector('[data-at="pickup_stock_level_label"]')?.closest("div")?.innerText || ""
+    return /limited stock|in stock|out of stock|in-store pickup|in store pickup/i.test(panel)
+  }, null, { timeout: 15_000 }).catch(() => {})
+}
+
+async function pickupSkus(page, productId, skuId, item = null) {
+  if (item) await openProductPage(page, item)
+  if (!(await keepChristiana(page))) throw new Error("store")
+  await readPickupPanel(page)
+  const payload = await page.evaluate(() => {
+    const header = document.querySelector('[data-at="stores_and_services_header"]')?.innerText || ""
+    const line = [...document.querySelectorAll("label, [role='button']")].map((el) => el.innerText || "").find((text) => /buy online & pick up/i.test(text)) || ""
+    const level = document.querySelector('[data-at="pickup_stock_level_label"]')?.innerText || ""
+    const offered = document.querySelector('[data-at="pickup_not_offered_label"]')?.innerText || ""
+    let node = document.querySelector('[data-at="pickup_stock_level_label"]')
+    let panel = ""
+    while (node && node !== document.body) {
+      const text = (node.innerText || "").replace(/\s+/g, " ").trim()
+      if (/in-store pickup|in store pickup/i.test(text) && text.length < 600) {
+        panel = text
+        break
       }
-      return { status: response.status, skus }
-    },
-    { productId, skuId },
-    35_000,
-  )
-  await engine.noteAccess(result.status, `https://www.sephora.com/api/v3/users/profiles/current/ropisproduct/${productId}`)
-  return result.skus
+      node = node.parentElement
+    }
+    const pickupText = `${header}\n${line}\n${level}\n${offered}\n${panel}`.slice(0, 1200)
+    const text = (document.body?.innerText || "").slice(0, 20000)
+    const colors = []
+    const sizes = []
+    for (const el of document.querySelectorAll("[aria-label]")) {
+      const label = (el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim()
+      if (/^colou?r\b/i.test(label)) {
+        const color = label.replace(/^colou?r\s*[:\-]?\s*/i, "").trim()
+        if (color && !colors.includes(color)) colors.push(color)
+      }
+      if (/^size\b/i.test(label)) {
+        const size = label.replace(/^size\s*[:\-]?\s*/i, "").trim()
+        if (size && !sizes.includes(size)) sizes.push(size)
+      }
+      const volume = label.match(/(\d+(?:\.\d+)?)\s*(fl\.?\s*oz|oz|ml)\b/i)
+      if (volume) {
+        const size = `${volume[1]} ${/ml/i.test(volume[2]) ? "ml" : "oz"}`
+        if (!sizes.includes(size)) sizes.push(size)
+      }
+    }
+    const images = []
+    for (const image of document.querySelectorAll("img")) {
+      const src = image.currentSrc || image.src || ""
+      if (!/^https:\/\//.test(src) || /swatch|sprite|logo|icon|\.svg|placeholder|\.mp4|\.webm|\.m3u8|\/video(?:s|player)?\//i.test(src)) continue
+      const clean = src.split("?")[0]
+      if (!images.includes(clean) && images.length < 8) images.push(clean)
+    }
+    const skuFromUrl = new URL(location.href).searchParams.get("skuId") || ""
+    return { text, pickupText, colors, sizes, images, skuFromUrl }
+  })
+  const sku = /^[0-9]{5,12}$/.test(skuId) ? skuId : payload.skuFromUrl
+  if (!/^[0-9]{5,12}$/.test(sku)) return []
+  const amounts = [...String(payload.text || "").matchAll(/\$\s*([0-9]+(?:\.[0-9]{2})?)/g)].map((match) => match[1])
+  const first = amounts[0] || ""
+  const second = amounts[1] || ""
+  const listPrice = second && Number(second) > Number(first) ? second : first
+  const salePrice = second && Number(second) < Number(first) ? second : first
+  const pickup = storePickup(payload.pickupText, SEPHORA_MARKERS) === true
+  const images = payload.images.length
+    ? payload.images
+    : [`https://www.sephora.com/productimages/sku/s${sku}-main-zoom.jpg?imwidth=800`]
+  const colors = payload.colors.length ? payload.colors : [""]
+  const sizes = payload.sizes.length ? payload.sizes : [""]
+  return colors.flatMap((color) => sizes.map((size) => ({
+    skuId: sku,
+    listPrice,
+    salePrice,
+    color,
+    size,
+    pickup,
+    images,
+  })))
 }
 
 function stopped(error) {
-  return engine.halted || (error instanceof Error && (error.message === BLOCK_MESSAGE || scanMessage(error.message) !== ""))
+  return engine.halted || (error instanceof Error && (error.message === BLOCK_MESSAGE || error.message === "store" || scanMessage(error.message) !== ""))
 }
 
 async function readCatalogCopy(page, productId) {
   if (!/^P[0-9]{4,12}$/.test(productId)) return ""
   try {
-    const result = await evaluateLimited(page, async (productId) => {
-      const response = await fetch(`/api/v2/catalog/products/${productId}?loc=en-US`, {
-        credentials: "include",
-        headers: { accept: "application/json" },
-        signal: AbortSignal.timeout(15_000),
-      })
-      if (!response.ok) return { status: response.status, text: "" }
-      const json = await response.json()
-      const details = json.productDetails || json
-      const current = json.currentSku || details.currentSku || {}
-      const parts = []
-      const take = (value) => {
-        if (typeof value === "string") parts.push(value)
-        else if (Array.isArray(value)) value.forEach(take)
-        else if (value && typeof value === "object") {
-          if (typeof value.name === "string" && typeof value.description === "string") parts.push(`${value.name}: ${value.description}`)
-          else if (typeof value.description === "string") parts.push(value.description)
-          else if (typeof value.content === "string") parts.push(value.content)
-        }
-      }
-      take(details.longDescription)
-      take(details.shortDescription)
-      take(details.suggestedUsage)
-      take(details.ingredients)
-      take(details.whatItIs)
-      take(current.ingredientDesc)
-      take(current.highlights)
-      take(details.fragrance)
-      take(details.notes)
-      return { status: response.status, text: parts.join("\n\n") }
-    }, productId)
-    if (result.status === 403 || result.status === 429) {
-      await engine.noteAccess(result.status, `https://www.sephora.com/api/v2/catalog/products/${productId}`)
-    }
-    return engine.productCopy(result.text)
+    return await engine.readProductCopy(page)
   } catch (error) {
     if (stopped(error)) throw error
     return ""
@@ -406,7 +423,7 @@ async function readCatalogCopy(page, productId) {
 
 function placeForItem(item, group) {
   const text = `${item?.name || ""} ${item?.targetUrl || ""}`.toLowerCase()
-  if (/gift set|gift-set|value set|value-set/.test(text)) return PLACES.sets
+  if (/gift set|gift-set|value set|value-set|\bsets?\b/.test(text)) return PLACES.sets
   if (/eau de parfum|eau de toilette|perfume|parfum|cologne|fragrance|eau-de-parfum|eau-de-toilette/.test(text)) return PLACES.perfume
   if (/lipstick|mascara|foundation|concealer|eyeshadow|makeup|lip-gloss|lip gloss|blush/.test(text)) return PLACES.makeup
   if (/moisturizer|moisturiser|serum|cleanser|sunscreen|skin care|skin-care|skincare|face cream|face-cream/.test(text)) return PLACES.skincare
@@ -478,29 +495,7 @@ function shelfPrice(product, next) {
 }
 
 async function confirmStoreData(page) {
-  const confirmed = await page.evaluate(async (storeId) => {
-    const response = await fetch("/api/v3/util/stores?latitude=39.67951&longitude=-75.65265&radius=10", {
-      credentials: "include",
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(15_000),
-    })
-    if (!response.ok) return { status: response.status, ok: false }
-    const json = await response.json()
-    const store = (json.stores || []).find((item) => String(item.storeId) === storeId)
-    const address = store?.address || {}
-    const phone = String(address.phone || "").replace(/\D/g, "")
-    const ok = Boolean(
-      store &&
-        store.isBopisable === true &&
-        /christiana/i.test(address.address1 || "") &&
-        /newark/i.test(address.city || "") &&
-        String(address.postalCode || "").startsWith("19702") &&
-        phone === "3027389000",
-    )
-    return { status: response.status, ok }
-  }, STORE_ID)
-  await engine.noteAccess(confirmed.status)
-  if (!confirmed.ok) throw new Error("store")
+  await confirmStore(page)
 }
 
 async function updateExisting() {
@@ -540,7 +535,7 @@ async function updateExisting() {
     if (await engine.pageBlocked()) await engine.registerBlock()
     let ready = false
     try {
-      const skus = await pickupSkus(page, productId, skuId)
+      const skus = await pickupSkus(page, productId, skuId, { productId, skuId, pageUrl: String(product.sourceUrl || "") })
       const hit = skus.find((sku) => sku.skuId === skuId) || skus.find((sku) => sku.pickup) || skus[0]
       if (hit) {
         const list = money(hit.listPrice)
@@ -594,6 +589,7 @@ async function importPicked(page, items, group, limit, direct) {
     if (added >= limit) break
     let item = raw
     try {
+      await openProductPage(page, raw)
       item = await fillSku(page, raw)
     } catch (error) {
       if (stopped(error)) throw error
@@ -606,7 +602,7 @@ async function importPicked(page, items, group, limit, direct) {
     }
     let skus = []
     try {
-      skus = await pickupSkus(page, item.productId, item.skuId)
+      skus = await pickupSkus(page, item.productId, item.skuId, item)
     } catch (error) {
       if (stopped(error)) throw error
       skus = []
@@ -649,7 +645,6 @@ async function addNew(group, limit, productUrl) {
   await keepScannerPage(page)
   await acceptSitePrompts(page)
   await confirmStore(page)
-  await engine.ensureDelawareStore(page)
   if (direct || engine.singleStep()) {
     await importPicked(page, direct ? [direct] : [], group, 1, true)
     return
@@ -690,7 +685,7 @@ async function addNew(group, limit, productUrl) {
       await writeProgress({ running: true, message: `მუშავდება ${added} / ${limit}`, result: null, error: null })
       let links = []
       try {
-        links = await listingPage(page, categoryId, currentPage)
+        links = await listingPage(page, group, currentPage)
       } catch (error) {
         if (stopped(error)) throw error
         break
@@ -717,7 +712,7 @@ async function addNew(group, limit, productUrl) {
           if (await engine.pageBlocked()) await engine.registerBlock()
           let skus = []
           try {
-            skus = await pickupSkus(page, item.productId, item.skuId)
+            skus = await pickupSkus(page, item.productId, item.skuId, item)
           } catch (error) {
             if (stopped(error)) throw error
             if (await engine.pageBlocked()) await engine.registerBlock()

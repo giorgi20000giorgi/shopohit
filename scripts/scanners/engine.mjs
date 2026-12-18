@@ -45,10 +45,18 @@ const AD_HOSTS = [
   "datadoghq.com",
   "bat.bing.com",
   "analytics.tiktok.com",
+  "tiktok.com",
+  "facebook.com",
+  "pinterest.com",
+  "pinimg.com",
+  "bazaarvoice.com",
+  "rokt.com",
+  "rokt-api.com",
   "sc-static.net",
 ]
 const BLOCK_RE = /just a moment|attention required|verify you are human|access denied|pardon our interruption|you have been blocked|cf-browser-verification/i
-const BLOCK_ROTATIONS = 3
+const BLOCK_ROTATIONS = 1
+const STORE_MEMORY_MS = 12 * 60 * 60 * 1000
 const STORE_HOSTS = ["macys.com", "macysassets.com", "sephora.com", "bjs.com", "costco.com", "costco-static.com", "scene7.com"]
 export const BLOCK_MESSAGE = "მაღაზიამ დროებით დაბლოკა წვდომა. სესია დაიხურა."
 
@@ -498,12 +506,24 @@ function cleanLabel(value, max) {
   return String(value || "").replace(/\s+/g, " ").trim().slice(0, max)
 }
 
+function listedColor(value) {
+  const name = cleanLabel(value, 80)
+  if (!name || /^(no\s*colou?r|none|n\/a|not\s+applicable)$/i.test(name)) return ""
+  return name
+}
+
+function listedSize(value) {
+  const name = cleanLabel(value, 40)
+  if (!name || /^(no\s*size|one\s*size|os)$/i.test(name)) return ""
+  return name
+}
+
 /** Every color × size (or volume) the store page listed. Pickup sets qty. */
 export function variantMatrix(rows, { requirePickup = true } = {}) {
   const merged = new Map()
   for (const row of Array.isArray(rows) ? rows : []) {
-    const color = cleanLabel(row?.color, 80)
-    const size = cleanLabel(row?.size, 40)
+    const color = listedColor(row?.color)
+    const size = listedSize(row?.size)
     const key = `${color.toLowerCase()}\u0000${size.toLowerCase()}`
     const images = []
     for (const url of Array.isArray(row?.images) ? row.images : []) {
@@ -525,12 +545,18 @@ export function variantMatrix(rows, { requirePickup = true } = {}) {
   for (const row of merged.values()) {
     const key = row.color.toLowerCase()
     if (!groups.has(key)) {
-      const name = row.color || "One"
+      const name = row.color
       groups.set(key, { name, hex: colorHex(name), imageUrls: [], sizes: [] })
     }
     const group = groups.get(key)
     for (const url of row.images) if (!group.imageUrls.includes(url)) group.imageUrls.push(url)
-    const label = row.size || "1"
+    const label = row.size
+    if (!label) {
+      if (group.sizes.length === 0) group.sizes.push({ label: "", qty: row.pickup ? 1 : 0 })
+      else if (!group.sizes.some((item) => item.label) && row.pickup) group.sizes[0].qty = 1
+      continue
+    }
+    group.sizes = group.sizes.filter((item) => item.label)
     const size = group.sizes.find((item) => item.label.toLowerCase() === label.toLowerCase())
     if (!size) group.sizes.push({ label, qty: row.pickup ? 1 : 0 })
     else if (row.pickup) size.qty = 1
@@ -540,8 +566,8 @@ export function variantMatrix(rows, { requirePickup = true } = {}) {
 
 /** Colors and sizes listed on the page, crossed with one pickup answer when the store has no per-sku map. */
 export function rowsFromChoices(colors, sizes, images, pickup) {
-  const colorNames = [...new Set((colors || []).map((name) => cleanLabel(name, 80)).filter(Boolean))]
-  const sizeNames = [...new Set((sizes || []).map((name) => cleanLabel(name, 40)).filter((name) => name && !/^one size$/i.test(name)))]
+  const colorNames = [...new Set((colors || []).map((name) => listedColor(name)).filter(Boolean))]
+  const sizeNames = [...new Set((sizes || []).map((name) => listedSize(name)).filter(Boolean))]
   const photos = (Array.isArray(images) ? images : []).filter((url) => typeof url === "string" && !videoThumbnail(url))
   if (colorNames.length && sizeNames.length) {
     return colorNames.flatMap((color) => sizeNames.map((size) => ({ color, size, pickup: pickup === true, images: photos })))
@@ -549,6 +575,37 @@ export function rowsFromChoices(colors, sizes, images, pickup) {
   if (colorNames.length) return colorNames.map((color) => ({ color, size: "", pickup: pickup === true, images: photos }))
   if (sizeNames.length) return sizeNames.map((size) => ({ color: "", size, pickup: pickup === true, images: photos }))
   return [{ color: "", size: "", pickup: pickup === true, images: photos }]
+}
+
+const PICKUP_READY = /\b(?:in-warehouse|in warehouse|in-store|in store|store pickup|free pickup|pick[\s-]?up today|in stock|available)\b/i
+const PICKUP_BLOCKED = /out of stock|unavailable|not available|sold out/i
+
+/** Pickup is true only when a Delaware marker sits next to a shared ready phrase. */
+export function storePickup(text, markers) {
+  const lower = String(text || "").toLowerCase()
+  const needles = (Array.isArray(markers) ? markers : []).map((marker) => String(marker || "").toLowerCase()).filter(Boolean)
+  if (!needles.length) return null
+  let available = false
+  let unavailable = false
+  let found = false
+  for (const marker of needles) {
+    let from = 0
+    let hits = 0
+    while (from < lower.length && hits < 6) {
+      const at = lower.indexOf(marker, from)
+      if (at < 0) break
+      found = true
+      hits += 1
+      const slice = lower.slice(Math.max(0, at - 180), at + 220)
+      if (PICKUP_BLOCKED.test(slice)) unavailable = true
+      else if (PICKUP_READY.test(slice)) available = true
+      from = at + marker.length
+    }
+  }
+  if (!found) return null
+  if (available && !unavailable) return true
+  if (unavailable && !available) return false
+  return null
 }
 
 const DELAWARE_PICKUP = {
@@ -890,8 +947,9 @@ export class BaseScannerEngine {
       if (status === 404 || /\/error\/404(?:$|[/?#])/i.test(url)) {
         throw new Error(failureMessage({ status: 404, url, why: "404" }))
       }
-      if (status === 403 || status === 429) {
-        if (attempt === BLOCK_ROTATIONS) await this.registerBlock({ status, url, why: "http" })
+      if (status === 429) await this.registerBlock({ status, url, why: "http" })
+      if (status === 403) {
+        if (attempt >= BLOCK_ROTATIONS) await this.registerBlock({ status, url, why: "http" })
         console.error(`HTTP ${status} — ახალი Bright Data სესია ${attempt + 1}/${BLOCK_ROTATIONS}`)
         try {
           current = await this.replaceSession(url.startsWith("https://") ? url : this.homeUrl)
@@ -986,7 +1044,7 @@ export class BaseScannerEngine {
     const gate = (route) => {
       const request = route.request()
       const type = request.resourceType()
-      if (videoRequest(request.url(), type, request.headers()) || (this.refreshMode && (type === "image" || type === "media" || type === "font"))) {
+      if (videoRequest(request.url(), type, request.headers()) || adRequest(request.url()) || type === "image" || type === "media" || type === "font") {
         route.abort().catch(() => {})
         return
       }
@@ -1029,9 +1087,22 @@ export class BaseScannerEngine {
     if (this.page) return this.pageAlias || this.page
     await this.connectBrowser()
     if (!home) return this.pageAlias || this.page
-    const response = await this.page.goto(this.homeUrl, { waitUntil: "domcontentloaded", timeout: 45_000 })
-    await this.readNavigation(response)
-    return this.pageAlias || this.page
+    const target = this.linkUrl || this.homeUrl
+    let last = null
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await this.page.goto(target, { waitUntil: "domcontentloaded", timeout: 60_000 })
+        await this.readNavigation(response)
+        return this.pageAlias || this.page
+      } catch (error) {
+        last = error
+        const message = error instanceof Error ? `${error.name} ${error.message}` : String(error || "")
+        if (!/timeout/i.test(message) || attempt >= 1) throw error
+        await this.closeBrowser()
+        await this.connectBrowser()
+      }
+    }
+    throw last
   }
 
   async connectBrowser() {
@@ -1062,6 +1133,7 @@ export class BaseScannerEngine {
     for (const permission of this.permissions || []) {
       await withTimeout(this.context.grantPermissions([permission], { origin }), 4_000, "permission").catch(() => {})
     }
+    await this.restoreStoreMemory()
     const page = await this.context.newPage()
     await this.installTrafficFilter(page)
     await page.setViewportSize({ width: 1366, height: 900 }).catch(() => {})
@@ -1108,10 +1180,11 @@ export class BaseScannerEngine {
       for (let attempt = 0; attempt <= BLOCK_ROTATIONS; attempt += 1) {
         last = await proto.call(engine.page, fn, arg)
         const status = last && typeof last === "object" && !Array.isArray(last) ? Number(last.status) || 0 : 0
-        if (status !== 403 && status !== 429) return last
+        if (status === 429) await engine.registerBlock({ status, url, why: "http" })
+        if (status !== 403) return last
         const seen = await engine.pageUrl()
         if (seen.startsWith("https://")) url = seen
-        if (attempt === BLOCK_ROTATIONS) await engine.registerBlock({ status, url, why: "http" })
+        if (attempt >= BLOCK_ROTATIONS) await engine.registerBlock({ status, url, why: "http" })
         console.error(`HTTP ${status} — ახალი Bright Data სესია ${attempt + 1}/${BLOCK_ROTATIONS}`)
         try {
           await engine.replaceSession(url.startsWith("https://") ? url : engine.homeUrl)
@@ -1452,6 +1525,89 @@ export class BaseScannerEngine {
     return priceOf(cost, compareCost)
   }
 
+  storeMemoryPath() {
+    return path.join(dataDirectory, "scanner-sessions", `${this.store}.json`)
+  }
+
+  cookieForStore(cookie) {
+    const domain = String(cookie?.domain || "").replace(/^\./, "").toLowerCase()
+    const host = new URL(this.homeUrl).hostname.replace(/^www\./, "").toLowerCase()
+    return Boolean(domain) && (domain === host || domain.endsWith(`.${host}`) || host.endsWith(`.${domain}`))
+  }
+
+  async readStoreMemory() {
+    try {
+      const parsed = JSON.parse(await readFile(this.storeMemoryPath(), "utf8"))
+      const savedAt = Date.parse(parsed?.savedAt)
+      if (!Number.isFinite(savedAt)) return null
+      const now = Date.now()
+      const cookies = (Array.isArray(parsed.cookies) ? parsed.cookies : []).filter((cookie) => {
+        if (!cookie?.name || !this.cookieForStore(cookie)) return false
+        if (cookie.expires > 0) return cookie.expires * 1000 > now
+        return now - savedAt < STORE_MEMORY_MS
+      })
+      const localStorage = parsed.localStorage && typeof parsed.localStorage === "object" ? parsed.localStorage : {}
+      const sessionStorage = parsed.sessionStorage && typeof parsed.sessionStorage === "object" ? parsed.sessionStorage : {}
+      if (!cookies.length && now - savedAt >= STORE_MEMORY_MS) return null
+      return { cookies, localStorage, sessionStorage }
+    } catch {
+      return null
+    }
+  }
+
+  async restoreStoreMemory() {
+    if (!this.context) return
+    const saved = await this.readStoreMemory()
+    if (!saved) return
+    if (saved.cookies.length) await this.context.addCookies(saved.cookies).catch(() => {})
+    await this.context.addInitScript((memory) => {
+      try {
+        for (const [key, value] of Object.entries(memory.localStorage || {})) localStorage.setItem(key, String(value))
+      } catch {
+        /* cookies can still select the branch */
+      }
+      try {
+        for (const [key, value] of Object.entries(memory.sessionStorage || {})) sessionStorage.setItem(key, String(value))
+      } catch {
+        /* cookies can still select the branch */
+      }
+      for (const cookie of memory.cookies || []) {
+        if (!cookie?.name || cookie.httpOnly) continue
+        const parts = [`${cookie.name}=${cookie.value}`, `path=${cookie.path || "/"}`]
+        if (cookie.domain) parts.push(`domain=${cookie.domain}`)
+        if (cookie.secure) parts.push("secure")
+        document.cookie = parts.join("; ")
+      }
+    }, saved).catch(() => {})
+  }
+
+  async rememberStore(page) {
+    const target = page || this.page
+    if (!target || !this.context) return
+    const cookies = (await this.context.cookies().catch(() => [])).filter((cookie) => this.cookieForStore(cookie))
+    const storage = await target.evaluate(() => {
+      const take = (store) => {
+        const out = {}
+        try {
+          for (let index = 0; index < store.length; index += 1) {
+            const key = store.key(index) || ""
+            if (!key || /mparticle|constructor|rokt|analytics|gtm|adobe|amplitude/i.test(key)) continue
+            const value = store.getItem(key) || ""
+            if (!value || value.length > 8000) continue
+            out[key] = value
+          }
+        } catch {
+          /* storage can be blocked */
+        }
+        return out
+      }
+      return { localStorage: take(localStorage), sessionStorage: take(sessionStorage) }
+    }).catch(() => ({ localStorage: {}, sessionStorage: {} }))
+    const file = this.storeMemoryPath()
+    await mkdir(path.dirname(file), { recursive: true })
+    await writeFile(file, `${JSON.stringify({ savedAt: new Date().toISOString(), cookies, ...storage })}\n`)
+  }
+
   async ensureDelawareStore(page) {
     const target = page || this.page
     const spec = DELAWARE_PICKUP[this.store]
@@ -1479,7 +1635,10 @@ export class BaseScannerEngine {
       }).catch(() => "")
       return spec.ready.test(blob)
     }
-    if (await selectedStore()) return true
+    if (await selectedStore()) {
+      await this.rememberStore(target)
+      return true
+    }
     const pickerOpen = async () => (await target.getByRole("button", { name: /as my store/i }).count().catch(() => 0)) > 0
       || (await target.locator('input[placeholder*="zip" i], input[placeholder*="address" i]').count().catch(() => 0)) > 0
     if (!(await pickerOpen())) {
@@ -1505,10 +1664,15 @@ export class BaseScannerEngine {
     const save = target.getByRole("button", { name: saveName }).first()
     if (await save.count().catch(() => 0)) await save.click({ timeout: 5000 }).catch(() => {})
     await target.waitForTimeout(1500).catch(() => {})
-    if (await selectedStore()) return true
+    if (await selectedStore()) {
+      await this.rememberStore(target)
+      return true
+    }
     await target.reload({ waitUntil: "domcontentloaded", timeout: 45_000 }).catch(() => {})
     await target.waitForTimeout(1200).catch(() => {})
-    return selectedStore()
+    const ready = await selectedStore()
+    if (ready) await this.rememberStore(target)
+    return ready
   }
 
   async saveVariantPhotos(productId, matrix) {

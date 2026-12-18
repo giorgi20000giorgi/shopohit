@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react"
 import Link from "next/link"
 import { signIn, signOut } from "next-auth/react"
+import { AccountHub } from "@/components/account-hub"
+import type { AccountForwarder, AccountProfile, AccountViewId } from "@/lib/account/views"
 import { AppleMark, FacebookMark, GoogleMark } from "@/components/brand-marks"
 import { Logo } from "@/components/logo"
 import { Input } from "@/components/ui/input"
@@ -10,7 +12,6 @@ import { useI18n, usePageTitle } from "@/components/i18n-provider"
 import { registerWithEmail, signInWithEmail, type EmailAuthState } from "@/lib/auth/actions"
 import type { AccountProvider, SocialProvider } from "@/lib/auth/customers"
 import type { AccountOrder } from "@/lib/orders/present"
-import type { OrderProgress } from "@/lib/orders/status"
 
 const providers: SocialProvider[] = ["google", "facebook", "apple"]
 const initialEmailState: EmailAuthState = { error: null }
@@ -20,6 +21,9 @@ export function AccountView({
   enabled,
   error,
   orders,
+  profile,
+  forwarders,
+  view,
 }: {
   user: {
     name: string
@@ -30,12 +34,15 @@ export function AccountView({
   enabled: Record<SocialProvider, boolean>
   error: string | null
   orders: AccountOrder[]
+  profile: AccountProfile
+  forwarders: AccountForwarder[]
+  view: AccountViewId | ""
 }) {
   const { t } = useI18n()
   const [mode, setMode] = useState<"register" | "signin">("signin")
   const [pending, setPending] = useState<SocialProvider | "out" | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
-  usePageTitle(user ? t.account.title : mode === "register" ? t.account.registerTitle : t.account.signInTitle)
+  usePageTitle(user ? undefined : mode === "register" ? t.account.registerTitle : t.account.signInTitle)
   const notice = localError ?? errorMessage(error, t.account)
 
   async function start(provider: SocialProvider) {
@@ -58,15 +65,25 @@ export function AccountView({
     await signOut({ callbackUrl: "/account" })
   }
 
+  if (user) {
+    return (
+      <AccountHub
+        user={user}
+        orders={orders}
+        profile={profile}
+        forwarders={forwarders}
+        view={view}
+        signingOut={pending === "out"}
+        onSignOut={() => void leave()}
+      />
+    )
+  }
+
   return (
-    <div className={`mx-auto flex w-full flex-1 px-4 py-16 ${user ? "max-w-lg" : "max-w-md"}`}>
+    <div className="mx-auto flex w-full max-w-md flex-1 px-4 py-16">
       <div className="w-full rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
         <Logo />
-        {user ? (
-          <SignedIn user={user} pending={pending === "out"} onSignOut={leave} orders={orders} />
-        ) : (
-          <>
-            <h1 className="mt-8 text-2xl font-semibold tracking-tight">
+        <h1 className="mt-8 text-2xl font-semibold tracking-tight">
               {mode === "register" ? t.account.registerTitle : t.account.signInTitle}
             </h1>
             <p className="mt-2 text-sm leading-6 text-neutral-500">{t.account.lead}</p>
@@ -100,8 +117,6 @@ export function AccountView({
               {mode === "register" ? t.account.switchToSignIn : t.account.switchToRegister}
             </button>
             {notice ? <p className="mt-4 text-sm text-red-600">{notice}</p> : null}
-          </>
-        )}
       </div>
     </div>
   )
@@ -177,145 +192,6 @@ function EmailForm({ mode }: { mode: "register" | "signin" }) {
         {pending ? t.account.signingIn : mode === "register" ? t.account.create : t.account.signInTitle}
       </button>
     </form>
-  )
-}
-
-function SignedIn({
-  user,
-  pending,
-  onSignOut,
-  orders,
-}: {
-  user: { name: string; email: string; image: string; provider: AccountProvider | "" }
-  pending: boolean
-  onSignOut: () => void
-  orders: AccountOrder[]
-}) {
-  const { t, locale } = useI18n()
-  const label = user.name || user.email || t.account.title
-  const providerName =
-    user.provider === "google"
-      ? "Google"
-      : user.provider === "facebook"
-        ? "Facebook"
-        : user.provider === "apple"
-          ? "Apple"
-          : user.provider === "email"
-            ? t.account.email
-            : ""
-
-  return (
-    <>
-      <h1 className="mt-8 text-2xl font-semibold tracking-tight">{t.account.title}</h1>
-      <div className="mt-6 flex items-center gap-4">
-        <Avatar name={label} image={user.image} />
-        <div className="min-w-0">
-          <p className="text-sm text-neutral-500">{t.account.signedIn}</p>
-          <p className="truncate text-base font-semibold">{label}</p>
-        </div>
-      </div>
-      <dl className="mt-6 grid gap-3 text-sm">
-        {user.email ? (
-          <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-neutral-500">{t.account.email}</dt>
-            <dd className="truncate font-medium">{user.email}</dd>
-          </div>
-        ) : null}
-        {providerName ? (
-          <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-neutral-500">{t.account.via}</dt>
-            <dd className="font-medium">{providerName}</dd>
-          </div>
-        ) : null}
-      </dl>
-      <section className="mt-8">
-        <h2 className="text-sm font-semibold">{t.account.orders}</h2>
-        {orders.length === 0 ? (
-          <p className="mt-2 text-sm text-neutral-500">{t.account.noOrders}</p>
-        ) : (
-          <ul className="mt-3 grid gap-3">
-            {orders.map((order) => (
-              <li key={order.id} className="rounded-2xl border border-neutral-200 p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="text-sm font-semibold">{order.id}</p>
-                  <span className="rounded-full bg-neutral-100 px-2 py-1 text-xs font-medium">{statusLabel(order.progress, t.account)}</span>
-                </div>
-                <p className="mt-1 text-xs text-neutral-500">
-                  {orderDate(order.createdAt, locale)}
-                  {order.roomId ? ` · ${t.account.room} ${order.roomId}` : ""}
-                  {order.dropoffName ? ` · ${order.dropoffName}` : ""}
-                </p>
-                {order.lines.length > 0 ? (
-                  <ul className="mt-2 grid gap-1 text-sm">
-                    {order.lines.map((line, index) => (
-                      <li key={`${order.id}-${index}`}>
-                        {line.brand} {line.name}
-                        {line.optionLabel ? ` · ${line.optionLabel}` : ""}
-                        {line.color ? ` · ${line.color}` : ""} × {line.qty}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {order.deliveryPhoto ? (
-                  <a href={order.deliveryPhoto} target="_blank" rel="noreferrer" className="mt-3 block">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={order.deliveryPhoto} alt={t.account.deliveryPhoto} className="h-28 w-full rounded-xl object-cover" />
-                  </a>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <button
-        type="button"
-        onClick={onSignOut}
-        disabled={pending}
-        className="mt-6 h-12 w-full rounded-xl border border-neutral-300 text-sm font-medium hover:bg-neutral-50 disabled:opacity-60"
-      >
-        {pending ? t.account.signingIn : t.account.signOut}
-      </button>
-    </>
-  )
-}
-
-const localeTag: Record<string, string> = {
-  ka: "ka-GE",
-  en: "en-US",
-  uk: "uk-UA",
-  uz: "uz-UZ",
-  hy: "hy-AM",
-  az: "az-AZ",
-}
-
-function orderDate(value: string, locale: string) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ""
-  return new Intl.DateTimeFormat(localeTag[locale] ?? "en-US", { dateStyle: "medium", timeStyle: "short" }).format(date)
-}
-
-function statusLabel(
-  progress: OrderProgress,
-  copy: { statusPaid: string; statusProcessing: string; statusTransit: string; statusDelivered: string },
-) {
-  if (progress === "processing") return copy.statusProcessing
-  if (progress === "in_transit") return copy.statusTransit
-  if (progress === "delivered") return copy.statusDelivered
-  return copy.statusPaid
-}
-
-function Avatar({ name, image }: { name: string; image: string }) {
-  if (image.startsWith("https://")) {
-    return (
-      // OAuth avatar hosts are not on the image optimizer allowlist.
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={image} alt="" referrerPolicy="no-referrer" className="size-14 rounded-full object-cover" />
-    )
-  }
-  return (
-    <span className="grid size-14 place-items-center rounded-full bg-neutral-950 text-lg font-semibold text-white">
-      {name.trim().charAt(0).toUpperCase() || "?"}
-    </span>
   )
 }
 

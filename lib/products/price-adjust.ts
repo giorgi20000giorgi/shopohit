@@ -83,6 +83,7 @@ function storeBasis(product: ShelfProduct, now: number) {
     const savedAsStore = Math.abs(shelf - store) < 0.02
     if (saleLive && savedAsStore) return { cost: store, compare }
     if (saleEnded && savedAsStore && compare !== null && compare > store) return { cost: compare, compare: null }
+    if (!Number.isFinite(end) && compare !== null && compare > store) return { cost: store, compare }
     return { cost: store, compare: null }
   }
   if (saleEnded && compare !== null && compare > shelf) return { cost: compare, compare: null }

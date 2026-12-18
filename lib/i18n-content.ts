@@ -78,6 +78,7 @@ export const categoryCopy: Record<string, CategoryCopy> = {
     subs: {
       perfume: pair("Perfume", "Парфуми", "Atirlar", "Օծանելիք", "Ətirlər"),
       haircare: pair("Haircare", "Догляд за волоссям", "Soch parvarishi", "Մազերի խնամք", "Saç baxımı"),
+      vitamins: pair("Vitamins, minerals and proteins", "Вітаміни, мінерали та протеїни", "Vitaminlar, minerallar va proteinlar", "Վիտամիններ, միներալներ և պրոտեիններ", "Vitaminlər, minerallar və proteinlər"),
     },
   },
   kids: {

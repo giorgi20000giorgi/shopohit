@@ -19,7 +19,9 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article>
         <Link href={`/product/${item.slug}`} className="group block">
-        <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#f3f4f6]">
+        <div
+          className={`relative aspect-square overflow-hidden rounded-2xl ${product.subcategorySlug === "bags" ? "bg-white" : "bg-[#f3f4f6]"}`}
+        >
           {image && (
             <Image
               src={image}
@@ -28,7 +30,7 @@ export function ProductCard({ product }: { product: Product }) {
               unoptimized={image.startsWith("https://")}
               sizes="(min-width: 1024px) 25vw, 50vw"
               className={
-                product.subcategorySlug === "sunglasses"
+                product.subcategorySlug === "sunglasses" || product.subcategorySlug === "bags"
                   ? "object-contain"
                   : "object-cover transition duration-500 group-hover:scale-[1.03]"
               }

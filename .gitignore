@@ -53,6 +53,7 @@ data/ff-cache/
 data/scanner-chrome/
 data/scanner-cache/
 data/scanner-checkpoints/
+data/scanner-sessions/
 data/ff-slice.json
 data/ff-batch.json
 data/ff-pump.js

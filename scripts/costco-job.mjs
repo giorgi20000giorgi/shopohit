@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, priceOf, rowsFromChoices, scanMessage, standardPrice, variantMatrix } from "./scanners/engine.mjs"
+import { BaseScannerEngine, BLOCK_MESSAGE, explainScanError, priceOf, rowsFromChoices, scanMessage, standardPrice, storePickup, variantMatrix } from "./scanners/engine.mjs"
 
 const engine = new BaseScannerEngine({
   store: "costco",
@@ -14,7 +14,7 @@ const STORE_NAME = "Costco — Newark"
 const WAREHOUSE = {
   urls: ["https://www.costco.com/w/-/de/newark/246"],
   needles: ["900 center", "19702"],
-  markers: ["246", "newark", "19702", "900 center"],
+  markers: ["246", "newark", "19702", "900 center", "christiana"],
 }
 
 const PLACES = [
@@ -62,6 +62,42 @@ async function writeProducts(products) {
   await writeFile(productsPath, `${JSON.stringify(products, null, 2)}\n`)
 }
 
+const inboxPath = new URL("../data/costco-inbox.json", import.meta.url)
+
+async function readInbox() {
+  try {
+    const parsed = JSON.parse(await readFile(inboxPath, "utf8"))
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+async function writeInbox(products) {
+  await mkdir(new URL("../data/", import.meta.url), { recursive: true })
+  await writeFile(inboxPath, `${JSON.stringify(products, null, 2)}\n`)
+}
+
+async function inboxHas(id) {
+  const inbox = await readInbox()
+  return inbox.some((product) => product?.id === `p_costco246_${id}` || String(product?.source || "").endsWith(`:${id}`))
+}
+
+async function rememberInbox(product) {
+  const inbox = await readInbox()
+  await writeInbox([...inbox.filter((item) => item?.id !== product.id), product])
+}
+
+async function publishInbox() {
+  const inbox = await readInbox()
+  if (!inbox.length) return
+  const products = await readProducts()
+  const ids = new Set(products.map((product) => product.id))
+  const fresh = inbox.filter((product) => product?.id && !ids.has(product.id))
+  if (fresh.length) await writeProducts([...products, ...fresh])
+  await writeInbox([])
+}
+
 async function confirmWarehouse(page) {
   for (const url of WAREHOUSE.urls) {
     try {
@@ -77,28 +113,7 @@ async function confirmWarehouse(page) {
 }
 
 function warehouseStock(blob) {
-  const lower = blob.toLowerCase()
-  let available = false
-  let unavailable = false
-  let found = false
-  for (const marker of WAREHOUSE.markers) {
-    let from = 0
-    let hits = 0
-    while (from < lower.length && hits < 6) {
-      const at = lower.indexOf(marker, from)
-      if (at < 0) break
-      found = true
-      hits += 1
-      const slice = lower.slice(Math.max(0, at - 180), at + 220)
-      if (/out of stock|unavailable|not available|sold out/.test(slice)) unavailable = true
-      else if (/\b(?:in stock|in warehouse|available|buy in warehouse)\b/.test(slice)) available = true
-      from = at + marker.length
-    }
-  }
-  if (!found) return null
-  if (available && !unavailable) return true
-  if (unavailable && !available) return false
-  return null
+  return storePickup(blob, WAREHOUSE.markers)
 }
 
 async function readOffer(page) {
@@ -300,6 +315,11 @@ async function saveCostco(products, existing, offer, id, sourceUrl, group, descr
     options: [],
   })
   existing.add(id)
+  if (engine.singleStep()) {
+    await rememberInbox(products[products.length - 1])
+    products.pop()
+    return true
+  }
   await writeProducts(products)
   return true
 }
@@ -313,6 +333,11 @@ async function addNew(group, limit, productUrl) {
       await writeProgress({ running: false, message: null, result: taken, error: null })
       return
     }
+    const savedId = productIdFrom(direct)
+    if (savedId && (await inboxHas(savedId))) {
+      await writeProgress({ running: false, message: null, result: "ეს პროდუქტი უკვე ჩამოტვირთულია.", error: null })
+      return
+    }
   }
   const listing = LISTINGS[group]
   if (!direct && !listing) throw new Error("group")
@@ -324,6 +349,10 @@ async function addNew(group, limit, productUrl) {
   const existing = new Set(
     products.filter((product) => String(product.source || "").startsWith(SOURCE_PREFIX)).map((product) => product.source.slice(SOURCE_PREFIX.length)),
   )
+  for (const product of await readInbox()) {
+    const savedId = String(product?.source || "").match(/(\d{5,12})$/)?.[1] || ""
+    if (savedId) existing.add(savedId)
+  }
   if (engine.singleStep() && !direct) throw new Error("link")
   const queue = direct ? [direct] : []
   if (!direct) {
@@ -372,7 +401,7 @@ async function addNew(group, limit, productUrl) {
   await writeProgress({
     running: false,
     message: null,
-    result: added > 0 ? `დაემატა ${added} ახალი მოდელი.` : direct ? "ამ ფილიალში პიკაპი არ არის." : "ახალი მოდელი ვერ მოიძებნა.",
+    result: added > 0 ? (direct ? "ჩამოიტვირთა 1 ახალი მოდელი." : `დაემატა ${added} ახალი მოდელი.`) : direct ? "ამ ფილიალში პიკაპი არ არის." : "ახალი მოდელი ვერ მოიძებნა.",
     error: null,
   })
 }
@@ -393,6 +422,37 @@ async function addLinks(group, links) {
   await writeProgress({ running: false, message: null, result: batchLines.join("\n"), error: null })
 }
 
+async function sync() {
+  await publishInbox()
+  const products = await readProducts()
+  const owned = engine.linkedTargets(products, SOURCE_PREFIX, (product) => {
+    const id = productIdFrom(engine.linkUrl || "")
+    return Boolean(id) && String(product.source || "").endsWith(`:${id}`)
+  })
+  const total = engine.singleStep() ? 1 : owned.length
+  await writeProgress({ running: true, message: `მუშავდება ${owned.length ? 1 : 0} / ${total}`, result: null, error: null })
+  if (owned.length === 0) {
+    await writeProgress({ running: false, message: null, result: "Costco-ს ნივთი ჯერ არ არის.", error: null })
+    return
+  }
+  await writeProgress({ running: false, message: null, result: `სერვერზე გადავიდა ${owned.length} მოდელი.`, error: null })
+}
+
+async function syncLinks(links) {
+  batchLines.length = 0
+  batch = { index: 1, total: links.length, notes: [] }
+  for (let i = 0; i < links.length; i += 1) {
+    batch.index = i + 1
+    batch.notes = []
+    engine.bindLink(links[i])
+    await sync()
+    const note = batch.notes[batch.notes.length - 1]
+    if (note) batchLines.push(`ლინკი ${i + 1}: ${note}`)
+  }
+  batch = null
+  await writeProgress({ running: false, message: null, result: batchLines.join("\n"), error: null })
+}
+
 const mode = process.argv[2]
 const group = LISTINGS[process.argv[4]] ? process.argv[4] : "electronics"
 const links = process.argv.slice(5).filter((item) => typeof item === "string" && item.startsWith("https://")).slice(0, 5)
@@ -401,12 +461,14 @@ const limit = productUrl ? 1 : Math.min(20, Math.max(1, Number(process.argv[3]) 
 
 try {
   if (mode === "add" && links.length > 1) await addLinks(group, links)
+  else if (mode === "sync" && links.length > 1) await syncLinks(links)
   else {
     engine.bindLink(productUrl)
     if (mode === "update") {
       await writeProgress({ running: false, message: null, result: null, error: "განახლება მხოლოდ გადახდისას მოწმდება." })
     }
     else if (mode === "add") await addNew(group, limit, productUrl)
+    else if (mode === "sync") await sync()
     else throw new Error("mode")
   }
 } catch (error) {

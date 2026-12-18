@@ -1,9 +1,9 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ChevronDown, Minus, Plus } from "lucide-react"
+import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/container"
 import { Price } from "@/components/price"
@@ -18,6 +18,23 @@ function firstOption(variant: ProductVariant) {
   return variant.options.find((item) => item.available !== false) ?? variant.options[0]
 }
 
+const zoomCopy = {
+  ka: { zoom: "სურათის გადიდება", zoomIn: "გადიდება", zoomOut: "შემცირება", prev: "წინა სურათი", next: "შემდეგი სურათი" },
+  en: { zoom: "Zoom image", zoomIn: "Zoom in", zoomOut: "Zoom out", prev: "Previous image", next: "Next image" },
+  uk: { zoom: "Збільшити зображення", zoomIn: "Збільшити", zoomOut: "Зменшити", prev: "Попереднє зображення", next: "Наступне зображення" },
+  uz: { zoom: "Rasmni kattalashtirish", zoomIn: "Kattalashtirish", zoomOut: "Kichiklashtirish", prev: "Oldingi rasm", next: "Keyingi rasm" },
+  hy: { zoom: "Մեծացնել նկարը", zoomIn: "Մեծացնել", zoomOut: "Փոքրացնել", prev: "Նախորդ նկար", next: "Հաջորդ նկար" },
+  az: { zoom: "Şəkli böyüt", zoomIn: "Böyüt", zoomOut: "Kiçilt", prev: "Əvvəlki şəkil", next: "Növbəti şəkil" },
+} as const
+
+const ZOOM_MIN = 1
+const ZOOM_MAX = 4
+const ZOOM_STEP = 0.5
+
+function clampZoom(value: number) {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 2) / 2))
+}
+
 export function ProductDetail({ product }: { product: Product }) {
   const { addItem } = useCart()
   const { t, locale, categories } = useI18n()
@@ -26,6 +43,11 @@ export function ProductDetail({ product }: { product: Product }) {
   const [optionId, setOptionId] = useState(firstOption(initialColor).id)
   const [imageIndex, setImageIndex] = useState(0)
   const [qty, setQty] = useState(1)
+  const [zoomOpen, setZoomOpen] = useState(false)
+  const [zoom, setZoom] = useState(1)
+  const [offset, setOffset] = useState({ x: 0, y: 0 })
+  const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null)
+  const copy = zoomCopy[locale]
   const localized = useMemo(() => localizeProduct(product, locale), [product, locale])
   const category = categories.find((item) => item.slug === product.categorySlug)
   usePageTitle(`${localized.brand} ${localized.name}`)
@@ -34,6 +56,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const option = variant.options.find((item) => item.id === optionId) ?? variant.options[0]
   const image = variant.images[imageIndex] ?? variant.images[0]
   const widePhoto = product.subcategorySlug === "sunglasses"
+  const fittedPhoto = widePhoto || product.subcategorySlug === "bags"
   const showColors = localized.variants.length > 1
   const optionSignatures = new Set(
     localized.variants.map((item) => item.options.map((option) => option.id).join("|")),
@@ -47,7 +70,54 @@ export function ProductDetail({ product }: { product: Product }) {
     setColorId(next.id)
     setOptionId(firstOption(next).id)
     setImageIndex(0)
+    setZoom(1)
+    setOffset({ x: 0, y: 0 })
   }
+
+  function openZoom() {
+    setZoom(1)
+    setOffset({ x: 0, y: 0 })
+    setZoomOpen(true)
+  }
+
+  function closeZoom() {
+    setZoomOpen(false)
+    setZoom(1)
+    setOffset({ x: 0, y: 0 })
+    drag.current = null
+  }
+
+  function changeZoom(next: number) {
+    const value = clampZoom(next)
+    setZoom(value)
+    if (value === 1) setOffset({ x: 0, y: 0 })
+  }
+
+  function showImage(next: number) {
+    const count = variant.images.length
+    if (count < 2) return
+    setImageIndex((next + count) % count)
+    setZoom(1)
+    setOffset({ x: 0, y: 0 })
+  }
+
+  useEffect(() => {
+    if (!zoomOpen) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") closeZoom()
+      if (event.key === "+" || event.key === "=") changeZoom(zoom + ZOOM_STEP)
+      if (event.key === "-" || event.key === "_") changeZoom(zoom - ZOOM_STEP)
+      if (event.key === "ArrowLeft") showImage(imageIndex - 1)
+      if (event.key === "ArrowRight") showImage(imageIndex + 1)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => {
+      document.body.style.overflow = previous
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [zoomOpen, zoom, imageIndex, variant.images.length])
 
   const unavailable = variant.available === false || option.available === false
 
@@ -91,8 +161,9 @@ export function ProductDetail({ product }: { product: Product }) {
         <div className="max-lg:min-w-0">
           <div
             className={cn(
-              "relative overflow-hidden rounded-3xl bg-[#f3f4f6]",
-              widePhoto ? "aspect-[2/1]" : "aspect-square",
+              "relative overflow-hidden rounded-3xl",
+              widePhoto ? "aspect-[2/1] bg-[#f3f4f6]" : "aspect-square",
+              !widePhoto && (product.subcategorySlug === "bags" ? "bg-white" : "bg-[#f3f4f6]"),
             )}
           >
             {image && (
@@ -103,8 +174,18 @@ export function ProductDetail({ product }: { product: Product }) {
                 priority
                 unoptimized={image.startsWith("https://")}
                 sizes="(min-width: 1024px) 50vw, 100vw"
-                className={widePhoto ? "object-contain" : "object-cover"}
+                className={fittedPhoto ? "object-contain" : "object-cover"}
               />
+            )}
+            {image && (
+              <button
+                type="button"
+                onClick={openZoom}
+                aria-label={copy.zoom}
+                className="absolute right-3 bottom-3 z-10 grid size-10 place-items-center rounded-full bg-white text-neutral-950 shadow-sm ring-1 ring-black/10"
+              >
+                <Plus className="size-5" />
+              </button>
             )}
           </div>
           {variant.images.length > 1 && (
@@ -115,12 +196,13 @@ export function ProductDetail({ product }: { product: Product }) {
                   type="button"
                   onClick={() => setImageIndex(index)}
                   className={cn(
-                    "relative size-16 max-lg:shrink-0 overflow-hidden rounded-xl bg-[#f3f4f6] ring-offset-2",
+                    "relative size-16 max-lg:shrink-0 overflow-hidden rounded-xl ring-offset-2",
+                    product.subcategorySlug === "bags" ? "bg-white" : "bg-[#f3f4f6]",
                     index === imageIndex && "ring-2 ring-neutral-950",
                   )}
                   aria-label={t.product.image(index + 1)}
                 >
-                  <Image src={src} alt="" fill unoptimized={src.startsWith("https://")} sizes="64px" className={widePhoto ? "object-contain" : "object-cover"} />
+                  <Image src={src} alt="" fill unoptimized={src.startsWith("https://")} sizes="64px" className={fittedPhoto ? "object-contain" : "object-cover"} />
                 </button>
               ))}
             </div>
@@ -245,6 +327,97 @@ export function ProductDetail({ product }: { product: Product }) {
           </ul>
         </div>
       </div>
+      {zoomOpen && image && (
+        <div className="fixed inset-0 z-50 bg-white" role="dialog" aria-modal="true" aria-label={copy.zoom}>
+          <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+            <button
+              type="button"
+              aria-label={copy.zoomOut}
+              disabled={zoom <= ZOOM_MIN}
+              onClick={() => changeZoom(zoom - ZOOM_STEP)}
+              className="grid size-10 place-items-center rounded-full bg-white text-neutral-950 ring-1 ring-black/10 disabled:text-neutral-300"
+            >
+              <Minus className="size-5" />
+            </button>
+            <button
+              type="button"
+              aria-label={copy.zoomIn}
+              disabled={zoom >= ZOOM_MAX}
+              onClick={() => changeZoom(zoom + ZOOM_STEP)}
+              className="grid size-10 place-items-center rounded-full bg-white text-neutral-950 ring-1 ring-black/10 disabled:text-neutral-300"
+            >
+              <Plus className="size-5" />
+            </button>
+            <button
+              type="button"
+              aria-label={t.close}
+              onClick={closeZoom}
+              className="grid size-10 place-items-center rounded-full bg-white text-neutral-950 ring-1 ring-black/10"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+          {variant.images.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label={copy.prev}
+                onClick={() => showImage(imageIndex - 1)}
+                className="absolute top-1/2 left-3 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white text-neutral-950 ring-1 ring-black/10"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+              <button
+                type="button"
+                aria-label={copy.next}
+                onClick={() => showImage(imageIndex + 1)}
+                className="absolute top-1/2 right-3 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white text-neutral-950 ring-1 ring-black/10"
+              >
+                <ChevronRight className="size-5" />
+              </button>
+            </>
+          )}
+          <div
+            className={cn("absolute inset-0 overflow-hidden", zoom > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in")}
+            onClick={() => {
+              if (zoom === 1) changeZoom(2)
+            }}
+            onPointerDown={(event) => {
+              if (zoom <= 1) return
+              event.currentTarget.setPointerCapture(event.pointerId)
+              drag.current = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }
+            }}
+            onPointerMove={(event) => {
+              if (!drag.current) return
+              setOffset({
+                x: drag.current.ox + event.clientX - drag.current.x,
+                y: drag.current.oy + event.clientY - drag.current.y,
+              })
+            }}
+            onPointerUp={() => {
+              drag.current = null
+            }}
+            onPointerCancel={() => {
+              drag.current = null
+            }}
+          >
+            <div
+              className="absolute inset-6 sm:inset-12"
+              style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
+            >
+              <Image
+                src={image}
+                alt={`${localized.brand} ${localized.name}${showColors ? ` — ${variant.color}` : ""}`}
+                fill
+                unoptimized={image.startsWith("https://")}
+                sizes="100vw"
+                className="object-contain"
+                draggable={false}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </Container>
   )
 }

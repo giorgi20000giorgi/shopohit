@@ -8,3 +8,6 @@
 - პიკაპი მხოლოდ არჩეული დელავერის ფილიალებია: Sephora Christiana Mall 0644, Macy's Christiana Mall 74, BJ's New Castle 0015 და Wilmington 0354, Costco Newark საწყობი 246.
 - პროდუქტის აღწერა, მახასიათებლები, შემადგენლობა და მოვლის წესი მოდის `engine.readProductCopy(page)`-დან. თუ გახსნილმა გვერდმა ეს ტექსტი უკვე დააბრუნა, გაატარე `engine.productCopy(text)`-ში. შედეგი ინახება `descriptions.ka` და `descriptions.en` ველებში.
 - ფასი გადის `standardPrice(text, current, previous)`-ში. Clip Coupon, Digital Coupon, Limit 1, Limit 2, One-time use, With Coupon და Member Coupon არ აიღოს — დარჩეს კუპონის გარეშე სტანდარტული ფასი. Instant Savings, Sale და Clearance დარჩეს.
+- ადმინის ეკრანი საერთო `LinkScanPanel`-ია. ჩასმული ლინკი ჯერ ჩამოიტვირთება და საიტზე გადადის მხოლოდ „სერვერზე გაშვება / სინქრონი“ ღილაკით. პროგრესის ტექსტი რჩება `მუშავდება მიმდინარე / სულ`. შევსებული ხაზი მხოლოდ ამ პანელში იხატება ამ ტექსტიდან. ახალ მაღაზიას ცალკე პროგრესის ზოლი არ გაუკეთო.
+- ყველა მაღაზია, ახალიც, იხსნება მხოლოდ ადმინ-პანელში შენახული Bright Data-ს `wss://` ბრაუზერით. მაღაზია იკითხება ამ გახსნილი გვერდიდან. მაღაზიის სკრეპინგი `fetch`-ით ან axios-ით არ გამოიყენო.
+- პიკაპი მოდის მხოლოდ `storePickup(text, markers)`-დან (`scripts/scanners/engine.mjs`). საერთო მზა სიტყვებია: in-warehouse, in-store, store pickup, free pickup, pick up today, in stock, available.

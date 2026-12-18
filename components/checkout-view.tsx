@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { ForwarderMark } from "@/components/forwarder-mark"
 import { Input } from "@/components/ui/input"
 import { useI18n, usePageTitle } from "@/components/i18n-provider"
 import { usePublicPrice } from "@/components/price"
@@ -416,8 +417,9 @@ function CarrierCard({
       }`}
     >
       <div className="flex items-start gap-3">
-        <button type="button" aria-pressed={selected} onClick={onSelect} className="min-w-0 flex-1 text-left text-sm font-medium">
-          {carrier.name}
+        <button type="button" aria-pressed={selected} onClick={onSelect} className="flex min-w-0 flex-1 items-center gap-3 text-left text-sm font-medium">
+          <ForwarderMark name={carrier.name} />
+          <span className="min-w-0">{carrier.name}</span>
         </button>
         {carrier.info ? (
           <button
